@@ -20,7 +20,6 @@
   import type { BreakConfig, LiveCounters, TodayStats } from "../lib/types";
   import {
     Avatar,
-    Badge,
     Banner,
     Button,
     Card,
@@ -40,10 +39,11 @@
   } from "./globals/index.ts";
   import TaskPanel from "./TaskPanel.svelte";
 
-  let { onsettings, onadmin, onabout } = $props<{
+  let { onsettings, onadmin, onabout, onlogin } = $props<{
     onsettings?: () => void;
     onadmin?: () => void;
     onabout?: () => void;
+    onlogin?: () => void;
   }>();
   let loading = $state(false);
   let showEarlyOutDialog = $state(false);
@@ -383,9 +383,7 @@
         <StatusDot status="active" pulse size="sm" label="Live" />
       </span>{/if}
     <IconButton icon="info" label="About" onclick={onabout} />
-    {#if isOffline}<Button variant="ghost" size="sm" onclick={onsettings}>
-        <Badge variant="outline" icon="wifi-off">offline</Badge>
-      </Button>{/if}
+    {#if isOffline}<IconButton icon="wifi-off" label="Log in" onclick={onlogin} />{/if}
     {#if $isAdmin}<IconButton
         icon="users"
         label="Team Status"

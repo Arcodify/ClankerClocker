@@ -542,6 +542,7 @@
       onsettings={() => view.set("settings")}
       onadmin={() => view.set("admin")}
       onabout={() => view.set("about")}
+      onlogin={() => view.set("login")}
     />
   {:else if $view === "admin"}
     <AdminView on:back={() => view.set("dashboard")} />

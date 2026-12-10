@@ -7,13 +7,15 @@
   } from "../lib/app-meta";
   import {
     Card,
+    MetaRow,
     PageHeader,
     PageShell,
-    PropertyList,
   } from "./globals/index.ts";
 
   let { onback } = $props<{ onback?: () => void }>();
+
   const releaseItems = [
+    { label: "Product", value: APP_NAME },
     { label: "Version", value: `v${APP_VERSION}` },
     { label: "Last updated", value: APP_LAST_UPDATED },
     { label: "Company", value: "Arcodify" },
@@ -24,29 +26,27 @@
   <PageHeader title="About" tag={`v${APP_VERSION}`} {onback} />
   <div class="page-body">
     <PageShell size="full" padding="md" gap="md">
-      <section class="hero">
-        <span class="eyebrow">Application Information</span>
+      <!-- <section class="hero">
         <h2>{APP_NAME}</h2>
         <p>
           A focused desktop tool for attendance tracking, activity summaries,
           and reminder workflows for the Arcodify team.
         </p>
-      </section>
+      </section> -->
 
       <Card title="Release" icon="info">
-        <PropertyList items={releaseItems} />
+        {#each releaseItems as items}
+          <MetaRow primary={items.label} secondary={items.value} />
+        {/each}
       </Card>
 
       <Card title="Credits" icon="user">
-        <div class="credits">
+        <div class="credits-list">
           {#each APP_CREDITS as credit}
-            <div class="credit-row">
-              <span class="credit-role">{credit.role}</span>
-              <strong>{credit.name}</strong>
-              {#if credit.detail}<span class="credit-detail">
-                  {credit.detail}
-                </span>{/if}
-            </div>
+            <MetaRow
+              primary={credit.name}
+              secondary={`${credit.role}${credit.detail ? ` · ${credit.detail}` : ""}`}
+            />
           {/each}
         </div>
       </Card>
@@ -80,7 +80,7 @@
         </div>
       </Card>
 
-      <Card title="What This App Records" icon="info" variant="outline">
+      <Card title="What This App Records" icon="info">
         <div class="notes-list">
           <p>
             Session start and end times, plus break timing, so your work log
@@ -129,58 +129,10 @@
     min-height: 0;
     overflow-y: auto;
   }
-  .hero {
+  .credits-list {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    padding: var(--space-4);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background: var(--color-primary-subtle);
-  }
-  .eyebrow {
-    color: var(--color-primary-text);
-    font-size: var(--text-3xs);
-    font-weight: var(--font-weight-semibold);
-    letter-spacing: var(--tracking-wide);
-  }
-  .hero h2 {
-    font-size: var(--text-2xl);
-  }
-  .hero p {
-    margin: 0;
-    max-width: 62ch;
-    color: var(--color-text-muted);
-    font-size: var(--text-xs);
-    line-height: var(--leading-relaxed);
-  }
-  .credits {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
-  }
-  .credit-row {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    padding: var(--space-3);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface-sunken);
-  }
-  .credit-role {
-    color: var(--color-text-muted);
-    font-size: var(--text-3xs);
-    font-weight: var(--font-weight-semibold);
-    letter-spacing: var(--tracking-wide);
-  }
-  .credit-row strong {
-    color: var(--color-text);
-    font-size: var(--text-xs);
-  }
-  .credit-detail {
-    color: var(--color-text-muted);
-    font-size: var(--text-2xs);
   }
   .notes-list {
     display: flex;
@@ -192,10 +144,5 @@
   }
   .notes-list p {
     margin: 0;
-  }
-  @media (max-width: 24rem) {
-    .credits {
-      grid-template-columns: 1fr;
-    }
   }
 </style>
