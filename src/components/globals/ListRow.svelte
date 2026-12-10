@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import type { HTMLAttributes } from "svelte/elements";
 
   /**
    * Selectable row for dense lists (issues, members).
@@ -7,7 +8,7 @@
    *   children → title (truncates)
    *   trailing → badges, avatars, timestamps
    */
-  type Props = {
+  type Props = Omit<HTMLAttributes<HTMLDivElement>, "children" | "onclick" | "ondblclick"> & {
     selected?: boolean;
     /** Currently tracked: green accent bar. */
     tracking?: boolean;
@@ -35,10 +36,12 @@
     ondblclick,
     children,
     class: className = "",
+    ...rest
   }: Props = $props();
 </script>
 
 <div
+  {...rest}
   class="lr {className}"
   class:selected
   class:tracking

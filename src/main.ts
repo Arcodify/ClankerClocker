@@ -1,3 +1,4 @@
+import "./components/globals/global.css";
 import { mount } from "svelte";
 import App from "./App.svelte";
 import TasksApp from "./components/tasks/TasksApp.svelte";

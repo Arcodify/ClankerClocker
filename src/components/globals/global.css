@@ -5,15 +5,30 @@
  * The /brand-kit page reads this file, so it always shows what the app actually ships.
  *
  * Everything after "Shared component primitives" is project-level (not in the md).
+ * Jost is self-hosted from src/assets/fonts/Jost for offline desktop use.
  */
 
-@import url('https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,100..900;1,100..900&display=swap');
+@font-face {
+  font-family: 'Jost Local';
+  src: url('../../assets/fonts/Jost/Jost-VariableFont_wght.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Jost Local';
+  src: url('../../assets/fonts/Jost/Jost-Italic-VariableFont_wght.ttf') format('truetype');
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+}
 
 :root {
   /* ── Font ─────────────────────────────────────────── */
   --font-fallback-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-body: 'Jost', var(--font-fallback-sans);
-  --font-heading: 'Jost', var(--font-fallback-sans); /* ← change this line to swap the heading font */
+  --font-body: 'Jost Local', var(--font-fallback-sans);
+  --font-heading: 'Jost Local', var(--font-fallback-sans); /* ← change this line to swap the heading font */
   --font-mono: ui-monospace, SFMono-Regular, 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace;
 
   --font-weight-light: 300;
