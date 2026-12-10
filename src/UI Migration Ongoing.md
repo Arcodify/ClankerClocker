@@ -26,8 +26,8 @@ As of 2026-12-10, the foundation and shared dialog/notification migration steps 
 | 1 | Shared dialogs | `src/components/globals/Dialog.svelte`, call sites in `App.svelte`, `Dashboard.svelte`, `TaskPanel.svelte`, `tasks/TasksApp.svelte` | **Migrated** | All call sites use the globals dialog; custom footers preserve time-loss and early-out cancel/dismiss semantics. |
 | 2 | Notifications and errors | `src/components/globals/Banner.svelte`, `src/components/globals/Toast.svelte`, `src/App.svelte` | **Migrated** | Replaced the legacy banner and error card; store-driven error display and severity mapping are preserved. |
 | 3 | Login | `src/components/Login.svelte` | **Migrated** | Runes-mode form built from globals; password visibility uses shared eye icons and callbacks preserve sign-in/offline flows. Manual runtime verification remains. |
-| 4 | Dashboard | `src/components/Dashboard.svelte` | **Not started** | Header, status, timer, update/warning banners, clock actions, and scrollable body. |
-| 5 | Task panel | `src/components/TaskPanel.svelte` | **Not started** | Use `TaskBar`, `QuickAdd`, `Chip`, and kit buttons while preserving task flows. |
+| 4 | Dashboard | `src/components/Dashboard.svelte` | **Migrated** | Runes-mode dashboard with globals header, timer, banners, clock actions, stat cards, activity, network, and scrollable body. Manual runtime verification remains. |
+| 5 | Task panel | `src/components/TaskPanel.svelte` | **Migrated** | Runes-mode task bar and quick-add panel using `TaskBar`, `QuickAdd`, `Chip`, and globals actions. Manual runtime verification remains. |
 | 6 | Settings | `src/components/Settings.svelte` | **Migrated** | Runes-mode settings screen with PageShell, globals cards/fields/rows, preserved admin, diagnostics, authentication, and navigation flows. Manual runtime verification remains. |
 | 7 | API keys | `src/components/ApiKeys.svelte` | **Migrated** | Runes-mode provider/key form with globals fields, select, card, button, and sign-in banner. Manual runtime verification remains. |
 | 8 | About | `src/components/About.svelte` | **Migrated** | Runes-mode about page with shared shell, hero, release property list, credits, recording, and meeting cards. Manual runtime verification remains. |
@@ -153,3 +153,11 @@ Use the compile check in section 7 of `UI Migration Guide.md`, then run `npx vit
 - Updated `App.svelte` to use `onback` callbacks for both sub-pages.
 - Verification: Svelte compiler check is `clean`; `cmd /c npx vite build` passes. Tauri runtime, manual theme, window-size, keyboard, API key, and About-flow checks remain to be run.
 - Next: migrate Dashboard and TaskPanel.
+
+### 2026-12-10 — Dashboard and TaskPanel migrated
+
+- Rebuilt `Dashboard.svelte` and `TaskPanel.svelte` in runes mode with the globals design system.
+- Preserved clock in/out, early-out and active-session dialogs, breaks and overtime, update installation, monitoring/unsynced warnings, activity/network data, task start/switch/end, recent tasks, and PM task-window actions.
+- Updated `App.svelte` to use `onsettings` / `onadmin` callbacks.
+- Verification: Svelte compiler check is `clean`; `cmd /c npx vite build` passes. Tauri runtime, manual theme, window-size, keyboard, and Dashboard/TaskPanel flow checks remain to be run.
+- Next: split AdminView into tab files and migrate the admin screens.

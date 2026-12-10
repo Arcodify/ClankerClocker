@@ -39,7 +39,13 @@
   import About from "./components/About.svelte";
   import ApiKeys from "./components/ApiKeys.svelte";
   import AdminView from "./components/AdminView.svelte";
-  import { Banner, Button, Dialog, Toast, Toaster } from "./components/globals/index.ts";
+  import {
+    Banner,
+    Button,
+    Dialog,
+    Toast,
+    Toaster,
+  } from "./components/globals/index.ts";
   import { formatDuration } from "./lib/stores";
 
   let ticker: ReturnType<typeof setInterval>;
@@ -129,14 +135,20 @@
 
   function startRecording() {
     if (repeatingPush) {
-      notifySystem("recording unavailable", "a repeating push is active — press lestercity3 first");
+      notifySystem(
+        "recording unavailable",
+        "a repeating push is active — press lestercity3 first",
+      );
       return;
     }
     recording = true;
     recordingHasBaseline = false;
     recordedKeystrokes = 0;
     recordedMouseClicks = 0;
-    notifySystem("recording started", "capturing keystrokes and mouse clicks for 1 minute…");
+    notifySystem(
+      "recording started",
+      "capturing keystrokes and mouse clicks for 1 minute…",
+    );
     setTimeout(() => {
       recording = false;
       notifySystem(
@@ -161,7 +173,10 @@
   function startRepeatingPush() {
     if (repeatingPush) return;
     if (recording) {
-      notifySystem("push unavailable", "a one-off recording is in progress — wait for it to finish");
+      notifySystem(
+        "push unavailable",
+        "a one-off recording is in progress — wait for it to finish",
+      );
       return;
     }
     repeatingPush = true;
@@ -246,8 +261,7 @@
         } else {
           const start = new Date(state.clock_in).getTime();
           const elapsed =
-            Math.floor((Date.now() - start) / 1000) -
-            state.total_break_seconds;
+            Math.floor((Date.now() - start) / 1000) - state.total_break_seconds;
           elapsedSeconds.set(Math.max(0, elapsed));
         }
         startTicker();
@@ -266,7 +280,8 @@
     const reportWindowError = (event: ErrorEvent) => {
       invoke("record_frontend_diagnostic", {
         kind: "uncaught_error",
-        message: event.error?.stack || event.message || "Unknown frontend error",
+        message:
+          event.error?.stack || event.message || "Unknown frontend error",
       }).catch(() => {});
     };
     const reportUnhandledRejection = (event: PromiseRejectionEvent) => {
@@ -290,7 +305,9 @@
     const unlistens: Array<Promise<any>> = [
       // start_task/end_task broadcast this so the dashboard stays in sync
       // with tasks started or ended from the Tasks window.
-      listen<TaskRecord | null>("task-changed", (e) => activeTask.set(e.payload)),
+      listen<TaskRecord | null>("task-changed", (e) =>
+        activeTask.set(e.payload),
+      ),
       listen<SessionState>("session-update", (e) => {
         session.set(e.payload);
         if (e.payload.status === "idle") {
@@ -357,7 +374,10 @@
       unlistens.forEach((p) => p.catch(() => {}).then((u) => u && u()));
       window.removeEventListener("keydown", handleShortcutKeydown);
       window.removeEventListener("error", reportWindowError);
-      window.removeEventListener("unhandledrejection", reportUnhandledRejection);
+      window.removeEventListener(
+        "unhandledrejection",
+        reportUnhandledRejection,
+      );
       if (repeatIntervalId !== null) clearInterval(repeatIntervalId);
     };
   });
@@ -472,7 +492,9 @@
   // rather than waiting for the next tick.
   $: if ($activeTask) {
     const start = new Date($activeTask.started_at).getTime();
-    taskElapsedSeconds.set(Math.max(0, Math.floor((Date.now() - start) / 1000)));
+    taskElapsedSeconds.set(
+      Math.max(0, Math.floor((Date.now() - start) / 1000)),
+    );
   } else {
     taskElapsedSeconds.set(0);
   }
@@ -496,13 +518,20 @@
 <main>
   {#if activeNotification}
     {#key activeNotification}
-      <Banner
-        tone={activeNotification.kind === "idle_clockout" || activeNotification.kind === "scheduled_clockout" ? "danger" : activeNotification.kind.endsWith("warning") ? "warning" : "info"}
-        title={activeNotification.title}
-        ondismiss={() => (activeNotification = null)}
-      >
-        {activeNotification.body}
-      </Banner>
+      <div class="notification-toast-pos">
+        <Banner
+          tone={activeNotification.kind === "idle_clockout" ||
+          activeNotification.kind === "scheduled_clockout"
+            ? "danger"
+            : activeNotification.kind.endsWith("warning")
+              ? "warning"
+              : "info"}
+          title={activeNotification.title}
+          ondismiss={() => (activeNotification = null)}
+        >
+          {activeNotification.body}
+        </Banner>
+      </div>
     {/key}
   {/if}
 
@@ -510,13 +539,14 @@
     <Login ondone={onLoginDone} onskip={onSkip} />
   {:else if $view === "dashboard"}
     <Dashboard
-      on:settings={() => view.set("settings")}
-      on:admin={() => view.set("admin")}
+      onsettings={() => view.set("settings")}
+      onadmin={() => view.set("admin")}
+      onabout={() => view.set("about")}
     />
   {:else if $view === "admin"}
     <AdminView on:back={() => view.set("dashboard")} />
   {:else if $view === "about"}
-    <About onback={() => view.set("settings")} />
+    <About onback={() => view.set("dashboard")} />
   {:else if $view === "apiKeys"}
     <ApiKeys onback={() => view.set("settings")} />
   {:else}
@@ -524,7 +554,9 @@
   {/if}
 
   {#if $errorMessage}
-    <div class="error-toast-pos"><Toast tone="danger" message={$errorMessage} /></div>
+    <div class="error-toast-pos">
+      <Toast tone="danger" message={$errorMessage} />
+    </div>
   {/if}
 
   <Dialog
@@ -535,7 +567,9 @@
   >
     {#snippet footer()}
       <Button variant="ghost" onclick={onTimeLossClockOut}>Clock Out</Button>
-      <Button variant="primary" onclick={onTimeLossContinue}>Keep Working</Button>
+      <Button variant="primary" onclick={onTimeLossContinue}>
+        Keep Working
+      </Button>
     {/snippet}
   </Dialog>
 
@@ -564,5 +598,18 @@
     left: 50%;
     transform: translateX(-50%);
     z-index: var(--z-toast);
+  }
+
+  .notification-toast-pos {
+    position: fixed;
+    top: var(--space-3);
+    left: var(--space-3);
+    right: var(--space-3);
+    z-index: var(--z-toast);
+    pointer-events: none;
+  }
+
+  .notification-toast-pos :global(.banner) {
+    pointer-events: auto;
   }
 </style>

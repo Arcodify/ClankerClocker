@@ -1200,24 +1200,24 @@
   .mstats { display: flex; gap: 16px; }
   .ms { display: flex; flex-direction: column; }
   .msv { font-size: 14px; font-weight: 700; color: #c0c0d8; font-variant-numeric: tabular-nums; }
-  .msl { font-size: 9px; color: #4a4a62; text-transform: uppercase; letter-spacing: 0.4px; }
+  .msl { font-size: 9px; color: #4a4a62; letter-spacing: 0.4px; }
   .mextra { border-top: 1px solid #1a1a24; padding-top: 7px; display: flex; flex-direction: column; gap: 4px; }
   .mtask { font-size: 11px; color: #93c5fd; display: flex; align-items: center; gap: 6px; }
   .tdot { color: #6366f1; font-size: 9px; }
   .mapp { font-size: 11px; color: #5a5a72; display: flex; align-items: center; gap: 6px; }
   .mwin { color: #44445a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .adot { color: #22c55e; font-size: 8px; }
-  .badge-active { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #22c55e; background: #0a1f0a; border: 1px solid #1a3a1a; padding: 2px 6px; border-radius: 3px; white-space: nowrap; }
-  .badge-break { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #f59e0b; background: #1c1a10; border: 1px solid #3a2e00; padding: 2px 6px; border-radius: 3px; white-space: nowrap; }
-  .badge-done { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #6060a0; background: #111118; border: 1px solid #2a2a3a; padding: 2px 6px; border-radius: 3px; }
-  .badge-ext { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #7c6af7; background: #14102a; border: 1px solid #2e2650; padding: 2px 6px; border-radius: 3px; white-space: nowrap; }
-  .badge-call { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #38bdf8; background: #0a1a2a; border: 1px solid #123a52; padding: 2px 6px; border-radius: 3px; white-space: nowrap; }
+  .badge-active { font-size: 9px; font-weight: 700; letter-spacing: 0.6px; color: #22c55e; background: #0a1f0a; border: 1px solid #1a3a1a; padding: 2px 6px; border-radius: 3px; white-space: nowrap; }
+  .badge-break { font-size: 9px; font-weight: 700; letter-spacing: 0.6px; color: #f59e0b; background: #1c1a10; border: 1px solid #3a2e00; padding: 2px 6px; border-radius: 3px; white-space: nowrap; }
+  .badge-done { font-size: 9px; font-weight: 700; letter-spacing: 0.6px; color: #6060a0; background: #111118; border: 1px solid #2a2a3a; padding: 2px 6px; border-radius: 3px; }
+  .badge-ext { font-size: 9px; font-weight: 700; letter-spacing: 0.6px; color: #7c6af7; background: #14102a; border: 1px solid #2e2650; padding: 2px 6px; border-radius: 3px; white-space: nowrap; }
+  .badge-call { font-size: 9px; font-weight: 700; letter-spacing: 0.6px; color: #38bdf8; background: #0a1a2a; border: 1px solid #123a52; padding: 2px 6px; border-radius: 3px; white-space: nowrap; }
   .ext-toggle { background: #111118; border: 1px solid #2e2650; color: #6a5ad0; font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 4px; cursor: pointer; white-space: nowrap; }
   .ext-toggle:hover:not(:disabled) { border-color: #7c6af7; color: #9a8aff; }
   .ext-toggle.on { background: #1a1438; color: #9a8aff; }
   .ext-toggle:disabled { opacity: 0.5; cursor: wait; }
   .reason-bubble { cursor: help; font-size: 13px; }
-  .status-badge { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; padding: 2px 6px; border-radius: 3px; }
+  .status-badge { font-size: 9px; font-weight: 700; letter-spacing: 0.6px; padding: 2px 6px; border-radius: 3px; }
   .detail-header { display: flex; align-items: center; gap: 8px; }
   .dtitle { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
 
@@ -1230,13 +1230,13 @@
   .sum-row { display: flex; gap: 6px; flex-wrap: wrap; }
   .sum-card { flex: 1; min-width: 70px; background: #111118; border: 1px solid #1a1a24; border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; align-items: center; }
   .sumv { font-size: 15px; font-weight: 700; color: #d8d8ec; font-variant-numeric: tabular-nums; }
-  .suml { font-size: 9px; color: #4a4a62; text-transform: uppercase; letter-spacing: 0.4px; margin-top: 2px; text-align: center; }
+  .suml { font-size: 9px; color: #4a4a62; letter-spacing: 0.4px; margin-top: 2px; text-align: center; }
   .idle-high { color: #ef4444; }
   .call-pct { color: #38bdf8; }
 
   /* ── Cards ── */
   .card { background: #111118; border: 1px solid #1a1a24; border-radius: 10px; padding: 12px 14px; }
-  .card-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #4a4a62; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .card-title { font-size: 10px; font-weight: 700; letter-spacing: 0.8px; color: #4a4a62; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
   .csub { color: #2e2e42; font-weight: 400; text-transform: none; letter-spacing: 0; }
   .nodata { font-size: 12px; color: #3a3a52; text-align: center; padding: 16px 0; }
 
@@ -1257,7 +1257,7 @@
   .scroll-x::-webkit-scrollbar { height: 4px; }
   .scroll-x::-webkit-scrollbar-thumb { background: #2a2a38; }
   .data-table { width: 100%; border-collapse: collapse; font-size: 12px; white-space: nowrap; }
-  .data-table th { text-align: left; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #4a4a62; padding: 8px 10px; border-bottom: 1px solid #1a1a24; background: #0d0d16; cursor: pointer; user-select: none; }
+  .data-table th { text-align: left; font-size: 10px; font-weight: 700; letter-spacing: 0.5px; color: #4a4a62; padding: 8px 10px; border-bottom: 1px solid #1a1a24; background: #0d0d16; cursor: pointer; user-select: none; }
   .data-table th:hover { color: #8080a0; }
   .data-table td { padding: 7px 10px; border-bottom: 1px solid #111118; color: #a0a0bc; vertical-align: middle; }
   .data-table tr:hover td { background: #0f0f1a; }
@@ -1273,7 +1273,7 @@
   .nfilter { background: #0e0e16; border: 1px solid #1e1e2a; border-radius: 5px; padding: 3px 8px; font-size: 11px; color: #8080a0; outline: none; width: 150px; }
   .nfilter:focus { border-color: #3b82f6; }
   .wide-filter { width: 280px; }
-  .net-head { display: grid; grid-template-columns: 50px 80px 1fr 48px; color: #3a3a52; font-size: 9px; text-transform: uppercase; letter-spacing: 0.4px; padding: 0 0 5px; border-bottom: 1px solid #1a1a24; gap: 6px; }
+  .net-head { display: grid; grid-template-columns: 50px 80px 1fr 48px; color: #3a3a52; font-size: 9px; letter-spacing: 0.4px; padding: 0 0 5px; border-bottom: 1px solid #1a1a24; gap: 6px; }
   .net-row { display: grid; grid-template-columns: 50px 80px 1fr 48px; padding: 5px 0; border-bottom: 1px solid #0e0e16; gap: 6px; align-items: center; font-size: 11px; }
   .nproc { color: #7878a0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .nhost { color: #a0a0bc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

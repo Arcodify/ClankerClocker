@@ -8,7 +8,14 @@
   type Props = HTMLButtonAttributes & {
     /** primary: the one main action · secondary: default · soft: tinted green · ghost: low emphasis
      *  danger: destructive confirm · warning: soft amber (breaks) */
-    variant?: "primary" | "secondary" | "soft" | "ghost" | "danger" | "warning";
+    variant?:
+      | "primary"
+      | "secondary"
+      | "soft"
+      | "ghost"
+      | "danger"
+      | "danger-outline"
+      | "warning";
     size?: "sm" | "md" | "lg";
     icon?: IconName;
     iconEnd?: IconName;
@@ -78,21 +85,50 @@
       box-shadow var(--duration-fast) var(--ease-standard),
       transform var(--duration-fast) var(--ease-standard);
   }
-  .btn:active:not(:disabled) { transform: translateY(1px); }
-  .btn:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
-  .label { overflow: hidden; text-overflow: ellipsis; }
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .btn:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+  }
+  .label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 
-  .sm { --h: var(--control-h-sm); --icon-size: var(--icon-sm); padding: 0 var(--space-3); font-size: var(--text-2xs); gap: var(--space-1); }
-  .lg { --h: var(--control-h-lg); --icon-size: var(--icon-lg); padding: 0 var(--space-6); font-size: var(--text-base); border-radius: var(--radius-lg); }
-  .block { display: flex; width: 100%; }
+  .sm {
+    --h: var(--control-h-sm);
+    --icon-size: var(--icon-sm);
+    padding: 0 var(--space-3);
+    font-size: var(--text-2xs);
+    gap: var(--space-1);
+  }
+  .lg {
+    --h: var(--control-h-lg);
+    --icon-size: var(--icon-lg);
+    padding: 0 var(--space-6);
+    font-size: var(--text-base);
+    border-radius: var(--radius-lg);
+  }
+  .block {
+    display: flex;
+    width: 100%;
+  }
 
   .primary {
     background: var(--color-primary);
     color: var(--color-on-primary);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 1px 2px rgb(9 37 17 / 0.18);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.22),
+      0 1px 2px rgb(9 37 17 / 0.18);
   }
-  .primary:hover:not(:disabled) { background: var(--color-primary-hover); }
-  .primary:active:not(:disabled) { background: var(--color-primary-active); }
+  .primary:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+  }
+  .primary:active:not(:disabled) {
+    background: var(--color-primary-active);
+  }
 
   .secondary {
     background: var(--color-surface);
@@ -100,19 +136,53 @@
     color: var(--color-text);
     box-shadow: var(--shadow-xs);
   }
-  .secondary:hover:not(:disabled) { background: var(--color-surface-sunken); }
+  .secondary:hover:not(:disabled) {
+    background: var(--color-surface-sunken);
+  }
 
-  .soft { background: var(--color-primary-subtle); color: var(--color-primary-text); }
-  .soft:hover:not(:disabled) { border-color: var(--color-primary); }
+  .soft {
+    background: var(--color-primary-subtle);
+    color: var(--color-primary-text);
+  }
+  .soft:hover:not(:disabled) {
+    border-color: var(--color-primary);
+  }
 
-  .ghost { background: transparent; color: var(--color-text-muted); }
-  .ghost:hover:not(:disabled) { background: var(--color-surface-sunken); color: var(--color-text); }
+  .ghost {
+    background: transparent;
+    color: var(--color-text-muted);
+  }
+  .ghost:hover:not(:disabled) {
+    background: var(--color-surface-sunken);
+    color: var(--color-text);
+  }
 
-  .danger { background: var(--danger-700); color: var(--color-on-danger); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.15); }
-  .danger:hover:not(:disabled) { background: var(--danger-500); }
+  .danger {
+    background: var(--danger-700);
+    color: var(--color-on-danger);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.15);
+  }
+  .danger:hover:not(:disabled) {
+    background: var(--danger-500);
+  }
+  .danger-outline {
+    background: transparent;
+    border-color: var(--color-danger);
+    color: var(--color-danger-text);
+  }
+  .danger-outline:hover:not(:disabled) {
+    background: var(--color-danger-subtle);
+  }
 
-  .warning { background: var(--color-warning-subtle); color: var(--color-warning-text); border-color: var(--color-warning); }
-  .warning:hover:not(:disabled) { background: var(--color-warning); color: var(--neutral-950); }
+  .warning {
+    background: var(--color-warning-subtle);
+    color: var(--color-warning-text);
+    border-color: var(--color-warning);
+  }
+  .warning:hover:not(:disabled) {
+    background: var(--color-warning);
+    color: var(--neutral-950);
+  }
 
   .btn:disabled {
     cursor: not-allowed;
@@ -121,5 +191,7 @@
     color: var(--color-text-disabled);
     box-shadow: none;
   }
-  .btn[aria-busy="true"] { cursor: progress; }
+  .btn[aria-busy="true"] {
+    cursor: progress;
+  }
 </style>

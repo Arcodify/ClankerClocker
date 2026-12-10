@@ -41,7 +41,9 @@
   $: selected = issues.find((i) => i.id === selectedId) ?? null;
   $: clockedIn = sessionStatus !== "idle";
   $: activeIssue = activeTask?.plane_issue_id
-    ? Object.values($issuesByView).flat().find((i) => i.id === activeTask!.plane_issue_id) ?? null
+    ? (Object.values($issuesByView)
+        .flat()
+        .find((i) => i.id === activeTask!.plane_issue_id) ?? null)
     : null;
 
   function showError(e: unknown) {
@@ -66,7 +68,12 @@
 
   function setActiveTask(t: TaskRecord | null) {
     activeTask = t;
-    taskSeconds = t ? Math.max(0, Math.floor((Date.now() - new Date(t.started_at).getTime()) / 1000)) : 0;
+    taskSeconds = t
+      ? Math.max(
+          0,
+          Math.floor((Date.now() - new Date(t.started_at).getTime()) / 1000),
+        )
+      : 0;
   }
 
   async function startTracking(issue: PlaneIssue) {
@@ -108,15 +115,22 @@
   }
 
   function fmtClock(s: number) {
-    const h = Math.floor(s / 3600).toString().padStart(2, "0");
-    const m = Math.floor((s % 3600) / 60).toString().padStart(2, "0");
+    const h = Math.floor(s / 3600)
+      .toString()
+      .padStart(2, "0");
+    const m = Math.floor((s % 3600) / 60)
+      .toString()
+      .padStart(2, "0");
     const sec = (s % 60).toString().padStart(2, "0");
     return `${h}:${m}:${sec}`;
   }
 
   function onKey(e: KeyboardEvent) {
     const target = e.target as HTMLElement;
-    const typing = target.tagName === "INPUT" || target.tagName === "SELECT" || target.tagName === "TEXTAREA";
+    const typing =
+      target.tagName === "INPUT" ||
+      target.tagName === "SELECT" ||
+      target.tagName === "TEXTAREA";
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
       e.preventDefault();
       list?.focusSearch();
@@ -128,7 +142,10 @@
       const ids = list?.visibleIds() ?? [];
       if (!ids.length) return;
       const idx = selectedId ? ids.indexOf(selectedId) : -1;
-      const next = e.key === "ArrowDown" ? Math.min(ids.length - 1, idx + 1) : Math.max(0, idx - 1);
+      const next =
+        e.key === "ArrowDown"
+          ? Math.min(ids.length - 1, idx + 1)
+          : Math.max(0, idx - 1);
       selectedId = ids[next];
     } else if (e.key === "Enter" && selected) {
       startTracking(selected);
@@ -143,7 +160,11 @@
   const unlistens: Promise<UnlistenFn>[] = [];
 
   onMount(async () => {
-    unlistens.push(listen<TaskRecord | null>("task-changed", (e) => setActiveTask(e.payload)));
+    unlistens.push(
+      listen<TaskRecord | null>("task-changed", (e) =>
+        setActiveTask(e.payload),
+      ),
+    );
     unlistens.push(
       listen<SessionState>("session-update", (e) => {
         sessionStatus = e.payload.status;
@@ -183,17 +204,29 @@
 <div class="shell">
   {#if activeTask}
     <div class="now-bar">
-      <span class="live-dot"></span>
-      <span class="now-label">Working on</span>
-      {#if activeIssue}<span class="key">{issueKey(activeIssue, $projects)}</span>{/if}
-      <button class="now-name" on:click={() => activeIssue && (selectedId = activeIssue.id)} title={activeTask.name}>
+      {#if activeIssue}<span class="key">
+          {issueKey(activeIssue, $projects)}
+        </span>{/if}
+      <button
+        class="now-name"
+        on:click={() => activeIssue && (selectedId = activeIssue.id)}
+        title={activeTask.name}
+      >
         {activeTask.name}
       </button>
       <span class="now-timer">{fmtClock(taskSeconds)}</span>
       {#if activeIssue}
-        <button class="ghost" on:click={() => activeIssue && openInPlane(links.issue(activeIssue))} title="Open in Plane">↗</button>
+        <button
+          class="ghost"
+          on:click={() => activeIssue && openInPlane(links.issue(activeIssue))}
+          title="Open in Plane"
+        >
+          ↗
+        </button>
       {/if}
-      <button class="btn-stop" on:click={() => (showEndDialog = true)}>End</button>
+      <button class="btn-stop" on:click={() => (showEndDialog = true)}>
+        End
+      </button>
     </div>
   {/if}
 
@@ -201,11 +234,18 @@
     <div class="boot-error">
       <div class="be-title">Can't reach Plane</div>
       <div class="be-msg">{bootError}</div>
-      <div class="be-hint">Check your Plane API key in the main window's Settings → API Keys, and that an admin has configured the workspace.</div>
+      <div class="be-hint">
+        Check your Plane API key in the main window's Settings → API Keys, and
+        that an admin has configured the workspace.
+      </div>
     </div>
   {:else}
     <div class="panes">
-      <Sidebar {view} on:select={(e) => openView(e.detail)} on:error={(e) => showError(e.detail)} />
+      <Sidebar
+        {view}
+        on:select={(e) => openView(e.detail)}
+        on:error={(e) => showError(e.detail)}
+      />
       <IssueList
         bind:this={list}
         {view}
@@ -258,9 +298,20 @@
     height: 100vh;
     overflow: hidden;
   }
-  :global(button) { font-family: inherit; }
-  .shell { height: 100vh; display: flex; flex-direction: column; }
-  .panes { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px minmax(0, 1fr) 300px; }
+  :global(button) {
+    font-family: inherit;
+  }
+  .shell {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .panes {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr) 300px;
+  }
 
   .now-bar {
     display: flex;
@@ -271,9 +322,11 @@
     border-bottom: 1px solid #1a1a24;
     font-size: 13px;
   }
-  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 6px #22c55e; }
-  .now-label { font-size: 10px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: #5a5a72; }
-  .key { font-size: 11px; color: #7c8aa6; font-variant-numeric: tabular-nums; }
+  .key {
+    font-size: 11px;
+    color: #7c8aa6;
+    font-variant-numeric: tabular-nums;
+  }
   .now-name {
     flex: 1;
     min-width: 0;
@@ -287,7 +340,11 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .now-timer { color: #93c5fd; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .now-timer {
+    color: #93c5fd;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
   .ghost {
     background: none;
     border: 1px solid #2a2a38;
@@ -296,7 +353,10 @@
     padding: 4px 8px;
     cursor: pointer;
   }
-  .ghost:hover { color: #e0e0ec; background: #1a1a24; }
+  .ghost:hover {
+    color: #e0e0ec;
+    background: #1a1a24;
+  }
   .btn-stop {
     background: #1f2937;
     color: #fca5a5;
@@ -307,12 +367,31 @@
     font-weight: 600;
     cursor: pointer;
   }
-  .btn-stop:hover { background: #2a1d1d; }
+  .btn-stop:hover {
+    background: #2a1d1d;
+  }
 
-  .boot-error { margin: auto; max-width: 420px; text-align: center; display: flex; flex-direction: column; gap: 8px; }
-  .be-title { font-size: 16px; font-weight: 700; }
-  .be-msg { font-size: 12px; color: #fca5a5; word-break: break-word; }
-  .be-hint { font-size: 12px; color: #6b7280; }
+  .boot-error {
+    margin: auto;
+    max-width: 420px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .be-title {
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .be-msg {
+    font-size: 12px;
+    color: #fca5a5;
+    word-break: break-word;
+  }
+  .be-hint {
+    font-size: 12px;
+    color: #6b7280;
+  }
 
   .toast {
     position: fixed;

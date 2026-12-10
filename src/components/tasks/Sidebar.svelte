@@ -23,7 +23,11 @@
 
   $: activeKey = viewKey(view);
   $: visibleProjects = $projects.filter(
-    (p) => !filter.trim() || `${p.identifier} ${p.name}`.toLowerCase().includes(filter.trim().toLowerCase()),
+    (p) =>
+      !filter.trim() ||
+      `${p.identifier} ${p.name}`
+        .toLowerCase()
+        .includes(filter.trim().toLowerCase()),
   );
 
   async function toggle(projectId: string) {
@@ -58,7 +62,9 @@
   }
 
   function hiddenDoneCount(projectId: string) {
-    return ($cyclesByProject[projectId] ?? []).filter((c) => cyclePhase(c) === "completed").length;
+    return ($cyclesByProject[projectId] ?? []).filter(
+      (c) => cyclePhase(c) === "completed",
+    ).length;
   }
 
   function toggleDone(projectId: string) {
@@ -69,14 +75,23 @@
 </script>
 
 <aside class="sidebar">
-  <button class="nav" class:active={activeKey === "mine"} on:click={() => dispatch("select", { kind: "mine" })}>
+  <button
+    class="nav"
+    class:active={activeKey === "mine"}
+    on:click={() => dispatch("select", { kind: "mine" })}
+  >
     <span class="ico">★</span> My issues
   </button>
 
   <div class="section">
     <span>Projects</span>
     {#if $projects.length > 6}
-      <input class="filter" bind:value={filter} placeholder="Filter…" autocomplete="off" />
+      <input
+        class="filter"
+        bind:value={filter}
+        placeholder="Filter…"
+        autocomplete="off"
+      />
     {/if}
   </div>
 
@@ -84,13 +99,27 @@
     {#each visibleProjects as p (p.id)}
       {@const open = expanded.has(p.id)}
       <div class="row" class:active={activeKey === `p:${p.id}`}>
-        <button class="caret" on:click={() => toggle(p.id)} aria-label={open ? "Collapse" : "Expand"}>
+        <button
+          class="caret"
+          on:click={() => toggle(p.id)}
+          aria-label={open ? "Collapse" : "Expand"}
+        >
           {open ? "▾" : "▸"}
         </button>
-        <button class="label" on:click={() => selectProject(p.id)} title={p.name}>
+        <button
+          class="label"
+          on:click={() => selectProject(p.id)}
+          title={p.name}
+        >
           <span class="ident">{p.identifier}</span>{p.name}
         </button>
-        <button class="ext" on:click={() => openInPlane(links.project(p.id))} title="Open in Plane">↗</button>
+        <button
+          class="ext"
+          on:click={() => openInPlane(links.project(p.id))}
+          title="Open in Plane"
+        >
+          ↗
+        </button>
       </div>
 
       {#if open}
@@ -108,12 +137,23 @@
               <div class="row child" class:active={activeKey === `m:${m.id}`}>
                 <button
                   class="label"
-                  on:click={() => dispatch("select", { kind: "module", projectId: p.id, moduleId: m.id })}
+                  on:click={() =>
+                    dispatch("select", {
+                      kind: "module",
+                      projectId: p.id,
+                      moduleId: m.id,
+                    })}
                   title={m.name}
                 >
                   <span class="ico">◇</span>{m.name}
                 </button>
-                <button class="ext" on:click={() => openInPlane(links.module(p.id, m.id))} title="Open in Plane">↗</button>
+                <button
+                  class="ext"
+                  on:click={() => openInPlane(links.module(p.id, m.id))}
+                  title="Open in Plane"
+                >
+                  ↗
+                </button>
               </div>
             {/each}
           {/if}
@@ -121,16 +161,31 @@
           {#if cycles.length || doneCount}
             <div class="group">Cycles</div>
             {#each cycles as { c, phase } (c.id)}
-              <div class="row child" class:active={activeKey === `c:${c.id}`} class:dim={phase === "completed"}>
+              <div
+                class="row child"
+                class:active={activeKey === `c:${c.id}`}
+                class:dim={phase === "completed"}
+              >
                 <button
                   class="label"
-                  on:click={() => dispatch("select", { kind: "cycle", projectId: p.id, cycleId: c.id })}
+                  on:click={() =>
+                    dispatch("select", {
+                      kind: "cycle",
+                      projectId: p.id,
+                      cycleId: c.id,
+                    })}
                   title={c.name}
                 >
                   <span class="ico">↻</span>{c.name}
                   {#if phase === "current"}<span class="tag">now</span>{/if}
                 </button>
-                <button class="ext" on:click={() => openInPlane(links.cycle(p.id, c.id))} title="Open in Plane">↗</button>
+                <button
+                  class="ext"
+                  on:click={() => openInPlane(links.cycle(p.id, c.id))}
+                  title="Open in Plane"
+                >
+                  ↗
+                </button>
               </div>
             {/each}
             {#if doneCount}
@@ -162,7 +217,8 @@
     gap: 2px;
     font-size: 13px;
   }
-  .nav, .label {
+  .nav,
+  .label {
     background: none;
     border: none;
     color: #c0c0d0;
@@ -173,11 +229,27 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .nav { padding: 7px 8px; border-radius: 6px; }
-  .nav:hover, .row:hover { background: #15151d; }
-  .nav.active, .row.active { background: #1e1b4b; color: #e0e0ec; }
-  .row.active .label { color: #e0e0ec; }
-  .ico { color: #6b7280; margin-right: 6px; font-size: 11px; }
+  .nav {
+    padding: 7px 8px;
+    border-radius: 6px;
+  }
+  .nav:hover,
+  .row:hover {
+    background: #15151d;
+  }
+  .nav.active,
+  .row.active {
+    background: #1e1b4b;
+    color: #e0e0ec;
+  }
+  .row.active .label {
+    color: #e0e0ec;
+  }
+  .ico {
+    color: #6b7280;
+    margin-right: 6px;
+    font-size: 11px;
+  }
   .section {
     margin: 12px 8px 4px;
     display: flex;
@@ -187,7 +259,6 @@
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.6px;
-    text-transform: uppercase;
     color: #4a4a62;
   }
   .filter {
@@ -202,11 +273,31 @@
     text-transform: none;
     letter-spacing: 0;
   }
-  .tree { overflow-y: auto; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1px; }
-  .row { display: flex; align-items: center; border-radius: 6px; padding-right: 4px; }
-  .row.child { padding-left: 22px; }
-  .row.dim .label { color: #5a5a72; }
-  .label { flex: 1; min-width: 0; padding: 6px 4px; }
+  .tree {
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    border-radius: 6px;
+    padding-right: 4px;
+  }
+  .row.child {
+    padding-left: 22px;
+  }
+  .row.dim .label {
+    color: #5a5a72;
+  }
+  .label {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 4px;
+  }
   .caret {
     background: none;
     border: none;
@@ -235,12 +326,16 @@
     border-radius: 4px;
     visibility: hidden;
   }
-  .row:hover .ext { visibility: visible; }
-  .ext:hover { color: #e0e0ec; background: #252532; }
+  .row:hover .ext {
+    visibility: visible;
+  }
+  .ext:hover {
+    color: #e0e0ec;
+    background: #252532;
+  }
   .group {
     padding: 6px 0 2px 30px;
     font-size: 10px;
-    text-transform: uppercase;
     letter-spacing: 0.5px;
     color: #4a4a62;
   }
@@ -261,5 +356,9 @@
     padding: 3px 0 3px 30px;
     cursor: pointer;
   }
-  .hint { padding: 4px 0 4px 30px; color: #4a4a62; font-size: 11px; }
+  .hint {
+    padding: 4px 0 4px 30px;
+    color: #4a4a62;
+    font-size: 11px;
+  }
 </style>
