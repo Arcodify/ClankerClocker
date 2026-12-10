@@ -516,11 +516,11 @@
   {:else if $view === "admin"}
     <AdminView on:back={() => view.set("dashboard")} />
   {:else if $view === "about"}
-    <About on:back={() => view.set("settings")} />
+    <About onback={() => view.set("settings")} />
   {:else if $view === "apiKeys"}
-    <ApiKeys on:back={() => view.set("settings")} />
+    <ApiKeys onback={() => view.set("settings")} />
   {:else}
-    <Settings on:back={() => view.set("dashboard")} />
+    <Settings onback={() => view.set("dashboard")} />
   {/if}
 
   {#if $errorMessage}

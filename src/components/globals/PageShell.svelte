@@ -23,7 +23,7 @@
 </script>
 
 <div
-  class="shell {size} {padding} {gap} align-{align} justify-{justify} {className}"
+  class="shell size-{size} pad-{padding} gap-{gap} align-{align} justify-{justify} {className}"
 >
   {@render children()}
 </div>
@@ -38,28 +38,28 @@
     flex-direction: column;
     overflow-y: auto;
   }
-  .sm {
+  .size-sm {
     max-width: 24rem;
   }
-  .md {
+  .size-md {
     max-width: 40rem;
   }
-  .lg {
+  .size-lg {
     max-width: 64rem;
   }
-  .full {
+  .size-full {
     max-width: none;
   }
-  .none {
+  .pad-none {
     padding: 0;
   }
-  .sm:not(.none) {
+  .pad-sm {
     padding: var(--space-3);
   }
-  .md:not(.none) {
+  .pad-md {
     padding: var(--space-4);
   }
-  .lg:not(.none) {
+  .pad-lg {
     padding: var(--space-6);
   }
   .gap-none {

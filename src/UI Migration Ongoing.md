@@ -28,9 +28,9 @@ As of 2026-12-10, the foundation and shared dialog/notification migration steps 
 | 3 | Login | `src/components/Login.svelte` | **Migrated** | Runes-mode form built from globals; password visibility uses shared eye icons and callbacks preserve sign-in/offline flows. Manual runtime verification remains. |
 | 4 | Dashboard | `src/components/Dashboard.svelte` | **Not started** | Header, status, timer, update/warning banners, clock actions, and scrollable body. |
 | 5 | Task panel | `src/components/TaskPanel.svelte` | **Not started** | Use `TaskBar`, `QuickAdd`, `Chip`, and kit buttons while preserving task flows. |
-| 6 | Settings | `src/components/Settings.svelte` | **Not started** | Account, admin schedule, integrations, diagnostics, and save feedback. |
-| 7 | API keys | `src/components/ApiKeys.svelte` | **Not started** | Provider/custom-name/key form and sign-in banner. |
-| 8 | About | `src/components/About.svelte` | **Not started** | Header, hero, release metadata, and property list. |
+| 6 | Settings | `src/components/Settings.svelte` | **Migrated** | Runes-mode settings screen with PageShell, globals cards/fields/rows, preserved admin, diagnostics, authentication, and navigation flows. Manual runtime verification remains. |
+| 7 | API keys | `src/components/ApiKeys.svelte` | **Migrated** | Runes-mode provider/key form with globals fields, select, card, button, and sign-in banner. Manual runtime verification remains. |
+| 8 | About | `src/components/About.svelte` | **Migrated** | Runes-mode about page with shared shell, hero, release property list, credits, recording, and meeting cards. Manual runtime verification remains. |
 | 9 | Team / admin | `src/components/AdminView.svelte` | **Not started** | Split tabs into `src/components/admin/` first, then migrate at 380px. |
 
 ### Tasks window — 1000 × 660, minimum 720 × 480
@@ -87,6 +87,10 @@ Use the compile check in section 7 of `UI Migration Guide.md`, then run `npx vit
 
 ## Open decisions and decisions made
 
+### UI convention
+
+- Do not use CSS `text-transform: uppercase` in migrated or future screen styles. Preserve natural casing in all visible labels and headings.
+
 | Phase | Decision | Status |
 | --- | --- | --- |
 | Foundation | Use locally bundled Jost fonts; do not fetch from Google Fonts. | **Decided** |
@@ -133,3 +137,19 @@ Use the compile check in section 7 of `UI Migration Guide.md`, then run `npx vit
 - Updated `App.svelte` to use the new `ondone` / `onskip` callback props.
 - Verification: Svelte compiler check is `clean`; `cmd /c npx vite build` passes. Tauri runtime, manual theme, window-size, keyboard, and authentication-flow checks remain to be run.
 - Next: migrate Settings, then API Keys and About.
+
+### 2026-12-10 — Settings migrated
+
+- Rebuilt `Settings.svelte` in runes mode with `PageHeader`, `PageShell`, `Card`, `TextField`, `Switch`, `SettingRow`, `Button`, and `IconButton`.
+- Preserved account authentication, company schedule, Plane settings, diagnostics toggle/export, sign-out, admin gating, save feedback, and navigation behavior.
+- Updated `App.svelte` to use the `onback` callback prop.
+- Verification: Svelte compiler check is `clean`; `cmd /c npx vite build` passes. Tauri runtime, manual theme, window-size, keyboard, and settings-flow checks remain to be run.
+- Next: migrate API Keys, then About.
+
+### 2026-12-10 — API Keys and About migrated
+
+- Rebuilt `ApiKeys.svelte` and `About.svelte` in runes mode with `PageHeader`, `PageShell`, `Card`, `Select`, `TextField`, `PropertyList`, `Banner`, and `Button`.
+- Preserved all copy, provider/custom-key behavior, authentication gating, save feedback, release metadata, credits, recording details, and navigation behavior.
+- Updated `App.svelte` to use `onback` callbacks for both sub-pages.
+- Verification: Svelte compiler check is `clean`; `cmd /c npx vite build` passes. Tauri runtime, manual theme, window-size, keyboard, API key, and About-flow checks remain to be run.
+- Next: migrate Dashboard and TaskPanel.

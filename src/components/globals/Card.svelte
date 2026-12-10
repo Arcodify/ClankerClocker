@@ -14,6 +14,8 @@
     live?: boolean;
     /** Right side of the header. */
     actions?: Snippet;
+    /** Inline content immediately after the title. */
+    titleExtra?: Snippet;
     /** Pinned under the body, separated by a border. */
     footer?: Snippet;
     variant?: "default" | "sunken" | "outline";
@@ -28,6 +30,7 @@
     icon,
     live = false,
     actions,
+    titleExtra,
     footer,
     variant = "default",
     padding = "md",
@@ -47,6 +50,7 @@
           {title}
           {#if subtitle}<span class="sub">{subtitle}</span>{/if}
           {#if live}<StatusDot status="active" pulse label="Live" />{/if}
+          {#if titleExtra}<span class="title-extra">{@render titleExtra()}</span>{/if}
         </h3>
       {/if}
       {#if actions}<div class="actions">{@render actions()}</div>{/if}
@@ -85,6 +89,7 @@
   }
   .ico { display: flex; color: var(--color-text-subtle); font-size: var(--icon-md); }
   .sub { font-family: var(--font-body); font-weight: var(--font-weight-regular); font-size: var(--text-3xs); color: var(--color-text-subtle); }
+  .title-extra { display: inline-flex; align-items: center; }
   .actions { display: flex; align-items: center; gap: var(--space-1); flex-shrink: 0; }
   .body { min-width: 0; }
   footer { margin: 0 calc(var(--pad) * -1) calc(var(--pad) * -1); padding: var(--space-3) var(--pad); border-top: 1px solid var(--color-border); }

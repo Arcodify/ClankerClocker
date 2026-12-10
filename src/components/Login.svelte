@@ -73,7 +73,7 @@
   }
 </script>
 
-<PageShell size="sm" padding="lg" gap="lg" align="center" justify="center">
+<PageShell size="sm" padding="lg" gap="md" align="center" justify="center">
   <div class="logo">
     <div class="logo-icon"><Icon name="clock" size="var(--icon-lg)" /></div>
     <div class="logo-name">ClankerClocker</div>

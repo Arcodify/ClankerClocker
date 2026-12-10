@@ -9,6 +9,8 @@
     layout?: "row" | "inline";
     /** Also print On / Off next to the switch. */
     showState?: boolean;
+    /** Hides the visible label while preserving its accessible name. */
+    labelHidden?: boolean;
     size?: "sm" | "md";
   };
   const uid = $props.id();
@@ -18,6 +20,7 @@
     description,
     layout = "row",
     showState = false,
+    labelHidden = false,
     size = "md",
     disabled,
     id = uid,
@@ -26,7 +29,7 @@
   }: Props = $props();
 </script>
 
-<label class="sw {layout} {size} {className}" class:disabled for={id}>
+<label class="sw {layout} {size} {className}" class:disabled class:label-hidden={labelHidden} for={id}>
   <span class="text">
     <span class="title">{label}</span>
     {#if description}<span class="desc" id="{id}-desc">{description}</span>{/if}
@@ -73,5 +76,6 @@
 
   .disabled { cursor: not-allowed; }
   .disabled .title { color: var(--color-text-disabled); }
+  .label-hidden .text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   input:disabled { opacity: 0.5; cursor: not-allowed; }
 </style>
