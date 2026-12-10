@@ -10,7 +10,7 @@
     todayStats,
   } from "../lib/stores";
   import type { BreakConfig, LiveCounters, TodayStats } from "../lib/types";
-  import Dialog from "./Dialog.svelte";
+  import { Button, Dialog, Textarea } from "./globals/index.ts";
   import TaskPanel from "./TaskPanel.svelte";
 
   const dispatch = createEventDispatcher();
@@ -18,6 +18,7 @@
   let showBreakMenu = false;
   let showEarlyOutDialog = false;
   let earlyOutDeficit = 0;
+  let earlyOutReason = "";
   let breakConfigs: BreakConfig[] = [];
   let showActiveSessionDialog = false;
   let activeSessionStartedAt = "";
@@ -226,9 +227,10 @@
     }
   }
 
-  function onEarlyOutConfirm(e: CustomEvent<{ reason: string }>) {
+  function onEarlyOutConfirm() {
     showEarlyOutDialog = false;
-    doClockOut(e.detail.reason || null);
+    doClockOut(earlyOutReason.trim() || null);
+    earlyOutReason = "";
   }
 
   async function startBreak(breakType: string, breakName: string) {
@@ -571,27 +573,26 @@
 <Dialog
   open={showEarlyOutDialog}
   title="Clocking out early"
-  body={`You still have ${formatDuration(earlyOutDeficit)} of time loss today — it will be recorded and visible to your admin.\nWant to add a reason? (optional)`}
-  confirmLabel="Clock Out"
-  cancelLabel="Stay Clocked In"
-  showInput={true}
-  inputPlaceholder="Reason (optional)…"
+  description={`You still have ${formatDuration(earlyOutDeficit)} of time loss today — it will be recorded and visible to your admin.\nWant to add a reason? (optional)`}
   danger={true}
-  on:confirm={onEarlyOutConfirm}
-  on:cancel={() => (showEarlyOutDialog = false)}
-  on:dismiss={() => (showEarlyOutDialog = false)}
-/>
+  oncancel={() => (showEarlyOutDialog = false)}
+>
+  <Textarea bind:value={earlyOutReason} placeholder="Reason (optional)…" />
+  {#snippet footer()}
+    <Button variant="ghost" onclick={() => (showEarlyOutDialog = false)}>Stay Clocked In</Button>
+    <Button variant="danger" onclick={onEarlyOutConfirm}>Clock Out</Button>
+  {/snippet}
+</Dialog>
 
 <Dialog
   open={showActiveSessionDialog}
   title="Session already active"
-  body={`A session for your account is already active, started ${activeSessionStartedLabel}.\nEnd it and continue here?`}
+  description={`A session for your account is already active, started ${activeSessionStartedLabel}.\nEnd it and continue here?`}
   confirmLabel="End & Continue Here"
   cancelLabel="Cancel"
   danger={true}
-  on:confirm={onActiveSessionConfirm}
-  on:cancel={() => (showActiveSessionDialog = false)}
-  on:dismiss={() => (showActiveSessionDialog = false)}
+  onconfirm={onActiveSessionConfirm}
+  oncancel={() => (showActiveSessionDialog = false)}
 />
 
 <style>

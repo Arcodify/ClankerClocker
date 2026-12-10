@@ -26,6 +26,7 @@ export { default as MemberCard } from "./MemberCard.svelte";
 export { default as Menu } from "./Menu.svelte";
 export { default as MetaRow } from "./MetaRow.svelte";
 export { default as PageHeader } from "./PageHeader.svelte";
+export { default as PageShell } from "./PageShell.svelte";
 export { default as Pagination } from "./Pagination.svelte";
 export { default as PriorityIcon } from "./PriorityIcon.svelte";
 export { default as ProgressBar } from "./ProgressBar.svelte";

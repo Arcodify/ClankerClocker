@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { createEventDispatcher, onMount } from "svelte";
+  import { onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import {
     settings,
@@ -9,18 +9,27 @@
     userName,
     errorMessage,
   } from "../lib/stores";
+  import {
+    Button,
+    Icon,
+    IconButton,
+    LinkButton,
+    PageShell,
+    TextField,
+  } from "./globals/index.ts";
 
-  const dispatch = createEventDispatcher();
-
-  let pbUrl = $settings.pb_url || "";
-  let pbEmail = $settings.pb_email || "";
-  let pbPassword = "";
-  let loading = false;
-  let showAdvanced = !pbUrl;
-  let showPassword = false;
+  let { ondone, onskip } = $props<{
+    ondone?: () => void;
+    onskip?: () => void;
+  }>();
+  let pbUrl = $state($settings.pb_url || "");
+  let pbEmail = $state($settings.pb_email || "");
+  let pbPassword = $state("");
+  let loading = $state(false);
+  let showAdvanced = $state(!$settings.pb_url);
+  let showPassword = $state(false);
 
   onMount(async () => {
-    // Load default URL from Rust config constant if nothing saved yet
     if (!pbUrl) {
       try {
         const s = await invoke<{ default_pb_url: string }>("get_settings");
@@ -45,7 +54,6 @@
         user_email: string;
         is_admin: boolean;
       }>("authenticate_pb", { pbUrl, pbEmail, pbPassword });
-
       settings.update((s) => ({
         ...s,
         pb_url: pbUrl,
@@ -56,7 +64,7 @@
       userId.set(result.user_id);
       userName.set(result.user_name || result.user_email);
       isAdmin.set(result.is_admin);
-      dispatch("done");
+      ondone?.();
     } catch (e) {
       errorMessage.set("Connection failed: " + String(e));
     } finally {
@@ -65,241 +73,115 @@
   }
 </script>
 
-<div class="login">
+<PageShell size="sm" padding="lg" gap="lg" align="center" justify="center">
   <div class="logo">
-    <div class="logo-icon">⏱</div>
+    <div class="logo-icon"><Icon name="clock" size="var(--icon-lg)" /></div>
     <div class="logo-name">ClankerClocker</div>
     <div class="logo-sub">by @arcodify</div>
   </div>
 
   <div class="form">
-    <label>
-      <span>Email</span>
-      <input
-        bind:value={pbEmail}
-        placeholder="you@company.com"
-        type="email"
-        autocomplete="off"
-      />
-    </label>
-    <label>
-      <span>Password</span>
-      <div class="password-wrapper">
-        <input
-          bind:value={pbPassword}
-          placeholder="••••••••"
-          type={showPassword ? "text" : "password"}
-          autocomplete="new-password"
-          on:keydown={(e) => e.key === "Enter" && connect()}
+    <TextField
+      bind:value={pbEmail}
+      label="Email"
+      placeholder="you@company.com"
+      type="email"
+      autocomplete="off"
+    />
+    <TextField
+      bind:value={pbPassword}
+      label="Password"
+      placeholder="••••••••"
+      type={showPassword ? "text" : "password"}
+      autocomplete="new-password"
+      onkeydown={(e) => e.key === "Enter" && connect()}
+    >
+      {#snippet trailing()}
+        <IconButton
+          size="sm"
+          icon={showPassword ? "eye-off" : "eye"}
+          label={showPassword ? "Hide password" : "Show password"}
+          onclick={() => (showPassword = !showPassword)}
         />
+      {/snippet}
+    </TextField>
 
-        <button
-          type="button"
-          class="password-toggle"
-          on:click={() => (showPassword = !showPassword)}
-          aria-label={showPassword ? "Hide password" : "Show password"}
-        >
-          {showPassword ? "◉" : "◌"}
-        </button>
-      </div>
-    </label>
-
-    <button
-      class="advanced-toggle"
-      type="button"
-      on:click={() => (showAdvanced = !showAdvanced)}
+    <LinkButton
+      tone="muted"
+      iconEnd={showAdvanced ? "chevron-up" : "chevron-down"}
+      onclick={() => (showAdvanced = !showAdvanced)}
     >
       {showAdvanced ? "Hide advanced" : "Advanced"}
-    </button>
+    </LinkButton>
 
     {#if showAdvanced}
-      <label>
-        <span>Server</span>
-        <input
-          bind:value={pbUrl}
-          placeholder="https://pb.yourcompany.com"
-          type="url"
-          autocomplete="off"
-        />
-      </label>
+      <TextField
+        bind:value={pbUrl}
+        label="Server"
+        placeholder="https://pb.yourcompany.com"
+        type="url"
+        autocomplete="off"
+      />
     {/if}
 
-    <button class="btn-connect" on:click={connect} disabled={loading}>
-      {loading ? "Connecting…" : "Sign In"}
-    </button>
-
+    <Button variant="primary" block {loading} onclick={connect}>Sign In</Button>
     <div class="divider">or</div>
-
-    <button class="btn-skip" on:click={() => dispatch("skip")}>
+    <Button variant="ghost" block onclick={() => onskip?.()}>
       Work offline — sync later
-    </button>
-
+    </Button>
     <div class="offline-note">
       Activity is saved locally and synced when you sign in.
     </div>
   </div>
-</div>
+</PageShell>
 
 <style>
-  .login {
-    display: flex;
-    flex-direction: column;
-    height: 100vh;
-    align-items: center;
-    justify-content: center;
-    padding: 28px 24px;
-    gap: 28px;
-  }
   .logo {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-1);
   }
   .logo-icon {
-    font-size: 38px;
-    line-height: 1;
+    display: grid;
+    place-items: center;
+    padding: var(--space-3);
+    border-radius: var(--radius-lg);
+    color: var(--color-primary-text);
+    background: var(--color-primary-subtle);
   }
   .logo-name {
-    font-size: 20px;
-    font-weight: 700;
-    color: #f0f0f5;
-    letter-spacing: 0.5px;
+    color: var(--color-text);
+    font-family: var(--font-heading);
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-semibold);
   }
   .logo-sub {
-    font-size: 12px;
-    color: #4a4a62;
+    color: var(--color-text-muted);
+    font-size: var(--text-2xs);
   }
-
   .form {
     width: 100%;
     display: flex;
     flex-direction: column;
-    gap: 11px;
+    gap: var(--space-3);
   }
-  label {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  label span {
-    font-size: 10px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.7px;
-    color: #4a4a62;
-  }
-  input {
-    background: #13131a;
-    border: 1px solid #252530;
-    border-radius: 7px;
-    padding: 9px 12px;
-    color: #e0e0ec;
-    font-size: 13px;
-    outline: none;
-    width: 100%;
-    transition: border-color 0.15s;
-  }
-  input:focus {
-    border-color: #6366f1;
-  }
-
-  .btn-connect {
-    background: #6366f1;
-    color: white;
-    border: none;
-    border-radius: 8px;
-    padding: 11px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    margin-top: 4px;
-    transition: background 0.15s;
-  }
-  .btn-connect:hover:not(:disabled) {
-    background: #4f46e5;
-  }
-  .btn-connect:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  .advanced-toggle {
-    align-self: flex-start;
-    background: transparent;
-    border: none;
-    color: #6b7280;
-    font-size: 12px;
-    padding: 0;
-    cursor: pointer;
-  }
-  .advanced-toggle:hover {
-    color: #a0a0bc;
-  }
-
   .divider {
-    text-align: center;
-    font-size: 11px;
-    color: #2e2e42;
-    position: relative;
-    margin: 2px 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--color-text-subtle);
   }
   .divider::before,
   .divider::after {
     content: "";
-    position: absolute;
-    top: 50%;
-    width: 44%;
-    height: 1px;
-    background: #1e1e28;
+    flex: 1;
+    border-top: 1px solid var(--color-border);
   }
-  .divider::before {
-    left: 0;
-  }
-  .divider::after {
-    right: 0;
-  }
-
-  .btn-skip {
-    background: transparent;
-    border: 1px solid #252530;
-    border-radius: 8px;
-    padding: 10px;
-    color: #5a5a72;
-    font-size: 13px;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-  .btn-skip:hover {
-    border-color: #3a3a52;
-    color: #8080a0;
-  }
-
   .offline-note {
-    font-size: 11px;
-    color: #2e2e42;
+    color: var(--color-text-muted);
+    font-size: var(--text-2xs);
     text-align: center;
     line-height: 1.5;
-  }
-
-  .password-wrapper {
-    position: relative;
-  }
-
-  .password-wrapper input {
-    width: 100%;
-    padding-right: 40px;
-  }
-
-  .password-toggle {
-    position: absolute;
-    font-size: 24px;
-    right: 10px;
-    color: white;
-    top: 50%;
-    transform: translateY(-60%);
-    background: none;
-    border: none;
-    cursor: pointer;
   }
 </style>

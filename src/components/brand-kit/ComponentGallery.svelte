@@ -7,7 +7,7 @@
   import {
     Avatar, AvatarStack, Badge, Banner, BarList, Button, Card, Checkbox, Chip, Count, DataTable, Dialog,
     EmptyState, GroupHeader, Icon, IconButton, Kbd, LinkButton, ListRow, MemberCard, MetaRow, Menu,
-    PageHeader, Pagination, PriorityIcon, ProgressBar, PropertyList, QuickAdd, SearchInput, SegmentedControl,
+    PageHeader, PageShell, Pagination, PriorityIcon, ProgressBar, PropertyList, QuickAdd, SearchInput, SegmentedControl,
     Select, SettingRow, ShortcutHints, Spinner, Stat, StatGroup, StatusDot, Switch, Tabs, TaskBar, TextField,
     Textarea, Timer, Toast, Toaster, TreeItem, TreeSection, toast, ICONS, type IconName, type MenuItem,
   } from "../globals";
@@ -24,6 +24,7 @@
     Switch: { name: "Switch + Checkbox", file: "Switch.svelte · Checkbox.svelte", props: "bind:checked · label · description · layout: row | inline · showState · size; Checkbox adds indeterminate", replaces: ".switch-row .diagnostics-switch .expand-toggle input[type=checkbox]" },
     SegmentedControl: { name: "SegmentedControl", file: "SegmentedControl.svelte", props: "options {value,label,icon?} · bind:value · label (a11y) · size · block · arrow-key nav", replaces: ".preset-btns .preset-btn" },
     PageHeader: { name: "PageHeader", file: "PageHeader.svelte", props: "title · subtitle · tag · onback · actions snippet · sticky", replaces: "header .back-btn .title-wrap .title .subtitle .version" },
+    PageShell: { name: "PageShell", file: "PageShell.svelte", props: "size: sm | md | lg | full · padding: none | sm | md | lg · gap · align · justify", replaces: "screen-level page container, width and padding" },
     Tabs: { name: "Tabs", file: "Tabs.svelte", props: "tabs {id,label,count?,icon?} · bind:value · variant: line | pill · arrow-key nav", replaces: ".main-tabs .mtab .tabs .tab .tab-count" },
     Card: { name: "Card + SettingRow", file: "Card.svelte · SettingRow.svelte", props: "title · subtitle · icon · live · actions · footer · variant: default | sunken | outline · padding · interactive", replaces: ".card .card-title .card-sub .schedule-card .integration-card .diagnostics-card" },
     Tree: { name: "TreeSection + TreeItem", file: "TreeSection.svelte · TreeItem.svelte", props: "label · icon · prefix · active · muted · depth · expandable · bind:expanded · trailing · meta · nested children", replaces: ".sidebar .nav .section .tree .row .caret .label .ident .ext .group .child .dim" },
@@ -303,6 +304,14 @@
     <div class="demo stack">
       <div class="frame"><PageHeader title="Settings" tag="v1.2.9" onback={() => toast("Back")}>{#snippet actions()}<Button variant="ghost" size="sm">About</Button>{/snippet}</PageHeader></div>
       <div class="frame"><PageHeader title="API keys" subtitle="Connect project management tools" onback={() => toast("Back")} /></div>
+    </div>
+  </article>
+
+  <article class="spec">
+    {@render spec("PageShell")}
+    <div class="demo grid-2">
+      <div class="frame shell-demo"><PageShell size="sm" padding="md" align="center"><h4>Focused form</h4><p class="muted">A constrained page container with consistent padding.</p></PageShell></div>
+      <div class="frame shell-demo"><PageShell size="md" padding="lg"><h4>Scrollable content</h4><p class="muted">The shell owns width, padding and overflow so screens share the same layout rhythm.</p></PageShell></div>
     </div>
   </article>
 

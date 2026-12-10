@@ -18,7 +18,8 @@
   import Sidebar from "./Sidebar.svelte";
   import IssueList from "./IssueList.svelte";
   import IssueDetail from "./IssueDetail.svelte";
-  import Dialog from "../Dialog.svelte";
+  import { Dialog } from "../globals/index.ts";
+  import { Toaster } from "../globals/index.ts";
 
   let view: TaskView = { kind: "mine" };
   let selectedId: string | null = null;
@@ -238,23 +239,22 @@
 <Dialog
   open={showEndDialog}
   title="End task"
-  body={`End "${activeTask?.name ?? ""}"?`}
+  description={`End "${activeTask?.name ?? ""}"?`}
   confirmLabel={activeTask?.plane_issue_id ? "Complete" : "Done"}
   secondaryLabel="Stop"
   cancelLabel="Keep Working"
-  on:confirm={() => endTask(true)}
-  on:secondary={() => endTask(false)}
-  on:cancel={() => (showEndDialog = false)}
-  on:dismiss={() => (showEndDialog = false)}
+  onconfirm={() => endTask(true)}
+  onsecondary={() => endTask(false)}
+  oncancel={() => (showEndDialog = false)}
 />
 
+<Toaster />
+
 <style>
-  :global(*, *::before, *::after) { box-sizing: border-box; margin: 0; padding: 0; }
-  :global(html) { color-scheme: dark; }
   :global(body) {
-    font-family: "Inter", system-ui, sans-serif;
-    background: #0d0d0f;
-    color: #e8e8ec;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-body);
     height: 100vh;
     overflow: hidden;
   }

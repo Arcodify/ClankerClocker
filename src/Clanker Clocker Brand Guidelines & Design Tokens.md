@@ -549,8 +549,8 @@ Always respect `prefers-reduced-motion: reduce`.
 
 ## 10. Changelog
 
-| Date       | Change                                                                                                  |
-| ---------- | ------------------------------------------------------------------------------------------------------- |
+| Date       | Change                                                                                                                                               |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2026-12-10 | v1.2. Added theme-aware status tokens, control sizes, `--ring`, `--color-scrim`, dark shadows; base styles now use `:where()`; utilities + keyframes |
-| 2026-12-10 | v1.1. Split fonts into `--font-heading` / `--font-body` (both Jost) and added heading weight tokens     |
-| 2026-12-10 | v1.0. Initial token system: Jost, Minor Second scale, Arcodify Green `#2EB654`, soft off-white neutrals |
+| 2026-12-10 | v1.1. Split fonts into `--font-heading` / `--font-body` (both Jost) and added heading weight tokens                                                  |
+| 2026-12-10 | v1.0. Initial token system: Jost, Minor Second scale, Arcodify Green `#2EB654`, soft off-white neutrals                                              |

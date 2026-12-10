@@ -3,6 +3,8 @@
 > **Who this is for:** an engineer or coding agent moving ClankerClocker's screens onto the new design system.
 > **What you're doing:** rebuilding the **presentation** of every screen using only `src/components/globals/` and the design tokens.
 > Behaviour, data flow, stores, Tauri commands and copy stay the same unless a step below says otherwise.
+>
+> **Forward-only.** `AGENTS.md` (repo root) sets the working rules: replace and delete in the same commit, no compatibility shims, no legacy code left. **Where this guide and `AGENTS.md` disagree, `AGENTS.md` wins.**
 
 ---
 
@@ -64,7 +66,7 @@ If what you're building isn't in the gallery, read §8 (Extending the kit) befor
 
 - You **can** use `globals` components inside a legacy (Svelte 4 syntax) file. Pass callbacks as props: `<Button onclick={save}>`. On a *component*, `onclick` is just a prop, so it doesn't clash with `on:click` used on DOM elements elsewhere in the file.
 - On **DOM elements**, one file can't mix `on:click` and `onclick` (Svelte error `mixed_event_handler_syntaxes`). Pick one syntax per file.
-- **Recommended:** when you migrate a screen, convert that file fully to runes:
+- **Required:** when you migrate a screen, convert that file fully to runes (forward-only, see `AGENTS.md`):
   - `export let x` → `let { x } = $props()`
   - `$: y = …` → `const y = $derived(…)`
   - side effects → `$effect`
@@ -135,12 +137,12 @@ Use this to find what replaces each piece of existing markup. Props are listed o
    ```
 2. **Theme during migration: dark.** Mixed old and new screens must look coherent, and the legacy UI is dark. In `main.ts`, before mounting:
    ```ts
-   // TEMP during UI migration. Final default decided in Phase 5.
+   // MIGRATION-TEMP: dark while legacy screens remain. Final default decided in Phase 5.
    document.documentElement.dataset.theme = "dark";
    ```
 3. **Replace the hard-coded globals** in `App.svelte` and `TasksApp.svelte`:
    - Delete these rules:
-     - `:global(*, *::before, *::after) { … margin: 0; padding: 0 }`: keep a margin/padding reset only if legacy screens visibly break without it, and if so note it for Phase 5 removal.
+     - `:global(*, *::before, *::after) { … margin: 0; padding: 0 }`: if not-yet-migrated screens visibly break without it, keep it marked `/* MIGRATION-TEMP: legacy reset */` and delete it in Phase 5.
      - `:global(html) { color-scheme: dark }`: `global.css` handles this now.
    - Change `:global(body)` to:
      ```css
@@ -209,7 +211,7 @@ Delete `components/Dialog.svelte` once nothing imports it.
 
 **2a. Settings** (`Settings.svelte`). Target: the *Settings* composition.
 - `PageHeader` with `title="Settings"`, `tag="v{APP_VERSION}"`, `onback`, and an `actions` snippet containing an About `Button variant="ghost" size="sm"`.
-- Account form: `Card title="Account" icon="user"` with three `TextField`s and `Button variant="primary" icon="log-in" block loading={saving}`. Show success with `toast.success("Saved")` **in addition to** the existing `saveOk` state. Keep the existing behaviour.
+- Account form: `Card title="Account" icon="user"` with three `TextField`s and `Button variant="primary" icon="log-in" block loading={saving}`. Show success with `toast.success("Saved")` and the button's ✓ state (from the existing `saveOk` flag). Keep the existing save behaviour.
 - Admin-only blocks (`{#if $isAdmin}`):
   - *Company work schedule:* `Card` with two `TextField type="time"` in a 2-column grid, `Switch` for auto clock-out and a save `Button`.
   - *Project management integration:* a `Switch`, two `TextField`s and a save `Button`.
@@ -268,14 +270,14 @@ Delete `components/Dialog.svelte` once nothing imports it.
 
 ### Phase 4a: AdminView (`AdminView.svelte`, ~1300 lines, 380px wide)
 
-**Split it before you restyle it.** Move each tab into its own file under `src/components/admin/`, as a pure move with no visual change:
+**Split it as you migrate it.** Write each tab fresh, in runes mode with kit components, as its own file under `src/components/admin/`. Don't do a pure move of legacy code first:
 - `LiveTab.svelte`
 - `AttendanceTab.svelte`
 - `ActivityTab.svelte`
 - `NetworkTab.svelte`
 - `MemberDetail.svelte`
 
-Commit that first, then migrate tab by tab.
+Migrate one tab per commit. The remaining legacy parts of `AdminView.svelte` shrink with each commit, and the file is deleted (or reduced to the runes-mode shell) when the last tab is done.
 
 - **Shell:** `PageHeader title="Team" onback`. Below it, `Tabs variant="line"` for the main tabs, with counts where available. Below that, a filter bar: `SegmentedControl size="sm"` for presets, then two `TextField type="date" size="sm"` for Custom range (show them only when Custom is selected, if the current behaviour allows).
 - **Live tab:**
@@ -338,7 +340,7 @@ Commit that first, then migrate tab by tab.
 
 ### Phase 5: Cleanup and theme decision
 
-1. Delete the legacy components that are no longer used (`Dialog.svelte`, `NotificationBanner.svelte`) and any orphaned CSS.
+1. Delete anything legacy that's still left: `Dialog.svelte`, `NotificationBanner.svelte`, orphaned CSS, and every `MIGRATION-TEMP` line. Then run the final audit in `AGENTS.md` §8.
 2. Confirm that no legacy colours remain (see §7).
 3. **Theme default: ask the owner.** Options:
    - **(a)** light by default (the brand default)

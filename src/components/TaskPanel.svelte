@@ -5,7 +5,7 @@
   import { activeTask, taskElapsedSeconds, settings, errorMessage } from "../lib/stores";
   import { planeWebBase } from "../lib/plane";
   import type { PlaneIssue } from "../lib/types";
-  import Dialog from "./Dialog.svelte";
+  import { Dialog } from "./globals/index.ts";
 
   // Browsing, filtering and managing issues lives in the separate Tasks
   // window (src/components/tasks). This panel is just the running-task bar
@@ -126,14 +126,13 @@
 <Dialog
   open={showEndDialog}
   title="End task"
-  body={`End "${$activeTask?.name ?? ""}"?`}
+  description={`End "${$activeTask?.name ?? ""}"?`}
   confirmLabel="Complete"
   secondaryLabel="Stop"
   cancelLabel="Keep Working"
-  on:confirm={() => endTask(true)}
-  on:secondary={() => endTask(false)}
-  on:cancel={() => (showEndDialog = false)}
-  on:dismiss={() => (showEndDialog = false)}
+  onconfirm={() => endTask(true)}
+  onsecondary={() => endTask(false)}
+  oncancel={() => (showEndDialog = false)}
 />
 
 <style>

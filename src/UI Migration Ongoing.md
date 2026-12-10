@@ -14,7 +14,7 @@ Source of truth: [UI Migration Guide.md](UI%20Migration%20Guide.md).
 
 ## Current baseline
 
-As of 2026-12-10, migration is at the planning/baseline stage. The globals kit and `/brand-kit` reference screens exist, but application screens still use legacy markup and hard-coded styling. The old `components/Dialog.svelte` and `NotificationBanner.svelte` are still wired in.
+As of 2026-12-10, the foundation and shared dialog/notification migration steps are implemented. Remaining application screens still use legacy markup and hard-coded styling. The old dialog and notification component files have been removed.
 
 ## Page and screen inventory
 
@@ -22,10 +22,10 @@ As of 2026-12-10, migration is at the planning/baseline stage. The globals kit a
 
 | Order | Page / screen | File(s) | Status | Notes |
 | ---: | --- | --- | --- | --- |
-| 0 | Foundation | `src/main.ts`, `src/App.svelte`, `src/components/tasks/TasksApp.svelte`, `src/components/globals/global.css`, `package.json` | **In progress** | Local Jost fonts are wired; token loading, temporary theme, `Toaster`, and app-wide theme cleanup remain. |
-| 1 | Shared dialogs | `src/components/Dialog.svelte`, `src/components/globals/Dialog.svelte`, call sites in `App.svelte`, `Dashboard.svelte`, `TaskPanel.svelte` | **Not started** | Preserve cancel/dismiss semantics before deleting the legacy dialog. |
-| 2 | Notifications and errors | `src/components/NotificationBanner.svelte`, `src/App.svelte` | **Not started** | Replace banner with `Banner`; preserve the store-driven error toast. |
-| 3 | Login | `src/components/Login.svelte` | **Not started** | Use `Icon`, `TextField`, `IconButton`, `LinkButton`, and `Button`; add eye icons if needed. |
+| 0 | Foundation | `src/main.ts`, `src/App.svelte`, `src/components/tasks/TasksApp.svelte`, `src/components/globals/global.css`, `package.json` | **Migrated** | Token loading, migration-time theme, local Jost fonts, `Toaster`, and app-wide window globals are in place; manual runtime verification remains. |
+| 1 | Shared dialogs | `src/components/globals/Dialog.svelte`, call sites in `App.svelte`, `Dashboard.svelte`, `TaskPanel.svelte`, `tasks/TasksApp.svelte` | **Migrated** | All call sites use the globals dialog; custom footers preserve time-loss and early-out cancel/dismiss semantics. |
+| 2 | Notifications and errors | `src/components/globals/Banner.svelte`, `src/components/globals/Toast.svelte`, `src/App.svelte` | **Migrated** | Replaced the legacy banner and error card; store-driven error display and severity mapping are preserved. |
+| 3 | Login | `src/components/Login.svelte` | **Migrated** | Runes-mode form built from globals; password visibility uses shared eye icons and callbacks preserve sign-in/offline flows. Manual runtime verification remains. |
 | 4 | Dashboard | `src/components/Dashboard.svelte` | **Not started** | Header, status, timer, update/warning banners, clock actions, and scrollable body. |
 | 5 | Task panel | `src/components/TaskPanel.svelte` | **Not started** | Use `TaskBar`, `QuickAdd`, `Chip`, and kit buttons while preserving task flows. |
 | 6 | Settings | `src/components/Settings.svelte` | **Not started** | Account, admin schedule, integrations, diagnostics, and save feedback. |
@@ -110,3 +110,26 @@ Use the compile check in section 7 of `UI Migration Guide.md`, then run `npx vit
 - Set the design-system body and heading font tokens to the local Jost family.
 - Recorded the theme direction as OS-following with a user toggle.
 - Added the global stylesheet to `src/main.ts`; `cmd /c npx vite build` passes and bundles both local variable font files.
+
+### 2026-12-10  Foundation implementation started
+
+- Added the migration-time dark theme before mounting either window, and mounted the shared `Toaster` in `App.svelte` and `tasks/TasksApp.svelte`.
+- Replaced the app and tasks window body globals with design-system background, text, and font tokens; removed their duplicate reset and `color-scheme` rules.
+- Verification: Svelte compiler check is `clean`; `cmd /c npx vite build` passes. Tauri runtime and manual theme, window-size, keyboard, and flow checks remain to be run.
+- Follow-up: remove the migration-time theme marker during Phase 5 after the final default-theme decision is applied.
+
+### 2026-12-10  Shared dialogs and notifications migrated
+
+- Replaced every application use of the legacy dialog with `globals/Dialog`; custom footer snippets preserve the time-loss and early-clock-out cancel behavior.
+- Replaced `NotificationBanner` with `Banner` and the store-driven error card with `Toast`, preserving severity mapping and auto-dismiss behavior.
+- Deleted `src/components/Dialog.svelte` and `src/components/NotificationBanner.svelte`.
+- Verification: Svelte compiler check is `clean`; `cmd /c npx vite build` passes. Tauri runtime and manual theme, window-size, keyboard, and flow checks remain to be run.
+- Next: migrate Login, then Settings, API Keys, and About according to the guide.
+
+### 2026-12-10 — Login migrated
+
+- Rebuilt `Login.svelte` in runes mode with `TextField`, `Button`, `Icon`, `IconButton`, and `LinkButton`.
+- Added shared `eye` and `eye-off` icons; preserved advanced server settings, Enter-to-submit, authentication state updates, validation, loading state, and offline mode.
+- Updated `App.svelte` to use the new `ondone` / `onskip` callback props.
+- Verification: Svelte compiler check is `clean`; `cmd /c npx vite build` passes. Tauri runtime, manual theme, window-size, keyboard, and authentication-flow checks remain to be run.
+- Next: migrate Settings, then API Keys and About.

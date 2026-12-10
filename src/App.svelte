@@ -39,8 +39,7 @@
   import About from "./components/About.svelte";
   import ApiKeys from "./components/ApiKeys.svelte";
   import AdminView from "./components/AdminView.svelte";
-  import Dialog from "./components/Dialog.svelte";
-  import NotificationBanner from "./components/NotificationBanner.svelte";
+  import { Banner, Button, Dialog, Toast, Toaster } from "./components/globals/index.ts";
   import { formatDuration } from "./lib/stores";
 
   let ticker: ReturnType<typeof setInterval>;
@@ -497,15 +496,18 @@
 <main>
   {#if activeNotification}
     {#key activeNotification}
-      <NotificationBanner
-        notification={activeNotification}
-        on:dismiss={() => (activeNotification = null)}
-      />
+      <Banner
+        tone={activeNotification.kind === "idle_clockout" || activeNotification.kind === "scheduled_clockout" ? "danger" : activeNotification.kind.endsWith("warning") ? "warning" : "info"}
+        title={activeNotification.title}
+        ondismiss={() => (activeNotification = null)}
+      >
+        {activeNotification.body}
+      </Banner>
     {/key}
   {/if}
 
   {#if $view === "login"}
-    <Login on:done={onLoginDone} on:skip={onSkip} />
+    <Login ondone={onLoginDone} onskip={onSkip} />
   {:else if $view === "dashboard"}
     <Dashboard
       on:settings={() => view.set("settings")}
@@ -522,39 +524,29 @@
   {/if}
 
   {#if $errorMessage}
-    <div class="error-toast">{$errorMessage}</div>
+    <div class="error-toast-pos"><Toast tone="danger" message={$errorMessage} /></div>
   {/if}
 
   <Dialog
     open={showTimeLossDialog}
     title="Office time is over"
-    body={`Your office time has finished, but you have ${formatDuration(timeLossDeficit)} of time loss today.\nDo you want to keep working now to complete your hours?`}
-    confirmLabel="Keep Working"
-    cancelLabel="Clock Out"
-    on:confirm={onTimeLossContinue}
-    on:cancel={onTimeLossClockOut}
-    on:dismiss={() => (showTimeLossDialog = false)}
-  />
+    description={`Your office time has finished, but you have ${formatDuration(timeLossDeficit)} of time loss today.\nDo you want to keep working now to complete your hours?`}
+    oncancel={() => (showTimeLossDialog = false)}
+  >
+    {#snippet footer()}
+      <Button variant="ghost" onclick={onTimeLossClockOut}>Clock Out</Button>
+      <Button variant="primary" onclick={onTimeLossContinue}>Keep Working</Button>
+    {/snippet}
+  </Dialog>
+
+  <Toaster />
 </main>
 
 <style>
-  :global(*, *::before, *::after) {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-  }
-  :global(html) {
-    /* App is always-dark — without this, WebKitGTK renders native
-       controls (select option popups, etc.) with light-theme defaults
-       regardless of a component's own CSS, reading as unreadable
-       black-on-black text. This is the app-wide fallback; individual
-       components still set it explicitly on their own selects too. */
-    color-scheme: dark;
-  }
   :global(body) {
-    font-family: "Inter", system-ui, sans-serif;
-    background: #0d0d0f;
-    color: #e8e8ec;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-body);
     height: 100vh;
     overflow: hidden;
     user-select: none;
@@ -566,21 +558,11 @@
     flex-direction: column;
   }
 
-  .error-toast {
+  .error-toast-pos {
     position: fixed;
-    bottom: 16px;
+    bottom: var(--space-5);
     left: 50%;
     transform: translateX(-50%);
-    background: #2a0a0a;
-    border: 1px solid #7f1d1d;
-    color: #fca5a5;
-    padding: 8px 18px;
-    border-radius: 8px;
-    font-size: 12px;
-    z-index: 100;
-    max-width: 340px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    z-index: var(--z-toast);
   }
 </style>
