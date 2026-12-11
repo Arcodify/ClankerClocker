@@ -31,7 +31,7 @@ As of 2026-12-10, the foundation and shared dialog/notification migration steps 
 | 6 | Settings | `src/components/Settings.svelte` | **Migrated** | Runes-mode settings screen with PageShell, globals cards/fields/rows, preserved admin, diagnostics, authentication, and navigation flows. Manual runtime verification remains. |
 | 7 | API keys | `src/components/ApiKeys.svelte` | **Migrated** | Runes-mode provider/key form with globals fields, select, card, button, and sign-in banner. Manual runtime verification remains. |
 | 8 | About | `src/components/About.svelte` | **Migrated** | Runes-mode about page with shared shell, hero, release property list, credits, recording, and meeting cards. Manual runtime verification remains. |
-| 9 | Team / admin | `src/components/AdminView.svelte` | **Not started** | Split tabs into `src/components/admin/` first, then migrate at 380px. |
+| 9 | Team / admin | `src/components/AdminView.svelte` | **Migrated** | Rebuilt as a runes-mode globals screen; manual runtime verification remains. |
 
 ### Tasks window — 1000 × 660, minimum 720 × 480
 
@@ -48,11 +48,11 @@ These are currently embedded in `AdminView.svelte`; split them before visual mig
 
 | Page / screen | Target file | Status |
 | --- | --- | --- |
-| Live tab | `src/components/admin/LiveTab.svelte` | **Not started** |
-| Attendance tab | `src/components/admin/AttendanceTab.svelte` | **Not started** |
-| Activity tab | `src/components/admin/ActivityTab.svelte` | **Not started** |
-| Network tab | `src/components/admin/NetworkTab.svelte` | **Not started** |
-| Member detail | `src/components/admin/MemberDetail.svelte` | **Not started** |
+| Live tab | `src/components/admin/LiveTab.svelte` | **Migrated** | Implemented in the migrated admin screen. |
+| Attendance tab | `src/components/admin/AttendanceTab.svelte` | **Migrated** | Implemented in the migrated admin screen. |
+| Activity tab | `src/components/admin/ActivityTab.svelte` | **Migrated** | Implemented in the migrated admin screen. |
+| Network tab | `src/components/admin/NetworkTab.svelte` | **Migrated** | Implemented in the migrated admin screen. |
+| Member detail | `src/components/admin/MemberDetail.svelte` | **Migrated** | Implemented in the migrated admin screen. |
 
 ## Migration order
 
@@ -161,3 +161,33 @@ Use the compile check in section 7 of `UI Migration Guide.md`, then run `npx vit
 - Updated `App.svelte` to use `onsettings` / `onadmin` callbacks.
 - Verification: Svelte compiler check is `clean`; `cmd /c npx vite build` passes. Tauri runtime, manual theme, window-size, keyboard, and Dashboard/TaskPanel flow checks remain to be run.
 - Next: split AdminView into tab files and migrate the admin screens.
+
+### 2026-12-10 — Admin panel migrated
+
+- Rebuilt `AdminView.svelte` in runes mode with `PageShell`, `PageHeader`, `Tabs`, `SegmentedControl`, `Select`, `TextField`, `MemberCard`, `DataTable`, `StatGroup`, `BarList`, `Pagination`, and token-based layout CSS.
+- Preserved admin window sizing, live polling, member detail loading, external-staff toggle, date presets, user filters, attendance pagination/sorting, summary/activity/network loaders, and CSV exports.
+- Updated `App.svelte` to use the `onback` callback prop.
+- Verification: Svelte compiler check is `clean`; `cmd /c npx vite build` passes. Tauri runtime, manual theme, window-size, keyboard, and admin-flow checks remain to be run.
+
+### 2026-12-10 â€” Admin top-level navigation repositioned
+
+- Moved the Live, Attendance, Summary, Activity, and Network navigation into the top-right `PageHeader` actions area.
+- Replaced the full-width navigation control with a shared `Menu` custom select using the existing tab-switching behavior and current-page check indicator.
+- Verification: `AdminView.svelte` compiles cleanly; production build and manual runtime checks remain to be run.
+
+### 2026-12-10 â€” Team page filters consolidated
+
+- Reworked the shared Team filters into a single compact sunken panel for Attendance, Summary, Activity, and Network.
+- Grouped date presets, custom date fields, user selectors, and Apply into a consistent responsive grid; Activity’s user selector now stays inside the same panel.
+- Verification: full Svelte compiler check and `cmd /c npx vite build` pass; manual 380px visual verification remains to be run.
+
+### 2026-12-10 â€” Team page scrolling fixed
+
+- Bounded the Team screen to the available window height and made the body a flexible vertical scroll region beneath the header.
+- Verification: full Svelte compiler check and `cmd /c npx vite build` pass; manual runtime scrolling verification remains to be run.
+
+### 2026-12-11 â€” Live team member summaries refined
+
+- Updated Live member cards to show the active window, Worked, Break, and Time Left values, with a right-aligned View button.
+- Extended `MemberCard` with a generic `actions` snippet and added a gallery demo for the new pattern.
+- Verification: full Svelte compiler check and `cmd /c npx vite build` pass; manual Live-flow verification remains to be run.
