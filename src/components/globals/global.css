@@ -1,0 +1,299 @@
+/*
+ * Arcodify design tokens + base styles.
+ * Copy of §8 "Token Block" in src/Clanker Clocker Brand Guidelines & Design Tokens.md.
+ * The md is the source of truth: change it there first, then mirror the change here.
+ * The /brand-kit page reads this file, so it always shows what the app actually ships.
+ *
+ * Everything after "Shared component primitives" is project-level (not in the md).
+ * Jost is self-hosted from src/assets/fonts/Jost for offline desktop use.
+ */
+
+@font-face {
+  font-family: 'Jost Local';
+  src: url('../../assets/fonts/Jost/Jost-VariableFont_wght.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Jost Local';
+  src: url('../../assets/fonts/Jost/Jost-Italic-VariableFont_wght.ttf') format('truetype');
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  /* ── Font ─────────────────────────────────────────── */
+  --font-fallback-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-body: 'Jost Local', var(--font-fallback-sans);
+  --font-heading: 'Jost Local', var(--font-fallback-sans); /* ← change this line to swap the heading font */
+  --font-mono: ui-monospace, SFMono-Regular, 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace;
+
+  --font-weight-light: 300;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* Heading weights: change these together with --font-heading if needed */
+  --font-weight-heading-strong: var(--font-weight-bold); /* display, h1–h2 */
+  --font-weight-heading: var(--font-weight-semibold);    /* h3–h5 */
+
+  /* ── Type scale: Minor Second (1.067), base 16px ──── */
+  --text-ratio: 1.067;
+  --text-3xs: 0.823rem;   /* -3 */
+  --text-2xs: 0.878rem;   /* -2 */
+  --text-xs: 0.937rem;    /* -1 */
+  --text-base: 1rem;      /*  0 */
+  --text-sm-up: 1.067rem; /*  1 */
+  --text-md: 1.138rem;    /*  2 */
+  --text-step-3: 1.215rem;
+  --text-lg: 1.296rem;    /*  4 */
+  --text-step-5: 1.383rem;
+  --text-xl: 1.476rem;    /*  6 */
+  --text-step-7: 1.575rem;
+  --text-2xl: 1.680rem;   /*  8 */
+  --text-step-9: 1.793rem;
+  --text-3xl: 1.913rem;   /* 10 */
+  --text-step-11: 2.041rem;
+  --text-4xl: 2.178rem;   /* 12 */
+
+  --leading-tight: 1.15;
+  --leading-snug: 1.3;
+  --leading-normal: 1.55;
+  --leading-relaxed: 1.7;
+
+  --tracking-tight: -0.015em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.06em;
+
+  /* ── Palette: Green (brand = 500) ─────────────────── */
+  --green-50: #EEFBF2;
+  --green-100: #D5F6DE;
+  --green-200: #ACEBBE;
+  --green-300: #78DD95;
+  --green-400: #4DCB71;
+  --green-500: #2EB654; /* rgb(46,182,84) */
+  --green-600: #269746;
+  --green-700: #1E7637;
+  --green-800: #165A29;
+  --green-900: #0F3D1C;
+  --green-950: #092511;
+
+  /* ── Palette: Neutral (green-tinted) ──────────────── */
+  --neutral-0: #FFFFFF;
+  --neutral-50: #F6F7F5;
+  --neutral-100: #EDEFEC;
+  --neutral-200: #DFE2DE;
+  --neutral-300: #C6CBC5;
+  --neutral-400: #9BA29A;
+  --neutral-500: #737A72;
+  --neutral-600: #575E57;
+  --neutral-700: #3F453F;
+  --neutral-800: #2A2F2A;
+  --neutral-900: #1B1F1C;
+  --neutral-950: #0F1210;
+
+  /* ── Palette: Status ──────────────────────────────── */
+  --warning-50: #FFF7E0;  --warning-500: #E5A100;  --warning-700: #8A5A00;
+  --danger-50: #FDEEEE;   --danger-500: #D94141;   --danger-700: #A82828;
+  --info-50: #EAF3FB;     --info-500: #3A86C8;     --info-700: #215F96;
+  --success-50: var(--green-50); --success-500: var(--green-500); --success-700: var(--green-700);
+
+  /* ── Semantic (light) ─────────────────────────────── */
+  --color-bg: var(--neutral-50);
+  --color-surface: var(--neutral-0);
+  --color-surface-sunken: var(--neutral-100);
+  --color-border: var(--neutral-200);
+  --color-border-strong: var(--neutral-300);
+
+  --color-text: var(--neutral-900);
+  --color-text-muted: var(--neutral-600);
+  --color-text-subtle: var(--neutral-500);
+  --color-text-disabled: var(--neutral-400);
+
+  --color-primary: var(--green-500);
+  --color-primary-hover: var(--green-400);
+  --color-primary-active: var(--green-600);
+  --color-on-primary: var(--green-950);
+  --color-primary-text: var(--green-700);
+  --color-primary-subtle: var(--green-50);
+  --color-focus: var(--green-500);
+  --color-on-danger: #FFFFFF;
+
+  /* Status: use these in components (theme-aware), not the raw palette */
+  --color-success: var(--success-500); --color-success-text: var(--success-700); --color-success-subtle: var(--success-50);
+  --color-warning: var(--warning-500); --color-warning-text: var(--warning-700); --color-warning-subtle: var(--warning-50);
+  --color-danger: var(--danger-500);   --color-danger-text: var(--danger-700);   --color-danger-subtle: var(--danger-50);
+  --color-info: var(--info-500);       --color-info-text: var(--info-700);       --color-info-subtle: var(--info-50);
+  --color-scrim: rgb(15 18 16 / 0.45);
+
+  /* ── Spacing (4px base) ───────────────────────────── */
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+
+  /* ── Radius ───────────────────────────────────────── */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+
+  /* ── Elevation ────────────────────────────────────── */
+  --shadow-xs: 0 1px 2px rgb(15 18 16 / 0.05);
+  --shadow-sm: 0 1px 3px rgb(15 18 16 / 0.08), 0 1px 2px rgb(15 18 16 / 0.04);
+  --shadow-md: 0 4px 12px rgb(15 18 16 / 0.08), 0 2px 4px rgb(15 18 16 / 0.04);
+  --shadow-lg: 0 12px 32px rgb(15 18 16 / 0.12), 0 4px 8px rgb(15 18 16 / 0.05);
+  --shadow-focus: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-focus);
+
+  /* ── Motion ───────────────────────────────────────── */
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+  /* ── Layers ───────────────────────────────────────── */
+  --z-dropdown: 1000;
+  --z-sticky: 1100;
+  --z-overlay: 1200;
+  --z-modal: 1300;
+  --z-toast: 1400;
+  --z-tooltip: 1500;
+
+  /* ── Controls ─────────────────────────────────────── */
+  --control-h-sm: 2rem;    /* 32px */
+  --control-h-md: 2.5rem;  /* 40px */
+  --control-h-lg: 3rem;    /* 48px */
+  --icon-sm: 14px;
+  --icon-md: 16px;
+  --icon-lg: 20px;
+  --ring: 0 0 0 3px rgb(46 182 84 / 0.28); /* soft focus glow for inputs */
+}
+
+/* ── Dark theme (opt-in via [data-theme="dark"]) ───── */
+[data-theme="dark"] {
+  color-scheme: dark; /* native controls (select popups, date pickers) follow the theme */
+  --color-bg: var(--neutral-950);
+  --color-surface: #171B18;
+  --color-surface-sunken: #0B0D0C;
+  --color-border: #2A2F2A;
+  --color-border-strong: #3F453F;
+
+  --color-text: #ECEFEB;
+  --color-text-muted: #A3AAA2;
+  --color-text-subtle: #7C837B;
+  --color-text-disabled: #575E57;
+
+  --color-primary-hover: var(--green-400);
+  --color-primary-active: var(--green-300);
+  --color-primary-text: var(--green-300);
+  --color-primary-subtle: #0F2A17;
+  --color-focus: var(--green-400);
+
+  --color-success-text: var(--green-300); --color-success-subtle: #0F2A17;
+  --color-warning-text: #F2C14E;          --color-warning-subtle: #2B2108;
+  --color-danger-text: #F28B8B;           --color-danger-subtle: #2E1414;
+  --color-info-text: #8DBFEA;             --color-info-subtle: #0F2233;
+  --color-scrim: rgb(0 0 0 / 0.6);
+
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.35), 0 1px 2px rgb(0 0 0 / 0.2);
+  --shadow-md: 0 4px 12px rgb(0 0 0 / 0.4), 0 2px 4px rgb(0 0 0 / 0.2);
+  --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.5), 0 4px 8px rgb(0 0 0 / 0.25);
+}
+
+/* ── Base ───────────────────────────────────────────
+   Every selector is wrapped in :where() (zero specificity), so any existing
+   project style wins. Safe to import into an app that already has its own CSS. */
+:where(*, *::before, *::after) { box-sizing: border-box; }
+:where(html) {
+  color-scheme: light;
+  font-family: var(--font-body);
+  font-size: 100%; /* 16px — never hardcode px, respect user settings */
+  color: var(--color-text);
+  background: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+:where(body) { margin: 0; font-size: var(--text-base); line-height: var(--leading-normal); font-weight: var(--font-weight-regular); }
+
+:where(h1, h2, h3, h4, h5, h6, .display) { margin: 0; color: var(--color-text); font-family: var(--font-heading); }
+:where(.display) { font-size: var(--text-4xl); font-weight: var(--font-weight-heading-strong); line-height: var(--leading-tight); letter-spacing: var(--tracking-tight); }
+:where(h1) { font-size: var(--text-3xl); font-weight: var(--font-weight-heading-strong); line-height: var(--leading-tight); letter-spacing: var(--tracking-tight); }
+:where(h2) { font-size: var(--text-2xl); font-weight: var(--font-weight-heading-strong); line-height: var(--leading-tight); letter-spacing: var(--tracking-tight); }
+:where(h3) { font-size: var(--text-xl);  font-weight: var(--font-weight-heading); line-height: var(--leading-snug); }
+:where(h4) { font-size: var(--text-lg);  font-weight: var(--font-weight-heading); line-height: var(--leading-snug); }
+:where(h5) { font-size: var(--text-md);  font-weight: var(--font-weight-heading); line-height: var(--leading-snug); }
+:where(h6) { font-size: var(--text-sm-up); font-weight: var(--font-weight-medium); line-height: var(--leading-snug); }
+
+:where(a) { color: var(--color-primary-text); text-underline-offset: 0.2em; }
+:where(code, kbd, pre, samp) { font-family: var(--font-mono); font-size: 0.937em; }
+:where(:focus-visible) { outline: none; box-shadow: var(--shadow-focus); }
+:where(::selection) { background: var(--green-200); color: var(--green-950); }
+
+/* Minimal scrollbars across every app surface. */
+:where(*) { scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; }
+*::-webkit-scrollbar { width: 1px; height: 1px; }
+*::-webkit-scrollbar:hover { width: 4px; height: 4px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: var(--color-border-strong); border-radius: var(--radius-full); }
+*::-webkit-scrollbar-thumb:hover { background: var(--color-text-subtle); }
+
+/* ── Utilities ────────────────────────────────────── */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.tabular { font-variant-numeric: tabular-nums; }
+@keyframes cc-spin { to { transform: rotate(360deg); } }
+@keyframes cc-fade-in { from { opacity: 0; } }
+@keyframes cc-pop-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ══ Shared component primitives (project-level, not in the md) ══════════
+   Used by the components in src/components/globals/. Kept here, not copied
+   into each component, so every text-like control looks and behaves the same. */
+
+.cc-control {
+  width: 100%;
+  height: var(--control-h-md);
+  padding: 0 var(--space-3);
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  appearance: none;
+  -webkit-appearance: none;
+  transition: border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
+}
+.cc-control::placeholder { color: var(--color-text-subtle); opacity: 1; }
+.cc-control:hover:not(:disabled):not(:focus) { border-color: var(--neutral-400); }
+.cc-control:focus,
+.cc-control:focus-visible { outline: none; border-color: var(--color-primary); box-shadow: var(--ring); }
+.cc-control:disabled { cursor: not-allowed; color: var(--color-text-disabled); background: var(--color-surface-sunken); box-shadow: none; }
+.cc-control[aria-invalid="true"] { border-color: var(--color-danger); }
+.cc-control[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px rgb(217 65 65 / 0.25); }
+.cc-control.sm { height: var(--control-h-sm); font-size: var(--text-2xs); padding: 0 var(--space-2); }
+.cc-control.lg { height: var(--control-h-lg); font-size: var(--text-base); padding: 0 var(--space-4); }
+textarea.cc-control { height: auto; min-height: var(--control-h-md); padding: var(--space-2) var(--space-3); line-height: var(--leading-normal); resize: vertical; }
+input.cc-control[type="date"],
+input.cc-control[type="time"] { font-variant-numeric: tabular-nums; }

@@ -3,6 +3,20 @@
 All notable changes to ClankerClocker are documented here. Format loosely
 follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [Unreleased]
+
+### Changed
+
+- **UI refresh.** Every screen in the main and Tasks windows was rebuilt on
+  the new Arcodify design system (shared components and design tokens), and
+  the old hand-styled UI was removed. Behaviour is unchanged. The Jost font
+  now ships with the app, so it also renders correctly offline.
+- **Light and dark themes.** The app follows the OS colour scheme by
+  default. A sun/moon button in the dashboard header switches between light
+  and dark; the choice is remembered and applies to the Tasks window too.
+- **Team status cards** show an Active / On break badge instead of a status
+  dot.
+
 ## [1.2.9] - 2026-11-24
 
 ### Fixed

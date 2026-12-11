@@ -39,18 +39,23 @@
   import About from "./components/About.svelte";
   import ApiKeys from "./components/ApiKeys.svelte";
   import AdminView from "./components/AdminView.svelte";
-  import Dialog from "./components/Dialog.svelte";
-  import NotificationBanner from "./components/NotificationBanner.svelte";
+  import {
+    Banner,
+    Button,
+    Dialog,
+    Toast,
+    Toaster,
+  } from "./components/globals/index.ts";
   import { formatDuration } from "./lib/stores";
 
   let ticker: ReturnType<typeof setInterval>;
-  let showTimeLossDialog = false;
-  let timeLossDeficit = 0;
+  let showTimeLossDialog = $state(false);
+  let timeLossDeficit = $state(0);
 
   // Only the latest notification is ever shown — stacking them was the
   // exact problem that got the old in-app cards removed. Auto-dismiss keeps
   // it from ever going stale if nobody's at the keyboard.
-  let activeNotification: AppNotification | null = null;
+  let activeNotification = $state<AppNotification | null>(null);
   let notificationTimeout: ReturnType<typeof setTimeout>;
   function showNotificationBanner(n: AppNotification) {
     clearTimeout(notificationTimeout);
@@ -130,14 +135,20 @@
 
   function startRecording() {
     if (repeatingPush) {
-      notifySystem("recording unavailable", "a repeating push is active — press lestercity3 first");
+      notifySystem(
+        "recording unavailable",
+        "a repeating push is active — press lestercity3 first",
+      );
       return;
     }
     recording = true;
     recordingHasBaseline = false;
     recordedKeystrokes = 0;
     recordedMouseClicks = 0;
-    notifySystem("recording started", "capturing keystrokes and mouse clicks for 1 minute…");
+    notifySystem(
+      "recording started",
+      "capturing keystrokes and mouse clicks for 1 minute…",
+    );
     setTimeout(() => {
       recording = false;
       notifySystem(
@@ -162,7 +173,10 @@
   function startRepeatingPush() {
     if (repeatingPush) return;
     if (recording) {
-      notifySystem("push unavailable", "a one-off recording is in progress — wait for it to finish");
+      notifySystem(
+        "push unavailable",
+        "a one-off recording is in progress — wait for it to finish",
+      );
       return;
     }
     repeatingPush = true;
@@ -247,8 +261,7 @@
         } else {
           const start = new Date(state.clock_in).getTime();
           const elapsed =
-            Math.floor((Date.now() - start) / 1000) -
-            state.total_break_seconds;
+            Math.floor((Date.now() - start) / 1000) - state.total_break_seconds;
           elapsedSeconds.set(Math.max(0, elapsed));
         }
         startTicker();
@@ -267,7 +280,8 @@
     const reportWindowError = (event: ErrorEvent) => {
       invoke("record_frontend_diagnostic", {
         kind: "uncaught_error",
-        message: event.error?.stack || event.message || "Unknown frontend error",
+        message:
+          event.error?.stack || event.message || "Unknown frontend error",
       }).catch(() => {});
     };
     const reportUnhandledRejection = (event: PromiseRejectionEvent) => {
@@ -291,7 +305,9 @@
     const unlistens: Array<Promise<any>> = [
       // start_task/end_task broadcast this so the dashboard stays in sync
       // with tasks started or ended from the Tasks window.
-      listen<TaskRecord | null>("task-changed", (e) => activeTask.set(e.payload)),
+      listen<TaskRecord | null>("task-changed", (e) =>
+        activeTask.set(e.payload),
+      ),
       listen<SessionState>("session-update", (e) => {
         session.set(e.payload);
         if (e.payload.status === "idle") {
@@ -358,7 +374,10 @@
       unlistens.forEach((p) => p.catch(() => {}).then((u) => u && u()));
       window.removeEventListener("keydown", handleShortcutKeydown);
       window.removeEventListener("error", reportWindowError);
-      window.removeEventListener("unhandledrejection", reportUnhandledRejection);
+      window.removeEventListener(
+        "unhandledrejection",
+        reportUnhandledRejection,
+      );
       if (repeatIntervalId !== null) clearInterval(repeatIntervalId);
     };
   });
@@ -471,12 +490,16 @@
   // task changes (started, switched, or ended) — same re-derive-from-
   // timestamp approach as the session timer, so it's correct immediately
   // rather than waiting for the next tick.
-  $: if ($activeTask) {
-    const start = new Date($activeTask.started_at).getTime();
-    taskElapsedSeconds.set(Math.max(0, Math.floor((Date.now() - start) / 1000)));
-  } else {
-    taskElapsedSeconds.set(0);
-  }
+  $effect(() => {
+    if ($activeTask) {
+      const start = new Date($activeTask.started_at).getTime();
+      taskElapsedSeconds.set(
+        Math.max(0, Math.floor((Date.now() - start) / 1000)),
+      );
+    } else {
+      taskElapsedSeconds.set(0);
+    }
+  });
 
   function onLoginDone() {
     view.set("dashboard");
@@ -486,75 +509,81 @@
     view.set("dashboard");
   }
 
-  // Auto-dismiss error after 3.5s
-  let errorTimeout: ReturnType<typeof setTimeout>;
-  $: if ($errorMessage) {
-    clearTimeout(errorTimeout);
-    errorTimeout = setTimeout(() => errorMessage.set(""), 3500);
-  }
+  // Auto-dismiss error after 3.5s; a new message restarts the countdown.
+  $effect(() => {
+    if (!$errorMessage) return;
+    const errorTimeout = setTimeout(() => errorMessage.set(""), 3500);
+    return () => clearTimeout(errorTimeout);
+  });
 </script>
 
 <main>
   {#if activeNotification}
     {#key activeNotification}
-      <NotificationBanner
-        notification={activeNotification}
-        on:dismiss={() => (activeNotification = null)}
-      />
+      <div class="notification-toast-pos">
+        <Banner
+          tone={activeNotification.kind === "idle_clockout" ||
+          activeNotification.kind === "scheduled_clockout"
+            ? "danger"
+            : activeNotification.kind.endsWith("warning")
+              ? "warning"
+              : "info"}
+          title={activeNotification.title}
+          ondismiss={() => (activeNotification = null)}
+        >
+          {activeNotification.body}
+        </Banner>
+      </div>
     {/key}
   {/if}
 
   {#if $view === "login"}
-    <Login on:done={onLoginDone} on:skip={onSkip} />
+    <Login ondone={onLoginDone} onskip={onSkip} />
   {:else if $view === "dashboard"}
     <Dashboard
-      on:settings={() => view.set("settings")}
-      on:admin={() => view.set("admin")}
+      onsettings={() => view.set("settings")}
+      onadmin={() => view.set("admin")}
+      onabout={() => view.set("about")}
+      onlogin={() => view.set("login")}
     />
   {:else if $view === "admin"}
-    <AdminView on:back={() => view.set("dashboard")} />
+    <AdminView onback={() => view.set("dashboard")} />
   {:else if $view === "about"}
-    <About on:back={() => view.set("settings")} />
+    <About onback={() => view.set("dashboard")} />
   {:else if $view === "apiKeys"}
-    <ApiKeys on:back={() => view.set("settings")} />
+    <ApiKeys onback={() => view.set("settings")} />
   {:else}
-    <Settings on:back={() => view.set("dashboard")} />
+    <Settings onback={() => view.set("dashboard")} />
   {/if}
 
   {#if $errorMessage}
-    <div class="error-toast">{$errorMessage}</div>
+    <div class="error-pos">
+      <Toast tone="danger" message={$errorMessage} />
+    </div>
   {/if}
 
   <Dialog
     open={showTimeLossDialog}
     title="Office time is over"
-    body={`Your office time has finished, but you have ${formatDuration(timeLossDeficit)} of time loss today.\nDo you want to keep working now to complete your hours?`}
-    confirmLabel="Keep Working"
-    cancelLabel="Clock Out"
-    on:confirm={onTimeLossContinue}
-    on:cancel={onTimeLossClockOut}
-    on:dismiss={() => (showTimeLossDialog = false)}
-  />
+    description={`Your office time has finished, but you have ${formatDuration(timeLossDeficit)} of time loss today.\nDo you want to keep working now to complete your hours?`}
+    oncancel={() => (showTimeLossDialog = false)}
+  >
+    {#snippet footer()}
+      <Button variant="ghost" onclick={onTimeLossClockOut}>Clock Out</Button>
+      <Button variant="primary" onclick={onTimeLossContinue}>
+        Keep Working
+      </Button>
+    {/snippet}
+  </Dialog>
+
+  <Toaster />
 </main>
 
 <style>
-  :global(*, *::before, *::after) {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-  }
-  :global(html) {
-    /* App is always-dark — without this, WebKitGTK renders native
-       controls (select option popups, etc.) with light-theme defaults
-       regardless of a component's own CSS, reading as unreadable
-       black-on-black text. This is the app-wide fallback; individual
-       components still set it explicitly on their own selects too. */
-    color-scheme: dark;
-  }
   :global(body) {
-    font-family: "Inter", system-ui, sans-serif;
-    background: #0d0d0f;
-    color: #e8e8ec;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-body);
     height: 100vh;
     overflow: hidden;
     user-select: none;
@@ -566,21 +595,24 @@
     flex-direction: column;
   }
 
-  .error-toast {
+  .error-pos {
     position: fixed;
-    bottom: 16px;
+    bottom: var(--space-5);
     left: 50%;
     transform: translateX(-50%);
-    background: #2a0a0a;
-    border: 1px solid #7f1d1d;
-    color: #fca5a5;
-    padding: 8px 18px;
-    border-radius: 8px;
-    font-size: 12px;
-    z-index: 100;
-    max-width: 340px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    z-index: var(--z-toast);
+  }
+
+  .notification-toast-pos {
+    position: fixed;
+    top: var(--space-3);
+    left: var(--space-3);
+    right: var(--space-3);
+    z-index: var(--z-toast);
+    pointer-events: none;
+  }
+
+  .notification-toast-pos :global(.banner) {
+    pointer-events: auto;
   }
 </style>
