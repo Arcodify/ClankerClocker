@@ -5,12 +5,7 @@
     APP_NAME,
     APP_VERSION,
   } from "../lib/app-meta";
-  import {
-    Card,
-    MetaRow,
-    PageHeader,
-    PageShell,
-  } from "./globals/index.ts";
+  import { Card, MetaRow, PageHeader, PageShell } from "./globals/index.ts";
 
   let { onback } = $props<{ onback?: () => void }>();
 
@@ -23,7 +18,7 @@
 </script>
 
 <div class="about">
-  <PageHeader title="About" tag={`v${APP_VERSION}`} {onback} constrained />
+  <PageHeader title="About" {onback} constrained />
   <div class="page-body">
     <PageShell size="md" padding="md" gap="md">
       <!-- <section class="hero">
@@ -51,31 +46,15 @@
         </div>
       </Card>
 
-      <Card title="What It Records" icon="activity">
-        <div class="notes-list">
-          <p>Session timing and break duration for attendance logs.</p>
-          <p>
-            Counts of keystrokes, mouse clicks, and mouse movement for activity
-            summaries.
-          </p>
-          <p>The active app and window title so reports can show context.</p>
-          <p>
-            Network connection metadata such as process name, host, IP, and port
-            for review and visibility.
-          </p>
-          <p>It does not store the text you type or screenshots.</p>
-        </div>
-      </Card>
-
       <Card title="Idle And Meetings" icon="clock">
         <div class="notes-list">
           <p>
-            If there is no input for a while, the app treats the session as idle
-            and can show a warning before auto clock-out.
+            When there is no input for a while, ClankerClocker treats the
+            session as idle and can warn before automatic clock-out.
           </p>
           <p>
-            When it detects a meeting app or a meeting window title, idle auto
-            clock-out is paused so active calls are not interrupted.
+            When it detects a meeting app or meeting window, automatic clock-out
+            pauses so active calls are not interrupted.
           </p>
         </div>
       </Card>
@@ -83,33 +62,40 @@
       <Card title="What This App Records" icon="info">
         <div class="notes-list">
           <p>
-            Session start and end times, plus break timing, so your work log
-            stays accurate.
+            ClankerClocker records only the activity needed for attendance,
+            reminders, and work reports.
           </p>
           <p>
-            Activity counts such as keystrokes, mouse clicks, and mouse movement
-            totals. It records counts, not the text you type.
+            It records session start and end times, break timing, and idle
+            activity so your work log stays accurate and the app can warn before
+            an automatic clock-out.
           </p>
           <p>
-            The active app and window title, so reports can show where time was
-            spent during a session.
+            It records counts of keystrokes, mouse clicks, and mouse movement,
+            plus the active app and window title to provide work context. It
+            records counts, not the text you type.
           </p>
           <p>
-            Network connection metadata such as process name, host, and port,
-            used for activity visibility and review.
+            It may record network metadata such as process name, host, IP, and
+            port for activity visibility and review.
           </p>
           <p>
-            Idle activity is tracked so the app can warn before an automatic
-            clock-out if you go inactive for too long.
+            Meeting apps and window titles can be detected so automatic
+            clock-out pauses during calls.
           </p>
           <p>
-            If a meeting is detected in apps like Zoom, Teams, Slack, Webex, or
-            Google Meet, idle auto-clock-out is paused so calls do not get
-            interrupted.
+            It does not capture screenshots, typed text, passwords, tokens, or
+            other private content.
           </p>
+        </div>
+      </Card>
+
+      <Card title="Usage Notice" icon="info">
+        <div class="notes-list">
           <p>
-            This is meant to help with attendance, reminders, and reporting, not
-            to capture screenshots or private content.
+            By using ClankerClocker and clocking in, you acknowledge and agree
+            that Arcodify may read and store the activity data described here
+            for internal attendance, operations, and reporting.
           </p>
         </div>
       </Card>

@@ -49,12 +49,7 @@
 </script>
 
 <div class="api-keys">
-  <PageHeader
-    title="API Keys"
-    subtitle="Connect project management tools"
-    {onback}
-    constrained
-  />
+  <PageHeader title="API Keys" {onback} constrained />
   <div class="page-body">
     <PageShell size="sm" padding="lg" gap="md">
       {#if !$authToken}

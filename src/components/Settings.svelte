@@ -9,7 +9,6 @@
     errorMessage,
     view,
   } from "../lib/stores";
-  import { APP_VERSION } from "../lib/app-meta";
   import {
     Button,
     Card,
@@ -17,7 +16,6 @@
     IconButton,
     PageHeader,
     PageShell,
-    SettingRow,
     Switch,
     TextField,
   } from "./globals/index.ts";
@@ -184,7 +182,7 @@
 </script>
 
 <div class="settings">
-  <PageHeader title="Settings" tag={`v${APP_VERSION}`} {onback} constrained />
+  <PageHeader title="Settings" {onback} constrained />
 
   <div class="settings-body">
     <PageShell size="md" padding="md" gap="md">
@@ -297,20 +295,20 @@
         </Card>
       {/if}
 
-      <Card padding="none">
-        <SettingRow
-          title="Project Integrations"
-          description="Save API keys for Plane, Jira, Trello, ClickUp, or another provider."
-          icon="key"
-        >
-          {#snippet control()}
-            <IconButton
-              icon="chevron-right"
-              label="Manage integrations"
-              onclick={() => view.set("apiKeys")}
-            />
-          {/snippet}
-        </SettingRow>
+      <Card title="Project Integrations" icon="key">
+        <div class="integration-content">
+          <p>
+            Save API keys for Plane, Jira, Trello, ClickUp, or another provider.
+          </p>
+          <Button
+            variant="secondary"
+            size="sm"
+            iconEnd="chevron-right"
+            onclick={() => view.set("apiKeys")}
+          >
+            Manage integrations
+          </Button>
+        </div>
       </Card>
 
       <Card title="Diagnostics" icon="activity" padding="md">
@@ -389,6 +387,18 @@
     gap: var(--space-3);
   }
   .diagnostics-copy {
+    color: var(--color-text-muted);
+    font-size: var(--text-2xs);
+    line-height: var(--leading-normal);
+  }
+  .integration-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+  .integration-content p {
+    margin: 0;
     color: var(--color-text-muted);
     font-size: var(--text-2xs);
     line-height: var(--leading-normal);

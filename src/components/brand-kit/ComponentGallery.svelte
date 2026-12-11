@@ -303,7 +303,7 @@
   <article class="spec">
     {@render spec("PageHeader")}
     <div class="demo stack">
-      <div class="frame"><PageHeader title="Settings" tag="v1.2.9" onback={() => toast("Back")}>{#snippet actions()}<Button variant="ghost" size="sm">About</Button>{/snippet}</PageHeader></div>
+      <div class="frame"><PageHeader title="Settings" onback={() => toast("Back")}>{#snippet actions()}<Button variant="ghost" size="sm">About</Button>{/snippet}</PageHeader></div>
       <div class="frame"><PageHeader title="API keys" subtitle="Connect project management tools" onback={() => toast("Back")} /></div>
     </div>
   </article>
@@ -729,7 +729,7 @@
     <figure class="screen">
       <figcaption>Settings</figcaption>
       <div class="window">
-        <PageHeader title="Settings" tag="v1.2.9" onback={() => {}}>{#snippet actions()}<Button variant="ghost" size="sm">About</Button>{/snippet}</PageHeader>
+        <PageHeader title="Settings" onback={() => {}}>{#snippet actions()}<Button variant="ghost" size="sm">About</Button>{/snippet}</PageHeader>
         <div class="win-body">
           <Banner tone="warning" title="Not signed in">Sessions stay on this device until you sign in.</Banner>
           <Card title="Account" icon="user">
