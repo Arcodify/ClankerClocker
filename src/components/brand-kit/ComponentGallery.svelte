@@ -14,7 +14,7 @@
 
   type Spec = { name: string; file: string; props: string; replaces: string };
   const S: Record<string, Spec> = {
-    Button: { name: "Button", file: "Button.svelte", props: "variant: primary | secondary | soft | ghost | danger | warning · size: sm | md | lg · icon · iconEnd · loading · block · + all <button> attrs", replaces: ".btn-in .btn-out .btn-break .btn-resume .btn-save .btn-end .btn-tasks .btn-integrations .csv-btn .dlg-btn .add .clear" },
+    Button: { name: "Button", file: "Button.svelte", props: "variant: primary | secondary | soft | success-outline | ghost | danger | warning · size: sm | md | lg · icon · iconEnd · loading · block · + all <button> attrs", replaces: ".btn-in .btn-out .btn-break .btn-resume .btn-save .btn-end .btn-tasks .btn-integrations .csv-btn .dlg-btn .add .clear" },
     IconButton: { name: "IconButton", file: "IconButton.svelte", props: "icon · label (required: aria-label + tooltip) · size: sm | md | lg · variant: ghost | secondary · active · indicator", replaces: ".icon-btn .icon .ext .close .update-btn" },
     LinkButton: { name: "LinkButton", file: "LinkButton.svelte", props: "tone: primary | muted | inherit · strong · icon · iconEnd", replaces: ".warn-link .link .back-btn" },
     TextField: { name: "TextField + Field", file: "TextField.svelte · Field.svelte", props: "bind:value · label · hint · error · type · size · icon · trailing · aside · bind:element", replaces: "label > span + input, .date-in" },
@@ -27,7 +27,7 @@
     PageShell: { name: "PageShell", file: "PageShell.svelte", props: "size: sm | md | lg | full · padding: none | sm | md | lg · gap · align · justify", replaces: "screen-level page container, width and padding" },
     Tabs: { name: "Tabs", file: "Tabs.svelte", props: "tabs {id,label,count?,icon?} · bind:value · variant: line | pill · arrow-key nav", replaces: ".main-tabs .mtab .tabs .tab .tab-count" },
     Card: { name: "Card + SettingRow", file: "Card.svelte · SettingRow.svelte", props: "title · subtitle · icon · live · actions · footer · variant: default | sunken | outline · padding · interactive", replaces: ".card .card-title .card-sub .schedule-card .integration-card .diagnostics-card" },
-    Tree: { name: "TreeSection + TreeItem", file: "TreeSection.svelte · TreeItem.svelte", props: "label · icon · prefix · active · muted · depth · expandable · bind:expanded · trailing · meta · nested children", replaces: ".sidebar .nav .section .tree .row .caret .label .ident .ext .group .child .dim" },
+    Tree: { name: "TreeSection + TreeItem", file: "TreeSection.svelte · TreeItem.svelte", props: "label · icon · prefix · active · muted · depth · density · expandable · bind:expanded · trailing · meta · nested children", replaces: ".sidebar .nav .section .tree .row .caret .label .ident .ext .group .child .dim" },
     Timer: { name: "Timer", file: "Timer.svelte", props: "seconds (number) or value · caption · meta · tone: default | active | break | overtime | paused · size: md | lg | xl", replaces: ".timer-block .timer .timer-sub .break-sub .overtime .task-timer" },
     Stat: { name: "Stat + StatGroup", file: "Stat.svelte · StatGroup.svelte", props: "value · label · tone · icon · trend + trendDirection + upIsGood · size; group layout: row | grid | tiles", replaces: ".stat-row .stat .sv .sl .stat-divider .today-grid .ts-val .ts-lbl .mstats .sum-card" },
     StatusDot: { name: "StatusDot", file: "StatusDot.svelte", props: "status: active | break | danger | call | idle | offline · pulse · size · label", replaces: ".status-dot .dot .live-dot" },
@@ -184,6 +184,7 @@
         <Button variant="primary" icon="play">Clock in</Button>
         <Button>Secondary</Button>
         <Button variant="soft" icon="play">Start tracking</Button>
+        <Button variant="success-outline" icon="check">Done</Button>
         <Button variant="ghost">Ghost</Button>
         <Button variant="warning" icon="coffee" iconEnd="chevron-down">Break</Button>
         <Button variant="danger" icon="log-out">Clock out</Button>

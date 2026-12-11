@@ -11,13 +11,14 @@
     collapsed?: boolean;
     state?: StateDot;
     actions?: Snippet;
+    onclick?: () => void;
     class?: string;
   };
-  let { label, count, collapsed = $bindable(false), state, actions, class: className = "" }: Props = $props();
+  let { label, count, collapsed = $bindable(false), state, actions, onclick, class: className = "" }: Props = $props();
 </script>
 
 <div class="gh {className}">
-  <button type="button" class="toggle" aria-expanded={!collapsed} onclick={() => (collapsed = !collapsed)}>
+  <button type="button" class="toggle" aria-expanded={!collapsed} onclick={() => { collapsed = !collapsed; onclick?.(); }}>
     <span class="caret"><Icon name={collapsed ? "chevron-right" : "chevron-down"} /></span>
     {#if state}<span class="sd {state}" aria-hidden="true"></span>{/if}
     <span class="label">{label}</span>

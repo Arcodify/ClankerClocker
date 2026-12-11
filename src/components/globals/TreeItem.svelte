@@ -18,6 +18,7 @@
     /** Dimmed (completed cycles, archived). */
     muted?: boolean;
     depth?: number;
+    density?: "default" | "compact";
     expandable?: boolean;
     expanded?: boolean;
     /** Right side, shown on hover/active (e.g. open-external IconButton). */
@@ -25,6 +26,7 @@
     /** Right side, always visible (e.g. a Count). */
     meta?: Snippet;
     onclick?: () => void;
+    onexpand?: (expanded: boolean) => void;
     children?: Snippet;
   };
   let {
@@ -34,24 +36,26 @@
     active = false,
     muted = false,
     depth = 0,
+    density = "default",
     expandable = false,
     expanded = $bindable(false),
     trailing,
     meta,
     onclick,
+    onexpand,
     children,
   }: Props = $props();
 </script>
 
-<div class="ti" class:active class:muted style:--depth={depth}>
+<div class="ti {density}" class:active class:muted style:--depth={depth}>
   {#if expandable}
-    <button type="button" class="caret" aria-label={expanded ? `Collapse ${label}` : `Expand ${label}`} aria-expanded={expanded} onclick={() => (expanded = !expanded)}>
+    <button type="button" class="caret" aria-label={expanded ? `Collapse ${label}` : `Expand ${label}`} aria-expanded={expanded} onclick={() => { expanded = !expanded; onexpand?.(expanded); }}>
       <Icon name={expanded ? "chevron-down" : "chevron-right"} />
     </button>
   {:else}
     <span class="caret-space"></span>
   {/if}
-  <button type="button" class="main" aria-current={active ? "page" : undefined} onclick={onclick ?? (() => expandable && (expanded = !expanded))} title={label}>
+  <button type="button" class="main" aria-current={active ? "page" : undefined} onclick={onclick ?? (() => { if (expandable) { expanded = !expanded; onexpand?.(expanded); } })} title={label}>
     {#if icon}<span class="ico"><Icon name={icon} /></span>{/if}
     {#if prefix}<span class="prefix">{prefix}</span>{/if}
     <span class="label">{label}</span>
@@ -66,7 +70,7 @@
 <style>
   .ti {
     position: relative; display: flex; align-items: center; gap: 2px;
-    min-height: 32px; padding: 0 var(--space-1) 0 calc(var(--space-1) + var(--depth) * 16px);
+    min-height: 32px; padding: 0 var(--space-1) 0 calc(var(--space-1) + var(--depth) * var(--space-3));
     border-radius: var(--radius-md); color: var(--color-text-muted);
     transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
   }
@@ -85,6 +89,11 @@
     border: 0; background: transparent; color: inherit; cursor: pointer; text-align: left;
     font-family: var(--font-body); font-size: var(--text-xs); font-weight: var(--font-weight-medium);
   }
+  .compact { min-height: 28px; padding-left: calc(var(--space-1) + var(--depth) * var(--space-2)); }
+  .compact .caret, .compact .caret-space { width: var(--space-4); }
+  .compact .main { height: 28px; gap: var(--space-1); font-size: var(--text-2xs); }
+  .compact .ico { font-size: var(--icon-sm); }
+  .compact .prefix { font-size: 0.85em; }
   .ico { display: flex; font-size: var(--icon-md); color: var(--color-text-subtle); }
   .active .ico { color: inherit; }
   .prefix { font-family: var(--font-mono); font-size: 0.68rem; color: var(--color-text-subtle); letter-spacing: 0.02em; }

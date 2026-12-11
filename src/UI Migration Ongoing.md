@@ -37,10 +37,10 @@ As of 2026-12-10, the foundation and shared dialog/notification migration steps 
 
 | Order | Page / screen | File(s) | Status | Notes |
 | ---: | --- | --- | --- | --- |
-| 10 | Tasks window shell | `src/components/tasks/TasksApp.svelte` | **Not started** | Three-pane layout, tokenized colours, now bar, and legacy dialog/error cleanup. |
-| 11 | Tasks sidebar | `src/components/tasks/Sidebar.svelte` | **Not started** | Migrate navigation to `TreeSection`, `TreeItem`, `SearchInput`, `Spinner`, and `LinkButton`. |
-| 12 | Issue list | `src/components/tasks/IssueList.svelte` | **Not started** | Filters, grouped rows, keyboard navigation, quick add, loading, and empty states. |
-| 13 | Issue detail | `src/components/tasks/IssueDetail.svelte` | **Not started** | Issue actions, properties, links, empty state, and clock-in guidance. |
+| 10 | Tasks window shell | `src/components/tasks/TasksApp.svelte` | **Migrated** | Three-pane layout, tokenized colours, `TaskBar`, globals dialog/toaster, and keyboard shortcuts preserved. Manual runtime verification remains. |
+| 11 | Tasks sidebar | `src/components/tasks/Sidebar.svelte` | **Migrated** | Navigation rebuilt with `TreeSection`, `TreeItem`, `SearchInput`, `Spinner`, `IconButton`, and `LinkButton`. Manual runtime verification remains. |
+| 12 | Issue list | `src/components/tasks/IssueList.svelte` | **Migrated** | Filters, grouped rows, keyboard navigation, quick add, loading, empty states, labels, assignees, and tracking state rebuilt with globals. Manual runtime verification remains. |
+| 13 | Issue detail | `src/components/tasks/IssueDetail.svelte` | **Migrated** | Actions, properties, links, empty state, shortcut hints, assignees, dates, labels, and clock-in guidance rebuilt with globals. Manual runtime verification remains. |
 
 ### Admin sub-screens
 
@@ -191,3 +191,53 @@ Use the compile check in section 7 of `UI Migration Guide.md`, then run `npx vit
 - Updated Live member cards to show the active window, Worked, Break, and Time Left values, with a right-aligned View button.
 - Extended `MemberCard` with a generic `actions` snippet and added a gallery demo for the new pattern.
 - Verification: full Svelte compiler check and `cmd /c npx vite build` pass; manual Live-flow verification remains to be run.
+
+### 2026-12-11 â€” Tasks window migrated
+
+- Rebuilt `TasksApp.svelte`, `Sidebar.svelte`, `IssueList.svelte`, and `IssueDetail.svelte` in Svelte 5 runes mode with the globals design system.
+- Preserved task start/switch/end, Plane navigation, filtering, grouped issue rows, quick add, persisted filters, loading/empty/error states, and ↑ ↓ Enter O N Ctrl+K shortcuts.
+- Extended `TreeItem` and `GroupHeader` with generic callbacks needed for task expansion and collapsed group state.
+- Verification: full Svelte compiler check is `clean`; `cmd /c npx vite build` passes; migrated-file legacy syntax, hard-coded colour/font-size, and unicode-icon audits are clean. Tauri runtime, manual theme, window-size, keyboard, and task-flow checks remain to be run.
+
+### 2026-12-11 — Tasks follow-up fixes
+
+- Fixed project caret collapse handling and replaced the Tasks shell's remaining custom error button with the shared `Toast` component.
+- Removed unused task-screen helpers/imports.
+- Verification: Svelte compiler `clean`, `cmd /c npx tsc --noEmit` passes, `cmd /c npx vite build` passes, and the Tasks legacy/design-value audit remains clean.
+
+### 2026-12-11 — Selected issue detail cleanup
+
+- Prevented the issue key and Plane action links from wrapping apart; grouped the actions and added a narrow-window layout so the selected detail header stays readable at the Tasks minimum width.
+- Verification: Svelte compiler `clean`, `cmd /c npx tsc --noEmit` passes, `cmd /c npx vite build` passes, and `git diff --check` passes.
+
+### 2026-12-11 — Tasks sizing and spacing pass
+
+- Matched the Tasks shell to the wide brand-kit composition with continuous panes, refined pane proportions, and consistent surface spacing.
+- Tightened sidebar/detail spacing and made issue-row metadata responsive so optional dates, tracked totals, and labels yield to the issue name and primary tracking action on narrow windows.
+- Verification: Svelte compiler `clean`, `cmd /c npx tsc --noEmit` passes, `cmd /c npx vite build` passes, and the Tasks legacy/design-value audit remains clean.
+
+### 2026-12-11 — Selected issue action buttons
+
+- Replaced the selected issue's wrapping Copy link and Open in Plane text actions with compact accessible `IconButton`s; Copy link changes to a check icon after copying.
+- Verification: Svelte compiler `clean`, `cmd /c npx tsc --noEmit` passes, `cmd /c npx vite build` passes, and the Tasks legacy/design-value audit remains clean.
+
+### 2026-12-11 — Selected issue action footer
+
+- Moved selected-issue tracking actions into a persistent bottom footer; `Done` uses a reusable green `success-outline` Button variant on the left, while `Start tracking` / `End tracking` stays on the right.
+- Made the detail content independently scrollable and added the new Button variant to the component gallery.
+- Verification: Svelte compiler `clean`, `cmd /c npx tsc --noEmit` passes, and `cmd /c npx vite build` passes.
+
+### 2026-12-11 — Selected issue property rhythm
+
+- Tightened the detail property grid with token-based label sizing, consistent compact controls, and a responsive assignee chip/picker row that no longer lets option text dictate the panel width.
+- Verification: Svelte compiler `clean`, `cmd /c npx tsc --noEmit` passes, and `cmd /c npx vite build` passes.
+
+### 2026-12-11 — Compact property rows
+
+- Added a generic compact density to `PropertyList` and applied it to the selected issue detail so vertical spacing follows the small control height and the property rows no longer feel over-separated.
+- Verification: Svelte compiler `clean`, `cmd /c npx tsc --noEmit` passes, `cmd /c npx vite build` passes, and `git diff --check` passes.
+
+### 2026-12-11 — Expanded project tree cleanup
+
+- Removed redundant Modules/Cycles group labels, added a compact `TreeItem` density for the Tasks sidebar, and replaced the child indentation constant with the shared spacing token.
+- Updated the TreeItem gallery specification and verified Svelte compilation, TypeScript, production build, and diff checks.

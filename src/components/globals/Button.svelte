@@ -12,6 +12,7 @@
       | "primary"
       | "secondary"
       | "soft"
+      | "success-outline"
       | "ghost"
       | "danger"
       | "danger-outline"
@@ -146,6 +147,15 @@
   }
   .soft:hover:not(:disabled) {
     border-color: var(--color-primary);
+  }
+
+  .success-outline {
+    background: transparent;
+    border-color: var(--color-success);
+    color: var(--color-success-text);
+  }
+  .success-outline:hover:not(:disabled) {
+    background: var(--color-success-subtle);
   }
 
   .ghost {

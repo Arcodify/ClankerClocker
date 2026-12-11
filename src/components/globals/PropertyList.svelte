@@ -3,11 +3,11 @@
 
   /** Label → value pairs (issue properties, session details). `content` wins over `value`. */
   type Item = { label: string; value?: string | number | null; content?: Snippet };
-  type Props = { items: Item[]; labelWidth?: string; class?: string };
-  let { items, labelWidth = "112px", class: className = "" }: Props = $props();
+  type Props = { items: Item[]; labelWidth?: string; density?: "default" | "compact"; class?: string };
+  let { items, labelWidth = "112px", density = "default", class: className = "" }: Props = $props();
 </script>
 
-<dl class="pl {className}" style:--lw={labelWidth}>
+<dl class="pl {density} {className}" style:--lw={labelWidth}>
   {#each items as it (it.label)}
     <dt>{it.label}</dt>
     <dd>
@@ -22,4 +22,6 @@
   dt { font-size: var(--text-2xs); color: var(--color-text-muted); }
   dd { gap: var(--space-2); color: var(--color-text); min-width: 0; }
   .none { color: var(--color-text-subtle); }
+  .compact { row-gap: var(--space-2); }
+  .compact dt, .compact dd { min-height: var(--control-h-sm); }
 </style>

@@ -10,12 +10,13 @@
     strong?: boolean;
     icon?: IconName;
     iconEnd?: IconName;
+    size?: "xs" | "sm" | "md";
     children: Snippet;
   };
-  let { tone = "primary", strong = false, icon, iconEnd, type = "button", class: className = "", children, ...rest }: Props = $props();
+  let { tone = "primary", strong = false, icon, iconEnd, size = "md", type = "button", class: className = "", children, ...rest }: Props = $props();
 </script>
 
-<button {...rest} {type} class="lb {tone} {className}" class:strong>
+<button {...rest} {type} class="lb {tone} {size} {className}" class:strong>
   {#if icon}<Icon name={icon} />{/if}{@render children()}{#if iconEnd}<Icon name={iconEnd} />{/if}
 </button>
 
@@ -28,6 +29,8 @@
     border-radius: var(--radius-sm);
     transition: text-decoration-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
   }
+  .xs { font-size: var(--text-3xs); gap: var(--space-1); }
+  .sm { font-size: var(--text-2xs); }
   .lb:hover:not(:disabled) { text-decoration-color: currentColor; }
   .lb:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
   .primary { color: var(--color-primary-text); }

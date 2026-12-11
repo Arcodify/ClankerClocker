@@ -12,13 +12,14 @@
     action?: Snippet;
     /** sm: inline in a card/table · md: fills a pane */
     size?: "sm" | "md";
+    density?: "default" | "compact";
     bordered?: boolean;
     class?: string;
   };
-  let { title, description, icon, loading = false, action, size = "md", bordered = false, class: className = "" }: Props = $props();
+  let { title, description, icon, loading = false, action, size = "md", density = "default", bordered = false, class: className = "" }: Props = $props();
 </script>
 
-<div class="empty {size} {className}" class:bordered role={loading ? "status" : undefined}>
+<div class="empty {size} {density} {className}" class:bordered role={loading ? "status" : undefined}>
   {#if loading}
     <Spinner size={size === "sm" ? "md" : "lg"} label={title} />
   {:else if icon}
@@ -44,6 +45,9 @@
   .sm .ico { width: 36px; height: 36px; }
   .title { font-size: var(--text-xs); font-weight: var(--font-weight-semibold); color: var(--color-text); }
   .sm .title { font-size: var(--text-2xs); font-weight: var(--font-weight-medium); }
+  .compact { flex-direction: row; justify-content: flex-start; text-align: left; gap: var(--space-2); padding: var(--space-2) var(--space-3); }
+  .compact .ico { width: var(--icon-lg); height: var(--icon-lg); margin-bottom: 0; border-radius: var(--radius-sm); font-size: var(--icon-sm); }
+  .compact .title { font-size: var(--text-3xs); }
   p { margin: 0; max-width: 40ch; font-size: var(--text-2xs); line-height: var(--leading-normal); }
   .action { margin-top: var(--space-2); }
 </style>
