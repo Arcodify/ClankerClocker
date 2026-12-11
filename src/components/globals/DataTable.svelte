@@ -11,6 +11,8 @@
     mono?: boolean;
     width?: string;
     sortable?: boolean;
+    /** Keeps this column visible while the table scrolls horizontally. */
+    sticky?: boolean;
   };
   type Sort = { key: string; dir: "asc" | "desc" } | null;
   type Props = {
@@ -80,6 +82,7 @@
           <th
             style:width={c.width}
             class={c.align ?? "left"}
+            class:sticky={c.sticky}
             aria-sort={active
               ? sort?.dir === "asc"
                 ? "ascending"
@@ -120,7 +123,7 @@
             tabindex={onrowclick ? 0 : undefined}
           >
             {#each columns as c (c.key)}
-              <td class={c.align ?? "left"} class:mono={c.mono}>
+              <td class={c.align ?? "left"} class:mono={c.mono} class:sticky={c.sticky}>
                 {#if cell}{@render cell(row, c)}{:else}{row[c.key] ?? "—"}{/if}
               </td>
             {/each}
@@ -162,6 +165,18 @@
     color: var(--color-text-muted);
     letter-spacing: var(--tracking-wide);
     white-space: nowrap;
+  }
+  th.sticky,
+  td.sticky {
+    position: sticky;
+    left: 0;
+    background: var(--color-surface);
+    z-index: 2;
+    border-right: 1px solid var(--color-border);
+  }
+  th.sticky {
+    background: var(--color-surface-sunken);
+    z-index: 3;
   }
   td {
     height: 44px;

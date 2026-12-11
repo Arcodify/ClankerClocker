@@ -52,6 +52,7 @@
     gross_seconds: number;
     break_seconds: number;
     net_seconds: number;
+    net_loss_seconds: number;
     time_loss_seconds: number;
     break_count: number;
     session_count: number;
@@ -85,23 +86,11 @@
   const time = (iso: string) =>
     new Date(new Date(iso).getTime() + offset).toISOString().slice(11, 16);
   const duration = (seconds: number) => formatDuration(seconds);
+  const hours = (seconds: number) => (seconds / 3600).toFixed(2);
   const elapsed = (iso: string, now: number) =>
     duration(Math.max(0, Math.floor((now - new Date(iso).getTime()) / 1000)));
   const escape = (value: unknown) =>
     `"${String(value ?? "").replaceAll('"', '""')}"`;
-  function csv(filename: string, rows: Record<string, unknown>[]) {
-    const keys = Object.keys(rows[0] ?? {});
-    const text = [
-      keys.join(","),
-      ...rows.map((row) => keys.map((key) => escape(row[key])).join(",")),
-    ].join("\n");
-    const url = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    link.click();
-    URL.revokeObjectURL(url);
-  }
 
   let active = $state<MainTab>("live");
   const activeTabLabel = $derived(
@@ -183,6 +172,7 @@
           gross_seconds: s.gross_seconds,
           break_seconds: s.break_seconds,
           net_seconds: s.net_seconds,
+          net_loss_seconds: s.net_loss_seconds,
           time_loss_seconds: 0,
           break_count: s.break_count,
           session_count: 1,
@@ -200,6 +190,7 @@
         row.gross_seconds += s.gross_seconds;
         row.break_seconds += s.break_seconds;
         row.net_seconds += s.net_seconds;
+        row.net_loss_seconds += s.net_loss_seconds;
         row.break_count += s.break_count;
         row.session_count += 1;
         if (s.status === "active") row.status = "active";
@@ -215,6 +206,19 @@
   const pages = $derived(Math.max(1, Math.ceil(attendance.length / size)));
   const pageRows = $derived(
     attendance.slice(attendancePage * size, (attendancePage + 1) * size),
+  );
+  const sessionRows = $derived(
+    pageRows
+      .filter((row): row is SessionRecord => "session_id" in row)
+      .map((row) => ({ ...row, date: date(row.clock_in) })),
+  );
+  const summaryRows = $derived(
+    summary.map((row) => ({
+      ...row,
+      avg_daily_work: row.days_present
+        ? Math.round(row.total_work_seconds / row.days_present)
+        : 0,
+    })),
   );
   const liveApps = $derived(usage(snapshots, (item) => item.active_app));
   const filteredConnections = $derived(
@@ -407,42 +411,100 @@
         : { key, dir: "asc" };
   }
   function exportAttendance() {
-    csv(
-      `attendance_${today()}.csv`,
-      attendance.map((r) => ({
-        user: r.user_name,
-        email: r.user_email,
-        date: "date" in r ? r.date : date(r.clock_in),
-        status: r.status,
-        work: duration(r.net_seconds),
-      })),
+    const rows = expanded
+      ? sorted.map((r) => [r.user_name, r.user_email, date(r.clock_in), time(r.clock_in), r.clock_out ? time(r.clock_out) : "", hours(r.gross_seconds), hours(r.break_seconds), hours(r.net_loss_seconds), hours(r.net_seconds), r.break_count, r.status, r.early_clockout_reason])
+      : daily.map((r) => [r.user_name, r.user_email, r.date, time(r.first_clock_in), r.last_clock_out ? time(r.last_clock_out) : "", r.session_count, hours(r.gross_seconds), hours(r.break_seconds), hours(r.time_loss_seconds), hours(r.net_seconds), r.break_count, r.status]);
+    const headers = expanded
+      ? ["User", "Email", "Date (NPT)", "Clock In (NPT)", "Clock Out (NPT)", "Gross (h)", "Break (h)", "Idle (h)", "Net Work (h)", "Breaks", "Status", "Early Clock-Out Reason"]
+      : ["User", "Email", "Date (NPT)", "First In (NPT)", "Last Out (NPT)", "Sessions", "Gross (h)", "Break (h)", "Time Loss (h)", "Net Work (h)", "Breaks", "Status"];
+    download(`attendance_${expanded ? "sessions" : "daily"}_${fromDate}_to_${toDate}.csv`, [headers.join(","), ...rows.map((row) => row.map(escape).join(","))].join("\n"), "text/csv");
+  }
+
+  function download(filename: string, content: string, type: string) {
+    const url = URL.createObjectURL(new Blob([content], { type }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportAttendanceJson() {
+    const suffix = expanded ? "sessions" : "daily";
+    download(
+      `attendance_${suffix}_${fromDate}_to_${toDate}.json`,
+      JSON.stringify(attendance, null, 2),
+      "application/json",
     );
   }
   function exportSummary() {
-    csv(
-      `summary_${today()}.csv`,
-      summary.map((r) => ({
-        user: r.user_name,
-        email: r.user_email,
-        days: r.days_present,
-        work: duration(r.total_work_seconds),
-        breaks: duration(r.total_break_seconds),
-        time_loss: duration(r.total_time_loss_seconds),
-      })),
+    const headers = ["User", "Email", "Days Present", "Sessions", "Total Work (h)", "Total Break (h)", "Total Gross (h)", "Total Time Loss (h)", "Avg Daily Work (h)"];
+    const rows = summary.map((r) => [r.user_name, r.user_email, r.days_present, r.session_count, hours(r.total_work_seconds), hours(r.total_break_seconds), hours(r.total_gross_seconds), hours(r.total_time_loss_seconds), r.days_present ? hours(r.total_work_seconds / r.days_present) : "0.00"]);
+    download(`summary_${fromDate}_to_${toDate}.csv`, [headers.join(","), ...rows.map((row) => row.map(escape).join(","))].join("\n"), "text/csv");
+  }
+
+  function exportSummaryJson() {
+    download(
+      `summary_${fromDate}_to_${toDate}.json`,
+      JSON.stringify(summary, null, 2),
+      "application/json",
     );
   }
   function exportNetwork() {
-    csv(
-      `network_${today()}.csv`,
-      filteredNetwork.map((r) => ({
-        time: time(r.timestamp),
-        user: r.user_name,
-        process: r.process_name,
-        host: r.remote_host,
-        ip: r.remote_ip,
-        port: r.remote_port,
-      })),
+    const headers = ["Time (NPT)", "User", "Email", "Process", "Host", "IP", "Port"];
+    const rows = filteredNetwork.map((r) => [formatDateTime(r.timestamp), r.user_name, r.user_email, r.process_name, r.remote_host, r.remote_ip, r.remote_port]);
+    download(`network_${fromDate}_to_${toDate}.csv`, [headers.join(","), ...rows.map((row) => row.map(escape).join(","))].join("\n"), "text/csv");
+  }
+
+  function exportNetworkJson() {
+    download(
+      `network_${fromDate}_to_${toDate}.json`,
+      JSON.stringify(network, null, 2),
+      "application/json",
     );
+  }
+
+  function exportActivity() {
+    if (!activity) return;
+    const lines = [
+      `"Total Keystrokes","${activity.total_keystrokes}"`,
+      `"Total Clicks","${activity.total_clicks}"`,
+      `"Idle %","${activity.idle_pct.toFixed(1)}%"`,
+      `"In Call %","${activity.call_pct.toFixed(1)}%"`,
+      `"Snapshots","${activity.total_snapshot_count}"`,
+      "",
+      "App,Seconds,Percentage",
+      ...activity.top_apps.map((item) =>
+        [item.app, item.seconds, `${item.pct.toFixed(1)}%`].map(escape).join(","),
+      ),
+      "",
+      "Window Title,Seconds,Percentage",
+      ...activity.top_windows.map((item) =>
+        [item.app, item.seconds, `${item.pct.toFixed(1)}%`].map(escape).join(","),
+      ),
+    ];
+    download(
+      `activity_${fromDate}_to_${toDate}.csv`,
+      lines.join("\n"),
+      "text/csv",
+    );
+  }
+
+  function exportActivityJson() {
+    if (activity)
+      download(
+        `activity_${fromDate}_to_${toDate}.json`,
+        JSON.stringify(activity, null, 2),
+        "application/json",
+      );
+  }
+
+  function statusTone(status: string): "success" | "warning" | "neutral" {
+    return status === "active"
+      ? "success"
+      : status === "on_break"
+        ? "warning"
+        : "neutral";
   }
   onMount(async () => {
     try {
@@ -470,6 +532,50 @@
     }
   });
 </script>
+
+{#snippet attendanceCell(row, column)}
+  {#if column.key === "user_name"}<strong>{row.user_name}</strong>
+  {:else if column.key === "user_email"}<span>{row.user_email}</span>
+  {:else if column.key === "date"}<span>{row.date}</span>
+  {:else if column.key === "clock_in"}<span>{time(row.clock_in)}</span>
+  {:else if column.key === "clock_out"}<span>{formatDateTime(row.clock_out)}</span>
+  {:else if column.key === "first_clock_in"}<span>{time(row.first_clock_in)}</span>
+  {:else if column.key === "last_clock_out"}<span>{time(row.last_clock_out)}</span>
+  {:else if column.key === "gross_seconds"}<span>{duration(row.gross_seconds)}</span>
+  {:else if column.key === "break_seconds"}<span>{duration(row.break_seconds)}</span>
+  {:else if column.key === "net_loss_seconds"}<span>{duration(row.net_loss_seconds)}</span>
+  {:else if column.key === "time_loss_seconds"}<span>{"user_id" in row && externalIds.has(row.user_id) ? "—" : duration(row.time_loss_seconds)}</span>
+  {:else if column.key === "net_seconds"}<strong>{duration(row.net_seconds)}</strong>
+  {:else if column.key === "status"}<Badge tone={statusTone(row.status)} size="sm" dot>{row.status}</Badge>
+  {:else if column.key === "early_clockout_reason"}<span title={row.early_clockout_reason || undefined}>{row.early_clockout_reason ? "Reason" : "—"}</span>
+  {:else if column.key === "session_count"}<span>{"session_count" in row ? row.session_count : "—"}</span>
+  {:else if column.key === "break_count"}<span>{row.break_count}</span>
+  {/if}
+{/snippet}
+
+{#snippet summaryCell(row, column)}
+  {#if column.key === "user_name"}<strong>{row.user_name}</strong>
+  {:else if column.key === "user_email"}<span>{row.user_email}</span>
+  {:else if column.key === "days_present"}<span>{row.days_present}</span>
+  {:else if column.key === "avg_daily_work"}<span>{duration(row.avg_daily_work)}</span>
+  {:else if column.key === "session_count"}<span>{row.session_count}</span>
+  {:else if column.key === "total_work_seconds"}<strong>{duration(row.total_work_seconds)}</strong>
+  {:else if column.key === "total_break_seconds"}<span>{duration(row.total_break_seconds)}</span>
+  {:else if column.key === "total_gross_seconds"}<span>{duration(row.total_gross_seconds)}</span>
+  {:else if column.key === "total_time_loss_seconds"}<span>{externalIds.has(row.user_id) ? "—" : duration(row.total_time_loss_seconds)}</span>
+  {/if}
+{/snippet}
+
+{#snippet networkCell(row, column)}
+  {#if column.key === "timestamp"}<span>{formatDateTime(row.timestamp)}</span>
+  {:else if column.key === "user_name"}<span>{row.user_name}</span>
+  {:else if column.key === "user_email"}<span>{row.user_email}</span>
+  {:else if column.key === "process_name"}<span title={row.process_name}>{row.process_name}</span>
+  {:else if column.key === "remote_host"}<span title={row.remote_host}>{row.remote_host || row.remote_ip || "—"}</span>
+  {:else if column.key === "remote_ip"}<span>{row.remote_ip || "—"}</span>
+  {:else if column.key === "remote_port"}<span>{row.remote_port}</span>
+  {/if}
+{/snippet}
 
 <div class="admin">
   <PageHeader title="Team" {onback} constrained>
@@ -566,7 +672,7 @@
                   size="sm"
                 /><strong>{selected.user_name}</strong>
               </div>
-              <Button
+              <div class="actions"><Button
                 size="sm"
                 variant="secondary"
                 loading={externalBusy}
@@ -575,7 +681,7 @@
                 {selected.is_external_staff
                   ? "External Staff"
                   : "Mark as External"}
-              </Button>
+              </Button></div>
             </div>
             <StatGroup layout="tiles" columns={4}>
               <Stat
@@ -694,7 +800,7 @@
                       In Call
                     </Badge>{/if}{/snippet}
               </MemberCard>{/each}{/if}
-        {:else if active === "attendance"}<div class="toolbar">
+        {:else if active === "attendance"}<div class="toolbar attendance-toolbar">
             <span class="muted">
               {attendance.length}
               {expanded ? "sessions" : "records"}
@@ -703,49 +809,67 @@
               size="sm"
               bind:checked={expanded}
               onchange={() => (attendancePage = 0)}
-            /><Button
+            /><div class="actions"><Button
               size="sm"
               icon="download"
               disabled={!attendance.length}
               onclick={exportAttendance}
-            >
-              CSV
-            </Button>
+            >CSV</Button><Button
+              size="sm"
+              variant="ghost"
+              icon="download"
+              disabled={!attendance.length}
+              onclick={exportAttendanceJson}
+            >JSON</Button></div>
           </div>
           {#if attendanceLoading}<EmptyState
               loading
               title="Loading…"
             />{:else}<DataTable
               dense
-              rows={pageRows}
+              rows={expanded ? sessionRows : pageRows}
               sort={attendanceSort && {
                 key: attendanceSort.key,
                 dir: attendanceSort.dir,
               }}
+              cell={attendanceCell}
               columns={expanded
                 ? [
-                    { key: "user_name", label: "User", sortable: true },
+                    { key: "user_name", label: "User", sortable: true, sticky: true },
+                    { key: "user_email", label: "Email" },
                     {
-                      key: "clock_in",
-                      label: "Clock In",
+                      key: "date",
+                      label: "Date (NPT)",
                       mono: true,
                       sortable: true,
                     },
+                    { key: "clock_in", label: "Clock In", mono: true },
                     { key: "clock_out", label: "Clock Out", mono: true },
+                    { key: "gross_seconds", label: "Gross", mono: true },
+                    { key: "break_seconds", label: "Break", mono: true },
+                    { key: "net_loss_seconds", label: "Idle", mono: true },
                     {
                       key: "net_seconds",
                       label: "Net Work",
                       mono: true,
                       sortable: true,
                     },
+                    { key: "break_count", label: "Breaks", mono: true },
                     { key: "status", label: "Status" },
+                    { key: "early_clockout_reason", label: "Reason" },
                   ]
                 : [
-                    { key: "user_name", label: "User" },
-                    { key: "date", label: "Date", mono: true },
+                    { key: "user_name", label: "User", sticky: true },
+                    { key: "user_email", label: "Email" },
+                    { key: "date", label: "Date (NPT)", mono: true },
                     { key: "first_clock_in", label: "First In", mono: true },
                     { key: "last_clock_out", label: "Last Out", mono: true },
+                    { key: "session_count", label: "Sessions", mono: true },
+                    { key: "gross_seconds", label: "Gross", mono: true },
+                    { key: "break_seconds", label: "Break", mono: true },
+                    { key: "time_loss_seconds", label: "Time Loss", mono: true },
                     { key: "net_seconds", label: "Net Work", mono: true },
+                    { key: "break_count", label: "Breaks", mono: true },
                     { key: "status", label: "Status" },
                   ]}
               rowKey={(row) =>
@@ -759,34 +883,40 @@
                 pageSize={size}
               />{/if}{/if}
         {:else if active === "summary"}<div class="toolbar">
-            <span class="muted">{summary.length} users</span><Button
+            <span class="muted">{summary.length} users</span><div class="actions"><Button
               size="sm"
               icon="download"
               disabled={!summary.length}
               onclick={exportSummary}
-            >
-              CSV
-            </Button>
+            >CSV</Button><Button
+              size="sm"
+              variant="ghost"
+              icon="download"
+              disabled={!summary.length}
+              onclick={exportSummaryJson}
+            >JSON</Button></div>
           </div>
           {#if summaryLoading}<EmptyState
               loading
               title="Loading…"
             />{:else}<DataTable
               dense
-              rows={summary}
+              rows={summaryRows}
+              cell={summaryCell}
               columns={[
-                { key: "user_name", label: "User" },
-                { key: "days_present", label: "Days", mono: true },
+                { key: "user_name", label: "User", sticky: true },
+                { key: "user_email", label: "Email" },
+                { key: "days_present", label: "Days Present", mono: true },
                 { key: "session_count", label: "Sessions", mono: true },
                 { key: "total_work_seconds", label: "Total Work", mono: true },
-                {
-                  key: "total_time_loss_seconds",
-                  label: "Time Loss",
-                  mono: true,
-                },
+                { key: "total_break_seconds", label: "Total Break", mono: true },
+                { key: "total_gross_seconds", label: "Total Gross", mono: true },
+                { key: "total_time_loss_seconds", label: "Total Time Loss", mono: true },
+                { key: "avg_daily_work", label: "Avg Daily Work", mono: true },
               ]}
             />{/if}
         {:else if active === "activity"}
+          <div class="toolbar"><span class="muted">Activity Analytics</span><span class="actions"><Button size="sm" icon="download" variant="ghost" disabled={!activity} onclick={exportActivity}>CSV</Button><Button size="sm" icon="download" variant="ghost" disabled={!activity} onclick={exportActivityJson}>JSON</Button></span></div>
           {#if !activityUser && !selectedUser}<EmptyState
               title="Select a user above to see their activity analytics."
             />{:else if activityLoading}<EmptyState
@@ -794,7 +924,7 @@
               title="Loading activity data…"
             />{:else if !activity}<EmptyState
               title="No activity data found for the selected range."
-            />{:else}<StatGroup layout="tiles" columns={4}>
+            />{:else}<StatGroup layout="tiles" columns={6}>
               <Stat
                 value={activity.session_count}
                 label="Sessions"
@@ -812,8 +942,8 @@
                 label="Idle"
                 size="sm"
                 tone={activity.idle_pct > 40 ? "danger" : "default"}
-              />
-            </StatGroup><Card title="App usage">
+              /><Stat value={`${activity.call_pct.toFixed(1)}%`} label="In Call" size="sm" /><Stat value={activity.total_snapshot_count.toLocaleString()} label="Snapshots" size="sm" />
+            </StatGroup><Card title={`App Usage (active time only) · ${activity.top_apps.length} total`}>
               <BarList
                 items={activity.top_apps.map((a) => ({
                   label: a.app,
@@ -821,7 +951,7 @@
                   display: `${duration(a.seconds)} (${a.pct.toFixed(1)}%)`,
                 }))}
               />
-            </Card><Card title="Window titles">
+            </Card><Card title={`Window Titles (active time only) · ${activity.top_windows.length} total`}>
               <BarList
                 items={activity.top_windows.map((a) => ({
                   label: a.app,
@@ -841,6 +971,7 @@
               label="Network view"
               size="sm"
             />
+            <span class="actions"><Button size="sm" icon="download" variant="ghost" disabled={!network} onclick={exportNetwork}>CSV</Button><Button size="sm" icon="download" variant="ghost" disabled={!network} onclick={exportNetworkJson}>JSON</Button></span>
           </div>
           {#if networkLoading}<EmptyState
               loading
@@ -873,11 +1004,14 @@
             /><DataTable
               dense
               rows={filteredNetwork}
+              cell={networkCell}
               columns={[
-                { key: "timestamp", label: "Time", mono: true },
-                { key: "user_name", label: "User" },
+                { key: "user_name", label: "User", sticky: true },
+                { key: "user_email", label: "Email" },
+                { key: "timestamp", label: "Time (NPT)", mono: true },
                 { key: "process_name", label: "Process" },
                 { key: "remote_host", label: "Host" },
+                { key: "remote_ip", label: "IP", mono: true },
                 { key: "remote_port", label: "Port", mono: true },
               ]}
             />{/if}{/if}
@@ -933,11 +1067,28 @@
     min-width: 0;
   }
   .toolbar {
-    justify-content: space-between;
+    justify-content: flex-start;
     flex-wrap: wrap;
+  }
+  .toolbar > .actions {
+    margin-left: auto;
+  }
+  .attendance-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: var(--space-4);
+  }
+  .attendance-toolbar .actions {
+    justify-self: end;
   }
   .member-title {
     flex: 1;
+  }
+  .actions {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
   }
   .muted {
     color: var(--color-text-muted);
