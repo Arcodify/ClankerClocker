@@ -8,7 +8,7 @@
     /** Required: used for aria-label and the tooltip. */
     label: string;
     size?: "sm" | "md" | "lg";
-    variant?: "ghost" | "secondary" | "danger";
+    variant?: "ghost" | "secondary" | "success-outline" | "danger";
     active?: boolean;
     /** Small dot in the corner, e.g. "update available". */
     indicator?: boolean;
@@ -90,6 +90,14 @@
     color: var(--color-danger-text);
     border-color: var(--color-danger);
     background: transparent;
+  }
+  .success-outline {
+    color: var(--color-success-text);
+    border-color: var(--color-success);
+    background: transparent;
+  }
+  .success-outline:hover:not(:disabled) {
+    background: var(--color-success-subtle);
   }
   .danger:hover:not(:disabled) {
     background: var(--color-danger-subtle);

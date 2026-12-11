@@ -15,7 +15,7 @@
   type Spec = { name: string; file: string; props: string; replaces: string };
   const S: Record<string, Spec> = {
     Button: { name: "Button", file: "Button.svelte", props: "variant: primary | secondary | soft | success-outline | ghost | danger | warning · size: sm | md | lg · icon · iconEnd · loading · block · + all <button> attrs", replaces: ".btn-in .btn-out .btn-break .btn-resume .btn-save .btn-end .btn-tasks .btn-integrations .csv-btn .dlg-btn .add .clear" },
-    IconButton: { name: "IconButton", file: "IconButton.svelte", props: "icon · label (required: aria-label + tooltip) · size: sm | md | lg · variant: ghost | secondary · active · indicator", replaces: ".icon-btn .icon .ext .close .update-btn" },
+    IconButton: { name: "IconButton", file: "IconButton.svelte", props: "icon · label (required: aria-label + tooltip) · size: sm | md | lg · variant: ghost | secondary | success-outline | danger · active · indicator", replaces: ".icon-btn .icon .ext .close .update-btn" },
     LinkButton: { name: "LinkButton", file: "LinkButton.svelte", props: "tone: primary | muted | inherit · strong · icon · iconEnd", replaces: ".warn-link .link .back-btn" },
     TextField: { name: "TextField + Field", file: "TextField.svelte · Field.svelte", props: "bind:value · label · hint · error · type · size · icon · trailing · aside · bind:element", replaces: "label > span + input, .date-in" },
     SearchInput: { name: "SearchInput", file: "SearchInput.svelte", props: "bind:value · shortcut: string[] · size · Esc clears then blurs · clear button", replaces: ".search .filter .nfilter" },
@@ -43,8 +43,8 @@
     Toast: { name: "Toast + Toaster", file: "Toast.svelte · Toaster.svelte · toast-store.svelte.ts", props: "Mount <Toaster /> once; call toast(msg) · toast.success / .warning / .danger(msg, { title, duration })", replaces: ".error-toast NotificationBanner.svelte" },
     EmptyState: { name: "EmptyState + Spinner", file: "EmptyState.svelte · Spinner.svelte", props: "title · description · icon · loading · action · size: sm | md · bordered", replaces: ".placeholder .nodata .empty .idle-hint .hint" },
     Dialog: { name: "Dialog", file: "Dialog.svelte", props: "bind:open · title · description · children · footer · confirmLabel · cancelLabel · secondaryLabel · danger · loading · size · dismissible · onconfirm / onsecondary / oncancel", replaces: "components/Dialog.svelte" },
-    Menu: { name: "Menu", file: "Menu.svelte", props: "items: MenuItem[] ({label,icon,hint,danger,disabled,onselect} | 'separator') · bind:open · align · heading · trigger snippet (spread its props)", replaces: ".break-wrap .break-menu .overlay" },
-    List: { name: "ListRow + GroupHeader", file: "ListRow.svelte · GroupHeader.svelte", props: "selected · tracking · indent · keyLabel · secondary · leading · trailing · onclick/ondblclick; header: label · count · bind:collapsed · state", replaces: ".row .row.child .row.selected .row.tracking .group-head" },
+    Menu: { name: "Menu", file: "Menu.svelte", props: "items: MenuItem[] ({label,icon,hint,danger,disabled,onselect} | 'separator') · bind:open · align · heading · trigger snippet · optional children snippet", replaces: ".break-wrap .break-menu .overlay" },
+    List: { name: "ListRow + GroupHeader", file: "ListRow.svelte · GroupHeader.svelte", props: "selected · tracking · density · indent · keyLabel · secondary · leading · trailing · onclick/ondblclick; header: label · count · density · bind:collapsed · state", replaces: ".row .row.child .row.selected .row.tracking .group-head" },
     Composites: { name: "MemberCard · TaskBar · QuickAdd", file: "MemberCard.svelte · TaskBar.svelte · QuickAdd.svelte", props: "MemberCard: name · email · status · badges · activity · stats · actions · onclick · TaskBar: name · keyLabel · timer · paused · actions · QuickAdd: bind:value · placeholder · prefix · suffix · busy · onsubmit", replaces: "AdminView member rows · .task-bar · footer.quick .quick-row" },
   };
 

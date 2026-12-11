@@ -241,3 +241,8 @@ Use the compile check in section 7 of `UI Migration Guide.md`, then run `npx vit
 
 - Removed redundant Modules/Cycles group labels, added a compact `TreeItem` density for the Tasks sidebar, and replaced the child indentation constant with the shared spacing token.
 - Updated the TreeItem gallery specification and verified Svelte compilation, TypeScript, production build, and diff checks.
+
+### 2026-12-11 — Compact issue rows
+
+- Replaced the leading no-priority glyph with the start-tracking icon action, reduced issue IDs and list heading typography, tightened date/tracked metadata, and replaced assignee avatars with compact name pills.
+- Updated compact ListRow spacing/indentation and verified Svelte compilation, TypeScript, production build, legacy/design-value audit, and diff checks.

@@ -168,6 +168,9 @@
           { label: "State", content: stateContent },
           { label: "Priority", content: priorityContent },
           { label: "Assignees", content: assigneeContent },
+          ...(issue.assignees.length
+            ? [{ label: "", content: assigneePillsContent }]
+            : []),
           { label: "Start", content: startContent },
           { label: "Due", content: dueContent },
           ...(labels.length
@@ -181,26 +184,21 @@
     <footer class="detail-footer">
       <div class="actions">
         {#if !isDone}<span class="done-action">
-            <Button
-              variant="success-outline"
-              size="sm"
-              icon="check"
-              onclick={markDone}
-            >
-              Done
-            </Button>
+            <Button size="sm" icon="check" onclick={markDone}>Done</Button>
           </span>{/if}
-        {#if isActive}<Button
+        {#if isActive}<span class="start-action"><Button
             variant="danger-outline"
             size="sm"
             icon="stop"
+            block
             onclick={onend}
           >
             End tracking
-          </Button>{:else}<Button
+          </Button></span>{:else}<span class="start-action"><Button
             variant="primary"
             size="sm"
             icon="play"
+            block
             disabled={!clockedIn || busy}
             title={clockedIn
               ? undefined
@@ -208,7 +206,7 @@
             onclick={() => onstart(issue!)}
           >
             {hasActive ? "Switch to this" : "Start tracking"}
-          </Button>{/if}
+          </Button></span>{/if}
       </div>
     </footer>
   {/if}
@@ -232,12 +230,8 @@
         priority: (e.currentTarget as HTMLSelectElement).value as PlanePriority,
       })}
   />{/snippet}
-{#snippet assigneeContent()}<div class="assignee-row">
-    {#each issue?.assignees ?? [] as a (a)}<span class="assignee-chip"><Chip
-        onremove={() => removeAssignee(a)}
-      >
-        {memberName(a)}{a === $planeMe?.id ? " (you)" : ""}
-      </Chip></span>{/each}{#if unassigned.length}<span class="assignee-picker"><Select
+{#snippet assigneeContent()}{#if unassigned.length}<div class="assignee-add">
+      <Select
         size="sm"
         options={[
           { value: "", label: "+ Add" },
@@ -247,7 +241,12 @@
           })),
         ]}
         onchange={addAssignee}
-      /></span>{/if}
+      />
+    </div>{/if}{/snippet}
+{#snippet assigneePillsContent()}<div class="assignee-pills">
+    {#each issue.assignees as a (a)}<Chip onremove={() => removeAssignee(a)}>
+        {memberName(a)}{a === $planeMe?.id ? " (you)" : ""}
+      </Chip>{/each}
   </div>{/snippet}
 {#snippet startContent()}<TextField
     type="date"
@@ -292,8 +291,8 @@
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: var(--space-5);
-    padding: var(--space-5);
+    gap: var(--space-4);
+    padding: var(--space-4);
   }
   .top {
     display: flex;
@@ -321,15 +320,16 @@
   h2 {
     margin: 0;
     font-family: var(--font-heading);
-    font-size: var(--text-lg);
+    font-size: var(--text-md);
+    font-weight: var(--font-weight-medium);
     line-height: var(--leading-tight);
     user-select: text;
   }
   .desc {
     margin: 0;
     color: var(--color-text-muted);
-    font-size: var(--text-xs);
-    line-height: var(--leading-relaxed);
+    font-size: var(--text-2xs);
+    line-height: var(--leading-normal);
     white-space: pre-line;
     user-select: text;
   }
@@ -340,34 +340,27 @@
     align-items: center;
     gap: var(--space-3);
   }
-  .assignee-row {
+  .assignee-add {
+    width: 100%;
+  }
+  .assignee-pills {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: var(--space-2);
-    width: 100%;
-    min-width: 0;
-  }
-  .assignee-chip {
-    min-width: 0;
-    max-width: 100%;
-  }
-  .assignee-picker {
-    display: flex;
-    flex: 1 1 8rem;
-    min-width: 7rem;
   }
   .detail-footer {
     flex-shrink: 0;
-    padding: var(--space-3) var(--space-5);
+    padding: var(--space-2) var(--space-4);
     border-top: 1px solid var(--color-border);
     background: var(--color-bg);
   }
-  .detail-footer .actions {
-    justify-content: flex-end;
-  }
+  .detail-footer .actions { justify-content: flex-start; }
   .done-action {
-    margin-right: auto;
+    flex: 0 0 auto;
+  }
+  .start-action {
+    flex: 1 1 0;
+    min-width: 0;
   }
   .detail :global(.empty) {
     flex: 1;
@@ -379,11 +372,11 @@
   }
   @media (max-width: 820px) {
     .detail-body {
-      padding: var(--space-4);
-      gap: var(--space-4);
+      padding: var(--space-3);
+      gap: var(--space-3);
     }
     .detail-footer {
-      padding-inline: var(--space-4);
+      padding-inline: var(--space-3);
     }
     .top {
       gap: var(--space-2);

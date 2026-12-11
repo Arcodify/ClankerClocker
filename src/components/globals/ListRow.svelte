@@ -12,6 +12,7 @@
     selected?: boolean;
     /** Currently tracked: green accent bar. */
     tracking?: boolean;
+    density?: "default" | "compact";
     indent?: number;
     leading?: Snippet;
     trailing?: Snippet;
@@ -27,6 +28,7 @@
   let {
     selected = false,
     tracking = false,
+    density = "default",
     indent = 0,
     leading,
     trailing,
@@ -42,7 +44,7 @@
 
 <div
   {...rest}
-  class="lr {className}"
+  class="lr {density} {className}"
   class:selected
   class:tracking
   style:--indent={indent}
@@ -77,4 +79,8 @@
   .key { flex-shrink: 0; font-family: var(--font-mono); font-size: var(--text-3xs); color: var(--color-text-subtle); min-width: 64px; }
   .title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--font-weight-medium); }
   .secondary { min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-subtle); font-size: var(--text-2xs); }
+  .compact { min-height: 36px; gap: var(--space-2); padding-left: calc(var(--space-3) + var(--indent) * var(--space-4)); padding-right: var(--space-3); }
+  .compact .key { min-width: 56px; font-size: 0.8em; }
+  .compact .title { font-weight: var(--font-weight-regular); color: var(--color-text); }
+  .compact.selected .title { color: var(--color-text); }
 </style>

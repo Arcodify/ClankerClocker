@@ -3,11 +3,11 @@
   import { invoke } from "@tauri-apps/api/core";
   import { listen, type UnlistenFn } from "@tauri-apps/api/event";
   import type { PlaneIssue, SessionState, TaskRecord } from "../../lib/types";
-  import { loadBasics, loadView, issuesByView, viewKey, refreshTotals, projects, issueKey, links, openInPlane, type TaskView } from "../../lib/plane";
+  import { loadBasics, loadView, issuesByView, viewKey, refreshTotals, links, openInPlane, type TaskView } from "../../lib/plane";
   import Sidebar from "./Sidebar.svelte";
   import IssueList from "./IssueList.svelte";
   import IssueDetail from "./IssueDetail.svelte";
-  import { Banner, Button, Dialog, IconButton, TaskBar, Toast, Toaster } from "../globals/index.ts";
+  import { Banner, Button, Dialog, TaskBar, Toast, Toaster } from "../globals/index.ts";
 
   let view = $state<TaskView>({ kind: "mine" });
   let selectedId = $state<string | null>(null);
@@ -57,31 +57,34 @@
 <svelte:window onkeydown={onKey} />
 <div class="shell">
   {#if activeTask}
-    <TaskBar name={activeTask.name} keyLabel={activeIssue ? issueKey(activeIssue, $projects) : undefined} timer={fmtClock(taskSeconds)} size="sm">
-      {#snippet actions()}
-        {#if activeIssue}<IconButton icon="external" label="Open in Plane" size="sm" onclick={() => openInPlane(links.issue(activeIssue!))} />{/if}
-        <Button size="sm" icon="stop" onclick={() => (showEndDialog = true)}>End</Button>
-      {/snippet}
-    </TaskBar>
+    <div class="taskbar-dock">
+      <TaskBar square name={activeTask.name} label="" timer={fmtClock(taskSeconds)} timerPosition="start" size="sm">
+        {#snippet actions()}
+          {#if activeIssue}<Button variant="ghost" size="sm" icon="external" onclick={() => openInPlane(links.project(activeIssue!.project))}>View in Projects</Button>{/if}
+          <Button variant="danger-outline" size="sm" icon="stop" onclick={() => (showEndDialog = true)}>End</Button>
+        {/snippet}
+      </TaskBar>
+    </div>
   {/if}
   {#if bootError}
     <div class="boot-error"><Banner tone="danger" title="Can't reach Plane">{bootError}</Banner><p>Check your Plane API key in the main window's Settings → API Keys, and that an admin has configured the workspace.</p></div>
   {:else}
     <div class="panes">
       <Sidebar {view} onselect={openView} onerror={showError} />
-      <IssueList bind:this={list} {view} {issues} {loading} {selectedId} activeIssueId={activeTask?.plane_issue_id ?? null} onselect={(id) => (selectedId = id)} onstart={startTracking} onrefresh={() => openView(view, true)} onerror={showError} />
+      <IssueList bind:this={list} {view} {issues} {loading} {selectedId} activeIssueId={activeTask?.plane_issue_id ?? null} onselect={(id) => (selectedId = id)} onstart={startTracking} onend={() => (showEndDialog = true)} onrefresh={() => openView(view, true)} onerror={showError} />
       <IssueDetail issue={selected} {clockedIn} {busy} isActive={!!selected && activeTask?.plane_issue_id === selected.id} hasActive={!!activeTask} onstart={startTracking} onend={() => (showEndDialog = true)} onerror={showError} />
     </div>
   {/if}
   {#if error}<div class="toast"><Toast tone="danger" message={error} ondismiss={() => (error = "")} /></div>{/if}
 </div>
-<Dialog bind:open={showEndDialog} title="End task" description={`End "${activeTask?.name ?? ""}"?`} confirmLabel={activeTask?.plane_issue_id ? "Complete" : "Done"} secondaryLabel="Stop" cancelLabel="Keep Working" onconfirm={() => endTask(true)} onsecondary={() => endTask(false)} oncancel={() => (showEndDialog = false)} />
+<Dialog bind:open={showEndDialog} title="End this task?" description={`Complete or stop “${activeTask?.name ?? ""}”?`} confirmLabel="Complete" secondaryLabel="Stop" secondaryDanger cancelLabel="Close" onconfirm={() => endTask(true)} onsecondary={() => endTask(false)} oncancel={() => (showEndDialog = false)} />
 <Toaster />
 
 <style>
   :global(body) { background: var(--color-bg); color: var(--color-text); font-family: var(--font-body); height: 100vh; overflow: hidden; }
   .shell { height: 100vh; display: flex; flex-direction: column; box-sizing: border-box; }
   .panes { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(180px, 220px) minmax(300px, 1fr) minmax(260px, 280px); }
+  .taskbar-dock { flex-shrink: 0; }
   .boot-error { margin: auto; max-width: 30rem; display: flex; flex-direction: column; gap: var(--space-2); }
   .boot-error p { margin: 0; color: var(--color-text-muted); font-size: var(--text-2xs); text-align: center; }
   .toast { position: fixed; left: 50%; bottom: var(--space-4); transform: translateX(-50%); z-index: var(--z-toast); }

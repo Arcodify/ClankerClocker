@@ -9,15 +9,16 @@
     label: string;
     count?: number;
     collapsed?: boolean;
+    density?: "default" | "compact";
     state?: StateDot;
     actions?: Snippet;
     onclick?: () => void;
     class?: string;
   };
-  let { label, count, collapsed = $bindable(false), state, actions, onclick, class: className = "" }: Props = $props();
+  let { label, count, collapsed = $bindable(false), density = "default", state, actions, onclick, class: className = "" }: Props = $props();
 </script>
 
-<div class="gh {className}">
+<div class="gh {density} {className}">
   <button type="button" class="toggle" aria-expanded={!collapsed} onclick={() => { collapsed = !collapsed; onclick?.(); }}>
     <span class="caret"><Icon name={collapsed ? "chevron-right" : "chevron-down"} /></span>
     {#if state}<span class="sd {state}" aria-hidden="true"></span>{/if}
@@ -50,4 +51,6 @@
   .started { border: 1.5px solid var(--color-warning); background: conic-gradient(var(--color-warning) 0 50%, transparent 50% 100%); }
   .completed { background: var(--color-success); box-shadow: inset 0 0 0 3px var(--color-surface-sunken); border: 1.5px solid var(--color-success); }
   .cancelled { background: var(--neutral-400); }
+  .compact .toggle { height: 30px; gap: var(--space-1); padding-inline: var(--space-1); font-size: var(--text-3xs); }
+  .compact { padding-inline: var(--space-2); }
 </style>

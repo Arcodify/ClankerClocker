@@ -19,6 +19,7 @@
     trigger: Snippet<[TriggerProps]>;
     /** Optional heading inside the panel. */
     heading?: string;
+    children?: Snippet;
     class?: string;
   };
   let {
@@ -29,6 +30,7 @@
     size = "md",
     trigger,
     heading,
+    children,
     class: className = "",
   }: Props = $props();
 
@@ -44,7 +46,7 @@
 
   $effect(() => {
     if (!open) return;
-    queueMicrotask(() => itemEls()[0]?.focus());
+    queueMicrotask(() => itemEls()[0]?.focus() ?? panel?.querySelector<HTMLElement>("select, input, button")?.focus());
     const onDown = (e: PointerEvent) => {
       if (root && !root.contains(e.target as Node)) open = false;
     };
@@ -95,12 +97,13 @@
     <div
       class="panel {align} {placement}"
       id={uid}
-      role="menu"
+      role={children ? "dialog" : "menu"}
       tabindex="-1"
       bind:this={panel}
       onkeydown={keydown}
     >
       {#if heading}<div class="heading">{heading}</div>{/if}
+      {#if children}<div class="content">{@render children()}</div>{/if}
       {#each items as it, i (i)}
         {#if it === "separator"}
           <div class="sep" role="separator"></div>
@@ -174,6 +177,7 @@
     letter-spacing: var(--tracking-wide);
     color: var(--color-text-subtle);
   }
+  .content { padding: var(--space-2) var(--space-3); }
   button {
     display: flex;
     align-items: center;

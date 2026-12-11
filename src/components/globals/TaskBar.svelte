@@ -8,8 +8,10 @@
     keyLabel?: string;
     label?: string;
     timer: string;
+    timerPosition?: "start" | "end";
     size?: "sm" | "md";
     paused?: boolean;
+    square?: boolean;
     actions?: Snippet;
     class?: string;
   };
@@ -18,8 +20,10 @@
     keyLabel,
     label = "Working on",
     timer,
+    timerPosition = "end",
     size = "md",
     paused = false,
+    square = false,
     actions,
     class: className = "",
   }: Props = $props();
@@ -31,20 +35,21 @@
   });
 </script>
 
-<div class="tb {size} {className}" class:paused>
+<div class="tb {size} {className}" class:paused class:square>
+  {#if timerPosition === "start"}<span class="timer"><span class="timer-main">{timerParts.main}</span><span class="timer-seconds">{timerParts.seconds}</span></span>{/if}
   <div class="info">
-    {#if label}<span class="label">{label}</span>{/if}
+  {#if label}<span class="label">{label}</span>{/if}
     <span class="name" title={name}>
       {#if keyLabel}<span class="key">{keyLabel}</span>{/if}{name}
     </span>
   </div>
-  <span class="timer">
+  {#if timerPosition === "end"}<span class="timer">
     <span class="timer-main">{timerParts.main}</span><span
       class="timer-seconds"
     >
       {timerParts.seconds}
     </span>
-  </span>
+  </span>{/if}
   {#if actions}<div class="actions">{@render actions()}</div>{/if}
 </div>
 
@@ -52,6 +57,7 @@
   .tb {
     display: flex;
     align-items: center;
+    flex-wrap: nowrap;
     gap: var(--space-3);
     padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
     background: var(--color-primary-subtle);
@@ -112,6 +118,7 @@
     font-weight: var(--font-weight-regular);
     font-variant-numeric: tabular-nums;
     color: var(--color-text);
+    flex-shrink: 0;
   }
   .timer-seconds {
     margin-left: 0.08em;
@@ -121,6 +128,10 @@
   .actions {
     display: flex;
     align-items: center;
+    flex-shrink: 0;
     gap: var(--space-2);
+    flex-wrap: nowrap;
+    white-space: nowrap;
   }
+  .square { border-radius: 0; border-inline: 0; }
 </style>
