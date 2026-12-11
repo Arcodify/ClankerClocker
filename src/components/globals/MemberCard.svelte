@@ -2,6 +2,7 @@
   import type { Snippet } from "svelte";
   import Avatar from "./Avatar.svelte";
   import Icon from "./Icon.svelte";
+  import StatusDot from "./StatusDot.svelte";
   import type { Status } from "./types";
 
   type MiniStat = {
@@ -13,8 +14,12 @@
     name: string;
     email?: string;
     status: Status;
+    /** Shows the profile avatar; set false for compact live rows. */
+    showAvatar?: boolean;
     /** Badges next to the name. */
     badges?: Snippet;
+    /** Optional action control shown on the right side of the name row. */
+    actions?: Snippet;
     /** One line of context under the name (e.g. active app). */
     activity?: string;
     stats?: MiniStat[];
@@ -25,7 +30,9 @@
     name,
     email,
     status,
+    showAvatar = true,
     badges,
+    actions,
     activity,
     stats = [],
     onclick,
@@ -34,27 +41,40 @@
 </script>
 
 <svelte:element
-  this={onclick ? "button" : "div"}
-  type={onclick ? "button" : undefined}
+  this={onclick && !actions ? "button" : "div"}
+  type={onclick && !actions ? "button" : undefined}
   class="mc {className}"
-  class:clickable={!!onclick}
-  role={onclick ? undefined : "group"}
+  class:compact={!showAvatar}
+  class:clickable={!!onclick && !actions}
+  role={onclick && !actions ? undefined : "group"}
   {onclick}
 >
   <div class="top">
-    <Avatar {name} size="md" {status} />
+    {#if showAvatar}<Avatar {name} size="md" {status} />{:else}<StatusDot
+        {status}
+        size="sm"
+        pulse
+        label={status === "break" ? "On break" : "Active"}
+      />{/if}
     <div class="who">
       <div class="name-row">
         <span class="name">{name}</span>{#if badges}{@render badges()}{/if}
       </div>
-      {#if activity}<span class="sub">{activity}</span>{:else if email}<span
-          class="sub"
-        >
-          {email}
-        </span>{/if}
+      {#if showAvatar}{#if activity}<span class="sub">
+            {activity}
+          </span>{:else if email}<span class="sub">
+            {email}
+          </span>{/if}{/if}
     </div>
-    {#if onclick}<span class="chev"><Icon name="chevron-right" /></span>{/if}
+    {#if actions}<div class="actions">
+        {@render actions()}
+      </div>{:else if onclick}<span class="chev">
+        <Icon name="chevron-right" />
+      </span>{/if}
   </div>
+  {#if !showAvatar && (activity || email)}<div class="live-activity">
+      {activity || email}
+    </div>{/if}
   {#if stats.length}
     <dl class="stats" style:--n={stats.length}>
       {#each stats as s (s.label)}
@@ -116,8 +136,9 @@
     flex-wrap: wrap;
   }
   .name {
-    font-size: var(--text-xs);
+    font-size: var(--text-sm-up);
     font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
   }
   .sub {
     font-size: var(--text-3xs);
@@ -126,10 +147,23 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .live-activity {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--color-text-muted);
+    font-size: var(--text-2xs);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
   .chev {
     display: flex;
     color: var(--color-text-subtle);
     transition: transform var(--duration-fast) var(--ease-standard);
+  }
+  .actions {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
   }
   .clickable:hover .chev {
     transform: translateX(2px);
@@ -143,16 +177,31 @@
     padding-top: var(--space-3);
     border-top: 1px solid var(--color-border);
   }
+  .compact {
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+  }
+  .compact .top {
+    gap: var(--space-2);
+  }
+  .compact .stats {
+    gap: var(--space-2);
+    padding-top: 0;
+    border-top: 0;
+  }
   dt {
-    font-size: 0.68rem;
-    color: var(--color-text-subtle);
-    letter-spacing: var(--tracking-wide);
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--leading-snug);
+    color: var(--color-text-muted);
+    letter-spacing: var(--tracking-normal);
   }
   dd {
     margin: 2px 0 0;
     font-family: var(--font-heading);
     font-weight: var(--font-weight-heading);
-    font-size: var(--text-xs);
+    font-size: var(--text-sm-up);
+    line-height: var(--leading-tight);
     font-variant-numeric: tabular-nums;
   }
   dd.danger {

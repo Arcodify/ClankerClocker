@@ -372,31 +372,37 @@
 
 <div class="dashboard">
   <header class="dashboard-header">
-    <Avatar
-      name={$userName || (isOffline ? "Offline" : "User")}
-      status={avatarStatus}
-    />
-    <div class="identity">
-      <strong>{$userName || (isOffline ? "Offline" : "")}</strong>
+    <div class="dashboard-header-inner">
+      <Avatar
+        name={$userName || (isOffline ? "Offline" : "User")}
+        status={avatarStatus}
+      />
+      <div class="identity">
+        <strong>{$userName || (isOffline ? "Offline" : "")}</strong>
+      </div>
+      {#if $session.status !== "idle"}<span class="live-indicator" title="Live">
+          <StatusDot status="active" pulse size="sm" label="Live" />
+        </span>{/if}
+      <IconButton icon="info" label="About" onclick={onabout} />
+      {#if isOffline}<IconButton
+          icon="wifi-off"
+          label="Log in"
+          onclick={onlogin}
+        />{/if}
+      {#if $isAdmin}<IconButton
+          icon="users"
+          label="Team Status"
+          onclick={onadmin}
+        />{/if}
+      {#if updateVersion}<IconButton
+          icon="arrow-up"
+          label={`Update to v${updateVersion}`}
+          indicator
+          disabled={updateInstalling}
+          onclick={installUpdate}
+        />{/if}
+      <IconButton icon="sliders" label="Settings" onclick={onsettings} />
     </div>
-    {#if $session.status !== "idle"}<span class="live-indicator" title="Live">
-        <StatusDot status="active" pulse size="sm" label="Live" />
-      </span>{/if}
-    <IconButton icon="info" label="About" onclick={onabout} />
-    {#if isOffline}<IconButton icon="wifi-off" label="Log in" onclick={onlogin} />{/if}
-    {#if $isAdmin}<IconButton
-        icon="users"
-        label="Team Status"
-        onclick={onadmin}
-      />{/if}
-    {#if updateVersion}<IconButton
-        icon="arrow-up"
-        label={`Update to v${updateVersion}`}
-        indicator
-        disabled={updateInstalling}
-        onclick={installUpdate}
-      />{/if}
-    <IconButton icon="sliders" label="Settings" onclick={onsettings} />
   </header>
 
   {#if updateDone}<Banner
@@ -410,7 +416,7 @@
     />{/if}
 
   <div class="dashboard-body">
-    <PageShell size="full" padding="md" gap="md">
+    <PageShell size="md" padding="md" gap="md">
       <Card padding="sm">
         <div class="timer-space">
           {#if $session.status === "on_break"}
@@ -438,7 +444,9 @@
             <Timer
               value={$formattedElapsed}
               tone="paused"
-              caption="Ready to clock in"
+              caption="Not clocked in"
+              captionPosition="above"
+              captionTone="muted"
               size="lg"
             />
           {/if}
@@ -589,68 +597,78 @@
 </div>
 
 <footer class="dashboard-footer">
-  {#if $session.status === "idle"}
-    <Button
-      variant="primary"
-      icon="play"
-      block
-      {loading}
-      onclick={() => clockIn()}
-    >
-      Clock In
-    </Button>
-  {:else if $session.status === "active"}
-    <div class="action-grid">
-      <Menu items={breakItems} placement="above" size="lg">
-        {#snippet trigger(props)}<Button
-            {...props}
-            variant="warning"
-            icon="coffee"
-            iconEnd="chevron-down"
-            block
-          >
-            Break
-          </Button>{/snippet}
-      </Menu>
+  <div class="dashboard-footer-inner">
+    {#if $session.status === "idle"}
       <Button
-        variant="danger"
-        icon="log-out"
+        variant="primary"
+        icon="play"
         block
         {loading}
-        onclick={clockOut}
+        onclick={() => clockIn()}
       >
-        Clock Out
+        Clock In
       </Button>
-    </div>
-  {:else}
-    <Button variant="warning" icon="play" block onclick={endBreak}>
-      End Break
-    </Button>
-  {/if}
+    {:else if $session.status === "active"}
+      <div class="action-grid">
+        <Menu items={breakItems} placement="above" size="lg">
+          {#snippet trigger(props)}<Button
+              {...props}
+              variant="warning"
+              icon="coffee"
+              iconEnd="chevron-down"
+              block
+            >
+              Break
+            </Button>{/snippet}
+        </Menu>
+        <Button
+          variant="danger"
+          icon="log-out"
+          block
+          {loading}
+          onclick={clockOut}
+        >
+          Clock Out
+        </Button>
+      </div>
+    {:else}
+      <Button variant="warning" icon="play" block onclick={endBreak}>
+        End Break
+      </Button>
+    {/if}
+  </div>
 </footer>
 
 <Dialog
   open={showEarlyOutDialog}
-  title="Clocking out early"
-  description={`You still have ${formatDuration(earlyOutDeficit)} of time loss today — it will be recorded and visible to your admin.\nWant to add a reason? (optional)`}
+  title="Clock out early?"
+  description={`You have ${formatDuration(earlyOutDeficit)} of required work time remaining today. If you clock out now, the remaining time will be recorded as time loss.`}
   danger
   oncancel={() => (showEarlyOutDialog = false)}
 >
-  <Textarea bind:value={earlyOutReason} placeholder="Reason (optional)…" />
+  <Textarea
+    bind:value={earlyOutReason}
+    label="Reason (optional)"
+    hint="This note will be visible to your admin."
+    placeholder="Add a note about clocking out early"
+    rows={3}
+    resize="none"
+  />
   {#snippet footer()}<Button
       variant="ghost"
       onclick={() => (showEarlyOutDialog = false)}
     >
-      Stay Clocked In
+      Keep working
     </Button><Button
       variant="danger"
+      icon="log-out"
       onclick={() => {
         showEarlyOutDialog = false;
         doClockOut(earlyOutReason.trim() || null);
         earlyOutReason = "";
       }}
     >
-      Clock Out
+      Clock out
     </Button>{/snippet}
 </Dialog>
 <Dialog
@@ -672,13 +690,22 @@
     min-height: 0;
   }
   .dashboard-header {
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-surface);
+    flex-shrink: 0;
+  }
+  .dashboard-header-inner,
+  .dashboard-footer-inner {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 40rem;
+    margin: 0 auto;
+  }
+  .dashboard-header-inner {
     display: flex;
     align-items: center;
     gap: var(--space-2);
     padding: var(--space-3) var(--space-4);
-    border-bottom: 1px solid var(--color-border);
-    background: var(--color-surface);
-    flex-shrink: 0;
   }
   .identity {
     flex: 1;
@@ -719,10 +746,12 @@
     bottom: 0;
     z-index: var(--z-sticky);
     flex-shrink: 0;
-    padding: var(--space-3) var(--space-4);
     border-top: 1px solid var(--color-border);
     background: var(--color-surface);
     box-shadow: var(--shadow-sm);
+  }
+  .dashboard-footer-inner {
+    padding: var(--space-3) var(--space-4);
   }
   .action-grid {
     display: grid;

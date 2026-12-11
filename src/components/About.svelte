@@ -23,9 +23,9 @@
 </script>
 
 <div class="about">
-  <PageHeader title="About" tag={`v${APP_VERSION}`} {onback} />
+  <PageHeader title="About" tag={`v${APP_VERSION}`} {onback} constrained />
   <div class="page-body">
-    <PageShell size="full" padding="md" gap="md">
+    <PageShell size="md" padding="md" gap="md">
       <!-- <section class="hero">
         <h2>{APP_NAME}</h2>
         <p>

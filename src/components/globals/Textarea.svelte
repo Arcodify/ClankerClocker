@@ -10,6 +10,7 @@
     /** Show "n / maxlength" under the field when maxlength is set. */
     counter?: boolean;
     element?: HTMLTextAreaElement;
+    resize?: "none" | "vertical" | "horizontal" | "both";
   };
   let {
     value = $bindable(""),
@@ -22,6 +23,7 @@
     id,
     required,
     maxlength,
+    resize = "vertical",
     class: className = "",
     ...rest
   }: Props = $props();
@@ -37,7 +39,7 @@
       {rows}
       {required}
       {maxlength}
-      class="cc-control"
+      class="cc-control resize-{resize}"
       aria-invalid={invalid || undefined}
       aria-describedby={describedBy}
     ></textarea>
@@ -49,4 +51,8 @@
 
 <style>
   .count { align-self: flex-end; margin-top: -2px; font-size: var(--text-3xs); color: var(--color-text-subtle); font-variant-numeric: tabular-nums; }
+  .resize-none { resize: none; }
+  .resize-vertical { resize: vertical; }
+  .resize-horizontal { resize: horizontal; }
+  .resize-both { resize: both; }
 </style>

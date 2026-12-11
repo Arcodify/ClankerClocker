@@ -545,7 +545,7 @@
       onlogin={() => view.set("login")}
     />
   {:else if $view === "admin"}
-    <AdminView on:back={() => view.set("dashboard")} />
+    <AdminView onback={() => view.set("dashboard")} />
   {:else if $view === "about"}
     <About onback={() => view.set("dashboard")} />
   {:else if $view === "apiKeys"}

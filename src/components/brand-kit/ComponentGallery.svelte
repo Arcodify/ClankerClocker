@@ -45,7 +45,7 @@
     Dialog: { name: "Dialog", file: "Dialog.svelte", props: "bind:open · title · description · children · footer · confirmLabel · cancelLabel · secondaryLabel · danger · loading · size · dismissible · onconfirm / onsecondary / oncancel", replaces: "components/Dialog.svelte" },
     Menu: { name: "Menu", file: "Menu.svelte", props: "items: MenuItem[] ({label,icon,hint,danger,disabled,onselect} | 'separator') · bind:open · align · heading · trigger snippet (spread its props)", replaces: ".break-wrap .break-menu .overlay" },
     List: { name: "ListRow + GroupHeader", file: "ListRow.svelte · GroupHeader.svelte", props: "selected · tracking · indent · keyLabel · secondary · leading · trailing · onclick/ondblclick; header: label · count · bind:collapsed · state", replaces: ".row .row.child .row.selected .row.tracking .group-head" },
-    Composites: { name: "MemberCard · TaskBar · QuickAdd", file: "MemberCard.svelte · TaskBar.svelte · QuickAdd.svelte", props: "MemberCard: name · email · status · badges · activity · stats · onclick · TaskBar: name · keyLabel · timer · paused · actions · QuickAdd: bind:value · placeholder · prefix · suffix · busy · onsubmit", replaces: "AdminView member rows · .task-bar · footer.quick .quick-row" },
+    Composites: { name: "MemberCard · TaskBar · QuickAdd", file: "MemberCard.svelte · TaskBar.svelte · QuickAdd.svelte", props: "MemberCard: name · email · status · badges · activity · stats · actions · onclick · TaskBar: name · keyLabel · timer · paused · actions · QuickAdd: bind:value · placeholder · prefix · suffix · busy · onsubmit", replaces: "AdminView member rows · .task-bar · footer.quick .quick-row" },
   };
 
   const statusMap: { state: string; status: "active" | "break" | "danger" | "call" | "idle" | "offline"; tone: "success" | "warning" | "danger" | "info" | "neutral"; note: string }[] = [
@@ -657,6 +657,9 @@
         </MemberCard>
         <MemberCard name="Mira Karki" email="mira@example.com" status="break" onclick={() => {}} stats={[{ label: "Since in", value: "5h 02m" }, { label: "Work", value: "4h 10m" }, { label: "Break", value: "52m" }, { label: "Loss", value: "12m", tone: "danger" }]}>
           {#snippet badges()}<Badge variant="outline" size="sm">External</Badge>{/snippet}
+        </MemberCard>
+        <MemberCard showAvatar={false} name="Nima Shrestha" status="active" activity="Chrome · Dashboard" stats={[{ label: "Worked", value: "3h 12m" }, { label: "Break", value: "30m" }, { label: "Time Left", value: "48m" }]}>
+          {#snippet actions()}<Button size="sm" variant="ghost" iconEnd="chevron-right">View</Button>{/snippet}
         </MemberCard>
       </div>
       <div class="narrow stack">

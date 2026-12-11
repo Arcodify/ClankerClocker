@@ -184,10 +184,10 @@
 </script>
 
 <div class="settings">
-  <PageHeader title="Settings" tag={`v${APP_VERSION}`} {onback} />
+  <PageHeader title="Settings" tag={`v${APP_VERSION}`} {onback} constrained />
 
   <div class="settings-body">
-    <PageShell size="full" padding="md" gap="md">
+    <PageShell size="md" padding="md" gap="md">
       <Card title="Account" icon="user">
         {#snippet actions()}
           {#if $authToken}
