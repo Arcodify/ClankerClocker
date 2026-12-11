@@ -1,9 +1,18 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import Avatar from "./Avatar.svelte";
+  import Badge from "./Badge.svelte";
   import Icon from "./Icon.svelte";
-  import StatusDot from "./StatusDot.svelte";
-  import type { Status } from "./types";
+  import type { Status, Tone } from "./types";
+
+  const STATUS_BADGE: Record<Status, { label: string; tone: Tone }> = {
+    active: { label: "Active", tone: "success" },
+    break: { label: "On break", tone: "warning" },
+    danger: { label: "Overtime", tone: "danger" },
+    call: { label: "In call", tone: "info" },
+    idle: { label: "Idle", tone: "neutral" },
+    offline: { label: "Offline", tone: "neutral" },
+  };
 
   type MiniStat = {
     label: string;
@@ -50,15 +59,13 @@
   {onclick}
 >
   <div class="top">
-    {#if showAvatar}<Avatar {name} size="md" {status} />{:else}<StatusDot
-        {status}
-        size="sm"
-        pulse
-        label={status === "break" ? "On break" : "Active"}
-      />{/if}
+    {#if showAvatar}<Avatar {name} size="md" />{/if}
     <div class="who">
       <div class="name-row">
-        <span class="name">{name}</span>{#if badges}{@render badges()}{/if}
+        <span class="name">{name}</span><Badge
+          tone={STATUS_BADGE[status].tone}
+          size="sm">{STATUS_BADGE[status].label}</Badge
+        >{#if badges}{@render badges()}{/if}
       </div>
       {#if showAvatar}{#if activity}<span class="sub">
             {activity}

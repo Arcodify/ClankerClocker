@@ -52,5 +52,6 @@ export { default as Toaster } from "./Toaster.svelte";
 export { default as TreeItem } from "./TreeItem.svelte";
 export { default as TreeSection } from "./TreeSection.svelte";
 export { toast, toasts, dismiss as dismissToast } from "./toast-store.svelte";
+export { theme, initTheme, toggleTheme, type ThemeMode } from "./theme.svelte";
 export { ICONS, type IconName } from "./icons";
 export type * from "./types";

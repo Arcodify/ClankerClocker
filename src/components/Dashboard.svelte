@@ -35,6 +35,8 @@
     StatusDot,
     Textarea,
     Timer,
+    theme,
+    toggleTheme,
     type MenuItem,
   } from "./globals/index.ts";
   import TaskPanel from "./TaskPanel.svelte";
@@ -383,6 +385,11 @@
       {#if $session.status !== "idle"}<span class="live-indicator" title="Live">
           <StatusDot status="active" pulse size="sm" label="Live" />
         </span>{/if}
+      <IconButton
+        icon={theme.current === "dark" ? "sun" : "moon"}
+        label={theme.current === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+        onclick={toggleTheme}
+      />
       <IconButton icon="info" label="About" onclick={onabout} />
       {#if isOffline}<IconButton
           icon="wifi-off"

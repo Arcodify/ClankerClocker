@@ -49,13 +49,13 @@
   import { formatDuration } from "./lib/stores";
 
   let ticker: ReturnType<typeof setInterval>;
-  let showTimeLossDialog = false;
-  let timeLossDeficit = 0;
+  let showTimeLossDialog = $state(false);
+  let timeLossDeficit = $state(0);
 
   // Only the latest notification is ever shown — stacking them was the
   // exact problem that got the old in-app cards removed. Auto-dismiss keeps
   // it from ever going stale if nobody's at the keyboard.
-  let activeNotification: AppNotification | null = null;
+  let activeNotification = $state<AppNotification | null>(null);
   let notificationTimeout: ReturnType<typeof setTimeout>;
   function showNotificationBanner(n: AppNotification) {
     clearTimeout(notificationTimeout);
@@ -490,14 +490,16 @@
   // task changes (started, switched, or ended) — same re-derive-from-
   // timestamp approach as the session timer, so it's correct immediately
   // rather than waiting for the next tick.
-  $: if ($activeTask) {
-    const start = new Date($activeTask.started_at).getTime();
-    taskElapsedSeconds.set(
-      Math.max(0, Math.floor((Date.now() - start) / 1000)),
-    );
-  } else {
-    taskElapsedSeconds.set(0);
-  }
+  $effect(() => {
+    if ($activeTask) {
+      const start = new Date($activeTask.started_at).getTime();
+      taskElapsedSeconds.set(
+        Math.max(0, Math.floor((Date.now() - start) / 1000)),
+      );
+    } else {
+      taskElapsedSeconds.set(0);
+    }
+  });
 
   function onLoginDone() {
     view.set("dashboard");
@@ -507,12 +509,12 @@
     view.set("dashboard");
   }
 
-  // Auto-dismiss error after 3.5s
-  let errorTimeout: ReturnType<typeof setTimeout>;
-  $: if ($errorMessage) {
-    clearTimeout(errorTimeout);
-    errorTimeout = setTimeout(() => errorMessage.set(""), 3500);
-  }
+  // Auto-dismiss error after 3.5s; a new message restarts the countdown.
+  $effect(() => {
+    if (!$errorMessage) return;
+    const errorTimeout = setTimeout(() => errorMessage.set(""), 3500);
+    return () => clearTimeout(errorTimeout);
+  });
 </script>
 
 <main>
@@ -555,7 +557,7 @@
   {/if}
 
   {#if $errorMessage}
-    <div class="error-toast-pos">
+    <div class="error-pos">
       <Toast tone="danger" message={$errorMessage} />
     </div>
   {/if}
@@ -593,7 +595,7 @@
     flex-direction: column;
   }
 
-  .error-toast-pos {
+  .error-pos {
     position: fixed;
     bottom: var(--space-5);
     left: 50%;
