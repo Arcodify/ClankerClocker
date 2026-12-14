@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Leave &amp; payslip — flow prototype</title>
+    <style>
+      :root { color-scheme: light; font-family: system-ui, sans-serif; background: #f5f7fb; color: #172033; }
+      * { box-sizing: border-box; }
+      body { margin: 0; }
+      main { width: min(1120px, 100%); margin: 0 auto; padding: 32px 20px 56px; }
+      header { display: flex; justify-content: space-between; gap: 20px; align-items: start; margin-bottom: 28px; }
+      h1, h2, h3, p { margin-top: 0; }
+      h1 { margin-bottom: 8px; font-size: clamp(1.7rem, 4vw, 2.5rem); }
+      h2 { margin-bottom: 14px; font-size: 1.2rem; }
+      .eyebrow { color: #52617a; text-transform: uppercase; letter-spacing: .08em; font-size: .75rem; font-weight: 700; }
+      .muted { color: #52617a; }
+      .notice { max-width: 360px; padding: 14px 16px; border: 1px solid #b8c9e8; border-radius: 12px; background: #eef4ff; color: #274e9b; font-size: .9rem; }
+      .grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 20px; }
+      .card { border: 1px solid #dfe5ef; border-radius: 16px; background: white; padding: 20px; box-shadow: 0 8px 24px #1720330d; }
+      .steps { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+      .step { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; padding: 14px; border: 1px solid #e5e9f1; border-radius: 12px; }
+      .step-number { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #e8eefb; color: #274e9b; font-weight: 700; }
+      .step strong { display: block; margin-bottom: 3px; }
+      .tag { border-radius: 999px; padding: 5px 9px; background: #eef1f6; color: #52617a; font-size: .78rem; white-space: nowrap; }
+      .rule-list { display: grid; gap: 10px; padding-left: 20px; margin-bottom: 0; }
+      .rule-list li::marker { color: #52617a; }
+      .balances { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .balance { padding: 14px; background: #f5f7fb; border-radius: 12px; }
+      .balance b { display: block; font-size: 1.4rem; margin-bottom: 3px; }
+      .balance span { color: #52617a; font-size: .84rem; }
+      .next { margin-top: 20px; padding: 14px; border-radius: 12px; background: #eaf7f0; color: #145b38; }
+      .next button { margin-top: 10px; border: 0; border-radius: 9px; padding: 10px 14px; background: #1c7549; color: white; font: inherit; cursor: pointer; }
+      #detail { margin-top: 20px; }
+      .hidden { display: none; }
+      .section { margin-top: 20px; }
+      .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; padding: 0; list-style: none; }
+      .toc a { display: inline-block; padding: 6px 10px; border-radius: 999px; background: white; border: 1px solid #dfe5ef; color: #274e9b; font-size: .85rem; text-decoration: none; }
+      table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+      th, td { padding: 9px 8px; border-bottom: 1px solid #e5e9f1; text-align: left; vertical-align: top; }
+      th { color: #52617a; font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+      tr:last-child td { border-bottom: 0; }
+      .table-wrap { overflow-x: auto; }
+      .tag.right { background: #e8f6ee; color: #145b38; }
+      .tag.facility { background: #fff3df; color: #7a4a06; }
+      .tag.granted { background: #e8eefb; color: #274e9b; }
+      .leave-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+      .leave-card { padding: 16px; border: 1px solid #e5e9f1; border-radius: 12px; }
+      .leave-card h3 { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 8px; font-size: 1rem; }
+      .leave-card ul { margin: 0; padding-left: 18px; }
+      .leave-card li + li { margin-top: 5px; }
+      .source { margin-top: 8px; color: #52617a; font-size: .8rem; }
+      code { padding: 1px 5px; border-radius: 5px; background: #eef1f6; font-size: .85em; }
+      pre { margin: 10px 0; padding: 12px; border-radius: 10px; background: #172033; color: #e9edf5; font-size: .85rem; overflow-x: auto; }
+      .calc { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+      .calc label { display: block; margin-bottom: 4px; color: #52617a; font-size: .8rem; }
+      .calc input { width: 100%; padding: 8px; border: 1px solid #dfe5ef; border-radius: 8px; font: inherit; }
+      .result { margin-top: 12px; padding: 12px; border-radius: 10px; background: #eaf7f0; color: #145b38; }
+      @media (max-width: 760px) { header, .grid { display: block; } .notice { max-width: none; margin-top: 16px; } .card + .card { margin-top: 20px; } .leave-grid, .calc { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <div class="eyebrow">Flow prototype v0.10.3 · review before implementation</div>
+          <h1>Leave &amp; payslip</h1>
+          <p class="muted">The complete leave ruleset implemented by the prototype, based on the Nepal Labour Act, 2074 (Secs. 40–51) and the employer decisions recorded in <code>architecture.md</code>.</p>
+          <p><a href="prototype.html">Open the interactive leave prototype</a></p>
+        </div>
+        <div class="notice"><strong>Precedence</strong><br />1. Labour Act, 2074 · 2. employer decisions in <code>architecture.md</code> · 3. handbook extract (work in progress). Gregorian calendar; month = calendar month, year = 1 Jan – 31 Dec.</div>
+      </header>
+
+      <ul class="toc">
+        <li><a href="#flow-title">Flow</a></li>
+        <li><a href="#rights-title">Rights &amp; facilities</a></li>
+        <li><a href="#leave-title">Leave types</a></li>
+        <li><a href="#request-title">Request rules</a></li>
+        <li><a href="#admin-title">Admin review</a></li>
+        <li><a href="#accrual-title">Accrual &amp; time</a></li>
+        <li><a href="#payslip-title">Payslip inputs</a></li>
+        <li><a href="#open-title">Open questions</a></li>
+      </ul>
+
+      <div class="grid">
+        <section class="card" aria-labelledby="flow-title">
+          <h2 id="flow-title">Flow</h2>
+          <ol class="steps">
+            <li class="step"><span class="step-number">1</span><div><strong>Choose leave type</strong><span class="muted">Only eligible types are shown: maternity for women, paternity for men. Public and weekly leave are never requested.</span></div><span class="tag">employee</span></li>
+            <li class="step"><span class="step-number">2</span><div><strong>Enter dates, reason and evidence</strong><span class="muted">From + Days; the To date is calculated. Notice, backdating, overlap and evidence rules are checked before submission.</span></div><span class="tag">employee</span></li>
+            <li class="step"><span class="step-number">3</span><div><strong>Date-level allocation</strong><span class="muted">Every date is allocated as paid or unpaid with a reason. Employees see status only, never pay treatment.</span></div><span class="tag">system</span></li>
+            <li class="step"><span class="step-number">4</span><div><strong>Admin decision</strong><span class="muted">Rights are approved; dates can be marked not accepted or new evidence requested. Facilities can be rejected, reduced or rescheduled, each with a note.</span></div><span class="tag">admin</span></li>
+            <li class="step"><span class="step-number">5</span><div><strong>Payslip inputs</strong><span class="muted">Paid and unpaid leave days, overtime and applied tardiness feed the manually sent payslip. Unsettled leave is adjusted on the next payslip.</span></div><span class="tag">payroll</span></li>
+          </ol>
+        </section>
+
+        <aside class="card" aria-labelledby="rights-title">
+          <h2 id="rights-title">Rights &amp; facilities (Sec. 51)</h2>
+          <table>
+            <thead><tr><th>Kind</th><th>Leave</th><th>Employer can</th></tr></thead>
+            <tbody>
+              <tr><td><span class="tag right">Right</span></td><td>Sick, Maternity (+ extension), Paternity, statutory Mourning</td><td>Approve (a formality); request new evidence; mark dates <em>not accepted</em> with a note. Cannot refuse.</td></tr>
+              <tr><td><span class="tag facility">Facility</span></td><td>General, Mourning (other relation), Substitute</td><td>Approve, reject, reduce or reschedule, with a note.</td></tr>
+              <tr><td><span class="tag granted">Granted</span></td><td>Public, Weekly</td><td>Configured by the employer; not requested.</td></tr>
+            </tbody>
+          </table>
+          <p class="source">Paternity is treated as a right because Sec. 51 is not explicit about it; confirm with legal counsel.</p>
+        </aside>
+      </div>
+
+      <section class="card section" aria-labelledby="leave-title">
+        <h2 id="leave-title">Leave types</h2>
+        <div class="leave-grid">
+          <article class="leave-card">
+            <h3>General Leave <span class="tag facility">Facility</span></h3>
+            <ul>
+              <li>Statutory Home Leave, shown as General Leave. One balance.</li>
+              <li>Accrues pro-rata: <strong>1 day per 160 accrual hours</strong> (20 × the 8-hour paid day).</li>
+              <li>Accumulates up to <strong>90 days</strong>; excess is paid out at year end.</li>
+              <li>Dates use the balance in date order; dates beyond the balance are unpaid.</li>
+              <li>Must start at least <strong>2 days</strong> after the request date. Can be extended once approved.</li>
+            </ul>
+            <p class="source">Secs. 43, 49</p>
+          </article>
+          <article class="leave-card">
+            <h3>Sick Leave <span class="tag right">Right</span></h3>
+            <ul>
+              <li><strong>1 day credited on the 1st of each month</strong> (12 a year). Joining on or before the 15th earns that month.</li>
+              <li>Accumulates across months and years up to <strong>45 days</strong>. Each sick date uses 1 day; with no balance left, the date is unpaid.</li>
+              <li>Initial request is 1 day, for today or up to <strong>3 days back</strong>. Extensions are allowed while pending or approved.</li>
+              <li><strong>Doctor's note</strong> once the consecutive sick run reaches <strong>3 days</strong>. A single day never needs one, even when backdated.</li>
+              <li>Dates whose evidence is not accepted are unpaid and <strong>still use the sick balance</strong>.</li>
+            </ul>
+            <p class="source">Secs. 44, 49 · the 3-day note threshold is one day stricter than the Act's "more than three"</p>
+          </article>
+          <article class="leave-card">
+            <h3>Maternity Leave <span class="tag right">Right</span></h3>
+            <ul>
+              <li>Employee enters the expected delivery date; leave starts <strong>14 days before</strong> it.</li>
+              <li><strong>56–98 days</strong>: leave must last until at least 6 weeks after delivery and is at most 14 weeks.</li>
+              <li><strong>First 60 days paid</strong>, remainder unpaid.</li>
+              <li>One <strong>unpaid extension of up to 30 days</strong> directly after, with a doctor's recommendation.</li>
+              <li>Women only.</li>
+            </ul>
+            <p class="source">Secs. 45–47 · not yet modelled: stillbirth, birth registration, Social Security Fund offsets</p>
+          </article>
+          <article class="leave-card">
+            <h3>Paternity Leave <span class="tag right">Right</span></h3>
+            <ul>
+              <li><strong>15 paid days</strong> when the employee's wife delivers.</li>
+              <li>Employee enters the expected delivery date and chooses the start date.</li>
+              <li>No extension. Men only.</li>
+            </ul>
+            <p class="source">Sec. 45(7) · not yet modelled: the father's remaining period if the mother dies within 60 days</p>
+          </article>
+          <article class="leave-card">
+            <h3>Mourning Leave <span class="tag right">Right</span> <span class="tag facility">Other: Facility</span></h3>
+            <ul>
+              <li><strong>13 paid days</strong> for: a spouse; mourning the employee's religion requires (any relation); a married woman's father, mother, father-in-law or mother-in-law.</li>
+              <li><strong>Other relation:</strong> the employee proposes up to 13 days; the <strong>first 5 are paid</strong> and the rest need employer approval.</li>
+              <li>Start today or up to <strong>5 days back</strong>. No reason and no advance notice needed.</li>
+              <li>Dates <strong>not accepted</strong> (false relation or no evidence) are <strong>charged to General Leave</strong>, and are unpaid once it runs out.</li>
+            </ul>
+            <p class="source">Sec. 48</p>
+          </article>
+          <article class="leave-card">
+            <h3>Substitute Leave <span class="tag facility">Facility</span></h3>
+            <ul>
+              <li>Earned by work on a <strong>weekly day off or public holiday</strong>. No 6-hour or travel condition.</li>
+              <li><strong>Two stages:</strong> the employee submits worked dates with a note; the employer validates each date; each approved date gives 1 day.</li>
+              <li>Use <strong>after the worked date</strong> and <strong>within 21 days</strong> of it. Deadlines never extend each other.</li>
+              <li>Full or <strong>half day</strong>; two halves may share a date.</li>
+              <li>At most <strong>3 consecutive calendar days</strong>, counted across all of the employee's pending and approved requests (employer policy).</li>
+              <li>A rejected leave date returns the entitlement. Unreviewed worked dates <strong>expire</strong> after 21 days. The employer can <strong>revoke</strong> an unused worked date.</li>
+            </ul>
+            <p class="source">Sec. 42 · the 3-day cap is employer policy</p>
+          </article>
+          <article class="leave-card">
+            <h3>Public Leave <span class="tag granted">Granted</span></h3>
+            <ul>
+              <li>An employer-set holiday calendar: at least <strong>13 days</strong>, <strong>14 for women</strong>. Festival holidays such as Dashain and Tihar may be added.</li>
+              <li>The configuration warns when it is set below the minimum.</li>
+            </ul>
+            <p class="source">Sec. 41</p>
+          </article>
+          <article class="leave-card">
+            <h3>Weekly Leave <span class="tag granted">Granted</span></h3>
+            <ul>
+              <li><strong>One day off each week</strong>, configured as a weekday (default Saturday) and shown as <em>Weekly off</em> on the calendar.</li>
+              <li>The English PDF's "each month" is treated as a translation error.</li>
+            </ul>
+            <p class="source">Sec. 40</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="card section" aria-labelledby="request-title">
+        <h2 id="request-title">Request rules</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Leave</th><th>Start date</th><th>Days</th><th>Reason</th><th>Evidence</th><th>Extension</th></tr></thead>
+            <tbody>
+              <tr><td>General</td><td>≥ 2 days after the request</td><td>Employee chooses</td><td>Required</td><td>—</td><td>Once approved</td></tr>
+              <tr><td>Sick</td><td>Today or up to 3 days back</td><td>1</td><td>Required</td><td>Doctor's note at a 3-day run</td><td>While pending or approved; starts the day after</td></tr>
+              <tr><td>Maternity</td><td>Expected delivery − 14 days</td><td>56–98</td><td>Required</td><td>—</td><td>Once; up to 30 unpaid days; doctor's recommendation</td></tr>
+              <tr><td>Paternity</td><td>Employee chooses</td><td>15</td><td>Required</td><td>—</td><td>None</td></tr>
+              <tr><td>Mourning</td><td>Today or up to 5 days back</td><td>13, or up to 13 for "Other"</td><td>Not asked</td><td>If the relation is doubtful</td><td>None</td></tr>
+              <tr><td>Substitute</td><td>After the worked date, within 21 days</td><td>Full or half day per entitlement</td><td>Note for worked dates</td><td>Employee note</td><td>None</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="source">An employee cannot request dates already covered by their own pending or approved leave. All dates are calendar dates.</p>
+      </section>
+
+      <div class="grid section">
+        <section class="card" aria-labelledby="admin-title">
+          <h2 id="admin-title">Admin review</h2>
+          <ul class="rule-list">
+            <li>Every request shows a summary (e.g. <code>3 paid · 2 unpaid</code>) and a Date / Status / Reason table.</li>
+            <li><strong>Rights:</strong> no Disapprove. Approve, request new evidence (the request stays pending until a replacement is uploaded), or tick dates as not accepted.</li>
+            <li><strong>Facilities:</strong> approve, disapprove, or reduce or reschedule General and other-relation Mourning leave.</li>
+            <li><strong>Substitute:</strong> validate each worked date and approve or reject each leave date separately.</li>
+            <li>Every rejection, date change or not-accepted date needs a note, and the employee sees it.</li>
+            <li>The same allocation feeds the admin calendar, the all-requests list, employee profiles and payslip inputs.</li>
+          </ul>
+        </section>
+
+        <aside class="card" aria-labelledby="accrual-title">
+          <h2 id="accrual-title">Accrual &amp; time</h2>
+          <pre>Applied tardiness = max(0, monthly tardiness − grace)
+Accrual hours     = Present days × 8 − applied tardiness
+General accrued   = Accrual hours ÷ 160</pre>
+          <ul class="rule-list">
+            <li><strong>Standard day</strong> = 8 paid hours (7 worked + a 1-hour paid break). Hourly rate = daily rate ÷ 8.</li>
+            <li><strong>Tardiness:</strong> time short of 7 worked hours on a working day. The first <strong>2 hours a month</strong> are forgiven; 0 = no grace.</li>
+            <li><strong>Overtime:</strong> time beyond 7 worked hours on a working day. Paid as money; no accrual.</li>
+            <li><strong>Holiday work:</strong> earns Substitute Leave only; never overtime and never accrual.</li>
+          </ul>
+          <div class="calc">
+            <div><label for="present">Present days</label><input id="present" type="number" min="0" value="24" /></div>
+            <div><label for="tardiness">Tardiness (hrs)</label><input id="tardiness" type="number" min="0" step="0.25" value="2.5" /></div>
+            <div><label for="grace">Grace (hrs)</label><input id="grace" type="number" min="0" step="0.25" value="2" /></div>
+          </div>
+          <p id="accrual-result" class="result" aria-live="polite"></p>
+        </aside>
+      </div>
+
+      <section class="card section" aria-labelledby="payslip-title">
+        <h2 id="payslip-title">Payslip inputs</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Sheet column</th><th>Source</th></tr></thead>
+            <tbody>
+              <tr><td>Present Days</td><td>Working days with tracked time (not leave, weekly days off or public holidays)</td></tr>
+              <tr><td>Paid Leaves Days</td><td>Paid allocated leave dates in the month, of any type</td></tr>
+              <tr><td>Unpaid Leaves Days</td><td>Unpaid allocated dates: exhausted balances, sick dates not accepted, maternity days after 60, maternity extensions</td></tr>
+              <tr><td>Unpaid Leaves (amount)</td><td>Unpaid Leaves Days × Daily Rate</td></tr>
+              <tr><td>Overtime (hrs)</td><td>Time beyond 7 worked hours on working days × Hourly Rate</td></tr>
+              <tr><td>Tardiness (hrs)</td><td>Monthly tardiness minus the grace (never below 0) × Hourly Rate</td></tr>
+              <tr><td>Check</td><td>Present + paid + unpaid leave days + weekly days off + public holidays = days in the month</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="source">Payslips are sent manually. Leave still pending or awaiting evidence is settled as an adjustment on the next payslip. Sec. 49 payouts (year-end excess, separation) at basic remuneration will be designed with the payslip module.</p>
+      </section>
+
+      <section class="card section" aria-labelledby="open-title">
+        <h2 id="open-title">Open questions</h2>
+        <ul class="rule-list">
+          <li>Payslip module: Sec. 49 leave payout, whether "Salary" is basic remuneration, and the NET PAY / Gross Payment column naming.</li>
+          <li>Confirm with legal counsel that Paternity Leave is treated as a right.</li>
+          <li>Later scope: adoption leave, miscarriage before seven months, education leave, sick leave for family members, festival allowance.</li>
+        </ul>
+      </section>
+    </main>
+    <script>
+      const present = document.querySelector('#present');
+      const tardiness = document.querySelector('#tardiness');
+      const grace = document.querySelector('#grace');
+      const result = document.querySelector('#accrual-result');
+      const hours = (value) => Math.max(0, Number(value) || 0);
+      const formatHours = (value) => { const whole = Math.floor(value); const minutes = Math.round((value - whole) * 60); return minutes ? `${whole} h ${minutes} m` : `${whole} h`; };
+      function updateAccrual() {
+        const applied = Math.max(0, hours(tardiness.value) - hours(grace.value));
+        const accrualHours = Math.max(0, hours(present.value) * 8 - applied);
+        result.textContent = `Applied tardiness ${formatHours(applied)} · ${formatHours(accrualHours)} accrual hours · ${(accrualHours / 160).toFixed(2)} General Leave days accrued this month.`;
+      }
+      [present, tardiness, grace].forEach((input) => input.addEventListener('input', updateAccrual));
+      updateAccrual();
+    </script>
+  </body>
+</html>

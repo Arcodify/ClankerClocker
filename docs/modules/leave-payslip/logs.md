@@ -1,0 +1,263 @@
+# Leave & Payslip prototype log
+
+## Versioning
+
+This log uses prototype versions, not calendar dates. Increment the minor version for each major flow or UI change. Increment the patch version for wording, spacing, or small interaction fixes.
+
+Current version: **Prototype v0.10.3**
+
+## Prototype v0.10.3 — Monthly tardiness grace
+
+- The first 2 hours of tardiness each month are forgiven for both pay and General Leave accrual; only the excess applies (2 h 30 m → 30 m). The grace is configurable, and 0 deducts all tardiness. Added it to the General Leave rule and the payslip mapping.
+- Rewrote `index.html` as the complete ruleset overview: rights and facilities, every leave type, request rules, admin review, accrual and time rules with a monthly accrual calculator, payslip inputs, and open questions. Removed the obsolete working-days-pool widget.
+
+## Prototype v0.10.2 — Pro-rata General Leave accrual
+
+- General Leave now accrues pro-rata: 1 day per 160 accrual hours (20 × the 8-hour paid standard day). Accrual hours = present days × 8 − tardiness; overtime and holiday work do not count. This replaces the full/half-day bands.
+- Employees carry accrual hours instead of worked days; Leave rules expose standard paid hours, worked hours and days per accrued day.
+- Documented how leave feeds the current payslip sheet (paid and unpaid leave days, unpaid amount, overtime/tardiness, check). Leave payout and basic remuneration are deferred to the payslip module.
+
+## Prototype v0.10.1 — Mourning charges, paternity right, worked-day definition
+
+- Other-relation Mourning Leave: the first 5 days are paid, and up to 13 are paid with employer approval (configurable).
+- Admin can mark any mourning date as not accepted (false relation or no evidence) with a note. Those dates are charged to General Leave and are unpaid once it runs out.
+- Paternity Leave is treated as a right: no Disapprove and no reschedule.
+- General Leave rules now record the worked-day definition from tracked time: a full day is at least 7 h, excluding the break, ±20 min; a half day is under 5 h. All three are configurable; the prototype does not calculate from them yet.
+
+## Prototype v0.10.0 — Rules aligned with the Labour Act and owner decisions
+
+- Reworked `architecture.md` into the module's rules and allocation reference, covering every leave type, the rights/facilities split, and the payslip settlement.
+- Sick Leave: replaced "first sick day each month is paid" with a balance that credits 1 day on the 1st of each month, accumulates to 45, and pays dates while balance remains. Joining on or before the 15th earns that month's credit.
+- Sick Leave evidence: a doctor's note is required once the consecutive sick run reaches 3 days. A single day never needs one, even when backdated. Fixed sick extensions being rejected as "future" dates.
+- General Leave is the statutory Home Leave: 1 day per 20 days worked, 90-day cap. The 18-day cap is removed.
+- Maternity Leave: starts 2 weeks before the expected delivery, 56–98 days, first 60 paid, one unpaid extension of up to 30 days with a doctor's recommendation. Paternity Leave: 15 days from a chosen start date, with no extension. Maternity is shown only to women and paternity only to men.
+- Mourning Leave follows Sec. 48: 13 days for a spouse, religion-required mourning, or a married woman's parents/parents-in-law; any other case is employer-decided. Removed the fixed 5-day and grandparent options.
+- Rights (sick, maternity, statutory mourning) can no longer be disapproved. Admin can request new evidence or mark dates "not accepted" (unpaid, balance still used), with a required note.
+- Facilities: admin can reduce or reschedule General, Paternity and other-relation Mourning leave, with a required note.
+- Substitute Leave: worked-date note required; unreviewed worked dates expire after 21 days; full or half days; the leave date must be after the worked date; consecutive-day and same-date checks now ignore other employees; rejected dates return the entitlement; admins can revoke unused worked dates from the profile.
+- Extensions now start the day after the previous leave (previously they overlapped its last day). Overlapping requests are blocked.
+- Leave rules screen edits every configured value, marks each type as a right, facility or granted, and warns when public holidays fall below 13. Weekly Leave is a configured weekday (default Saturday) shown as *Weekly off* on the calendar.
+- Employees no longer see paid/unpaid treatment. Added a *Viewing as* demo selector.
+- Changed the storage key, so demo data from earlier versions is not loaded.
+
+## Prototype v0.9.23 — Date-level pay allocation (retroactive entry)
+
+- Added the Leave rules and Employees admin screens and employee profiles.
+- Added date-level paid/unpaid allocation with an admin Date / Status / Reason table.
+
+## Prototype v0.9.22 — Substitute Leave entry-point correction
+
+- Removed the Substitute leaves shortcut from the dashboard.
+- Made Substitute Leave inside Request leave open the Substitute leaves page.
+- Added separate actions for submitting worked dates and requesting approved substitute dates.
+
+## Prototype v0.9.21 — Substitute Leave employee pages
+
+- Added a Substitute leaves page listing the employee's worked-date submissions and substitute-date requests.
+- Added a separate New leave request action for approved substitute entitlements.
+- Removed generic From/To fields from the substitute-date form while retaining Notes.
+- Added substitute request detail pages.
+
+## Prototype v0.9.20 — Grouped Substitute Leave validation
+
+- Grouped multiple worked dates into one employer validation request.
+- Added per-date approve/reject decisions inside the grouped review.
+- Removed the old individual worked-date review rows from the admin request list.
+
+## Prototype v0.9.19 — Substitute Leave two-stage flow
+
+- Added multiple worked-date submissions for Substitute Leave.
+- Added individual employer validation for each worked date.
+- Added approved-entitlement selection with linked substitute dates.
+- Added individual admin approval for substitute dates, per-entitlement 21-day windows, and the three-consecutive-day policy.
+
+## Prototype v0.9.18 — Backdated emergency leave
+
+- Allowed Mourning Leave to start up to five calendar days before the request date.
+- Allowed Sick Leave to start up to three calendar days before the request date.
+- Required a doctor's note for Sick Leave exactly three days back.
+- Kept Sick Leave extensions subject to the existing mandatory doctor's-note rule.
+
+## Prototype v0.9.17 — Mourning leave rule adjustments
+
+- Made the reason field optional and hidden for Mourning Leave.
+- Mapped Grandfather and Grandmother to 13 eligible days.
+
+## Prototype v0.9.16 — Runtime leave-date defaults
+
+- Defaulted General Leave to two days from today.
+- Defaulted other ordinary leave types to today.
+- Kept delivery-date leave and extension date calculations unchanged.
+
+## Prototype v0.9.15 — Grandparent mourning relations
+
+- Added Grandfather and Grandmother to the Mourning Leave relation selector.
+- Mapped grandparent mourning to the 5-day eligibility path.
+
+## Prototype v0.9.14 — Relation-based mourning leave
+
+- Added a relation selector to Mourning Leave.
+- Calculated 13 eligible days for covered family/religious mourning relations and 5 days for other relations.
+- Kept Mourning Leave pending for approval without requiring advance notice.
+
+## Prototype v0.9.13 — Replacement doctor documents
+
+- Kept a request pending when an admin rejects its doctor document.
+- Added an employee action to upload a replacement doctor’s note and resubmit the pending request.
+- Kept whole-request rejection separate from document rejection.
+
+## Prototype v0.9.12 — Sick-leave extension evidence
+
+- Kept initial Sick Leave requests to one day.
+- Allowed Sick Leave extensions to contain multiple days.
+- Made a doctor's note mandatory for every Sick Leave extension.
+
+## Prototype v0.9.11 — Single-source interactive leave state
+
+- Replaced separate admin-request and employee-leave arrays with one canonical `leaves` array.
+- Derived employee and admin views from that shared state so submit, approve, and reject actions stay synchronized.
+- Persisted leave changes in browser `localStorage` and added a Reset demo action.
+- Added event delegation so dynamically rendered leaves and requests remain clickable after updates.
+
+## Prototype v0.9.10 — Runtime date calculations
+
+- Removed duplicated `dates`, `until`, and `days` fields from seeded request arrays.
+- Added runtime calculation for date ranges, end dates, and inclusive day counts.
+- Kept seeded arrays extensible with raw `from` and `to` values.
+
+## Prototype v0.9.9 — From and Days input
+
+- Replaced the standard From/To input with From/Days.
+- Calculated and displayed the To date automatically.
+- Kept Substitute Leave as Worked date plus Substitute leave date.
+- Used calculated days for sick-extension document rules.
+
+## Prototype v0.9.8 — Leave rules and admin rejection notes
+
+- Added the two-day advance check for General Leave.
+- Kept Sick Leave available without advance notice and limited the initial request to one day.
+- Added optional sick-extension document upload after three days, with a dashboard follow-up when omitted.
+- Added Substitute Leave worked-date and substitute-date fields.
+- Hid Home Leave from the employee leave options.
+- Added required reasons to request and extension review.
+- Added required admin rejection notes.
+- Added doctor-document rejection with a request-for-another-document action.
+
+## Prototype v0.9.7 — Multi-entry admin calendar
+
+- Changed the admin calendar from one leave per day to all matching leave entries per day.
+- Added employee and leave labels to each calendar item.
+- Added overlapping sample requests so multiple employees are visible on the same day.
+
+## Prototype v0.9.6 — Admin dashboard calendar
+
+- Ordered the Admin dashboard as Pending leaves followed by Calendar.
+- Embedded the admin monthly calendar directly in the Admin dashboard.
+- Added requester and leave end-date details for all employee requests.
+- Removed hours and tardiness from the admin calendar.
+- Removed the separate admin calendar page.
+
+## Prototype v0.9.5 — Employee page structure
+
+- Ordered the employee Main page as Pending leaves, Calendar, and Request leave.
+- Embedded the monthly calendar directly on the Main page.
+- Kept All leaves and Leave details as separate employee pages.
+- Removed the separate employee Calendar page.
+
+## Prototype v0.9.4 — Monthly leave calendar
+
+- Added a monthly calendar to the employee view.
+- Added a monthly calendar to the admin view.
+- Marked pending, approved, and rejected leave with orange, green, and red states.
+- Added hours and tardiness to normal workdays.
+- Added incoming request status listing to the admin calendar.
+
+## Prototype v0.9.3 — Reasons and extension documents
+
+- Added a required reason field to leave requests and extensions.
+- Required a doctor's note/document for sick-leave extensions.
+- Required a doctor's letter confirming extra time is needed for maternity/paternity extensions.
+
+## Prototype v0.9.2 — My leaves and approved extensions
+
+- Added a My leaves employee page.
+- Added leave detail views with status, dates, and calculated days.
+- Added Extend leave for approved requests.
+- Reused the existing date, documentation, review, and submission flow for extensions.
+
+## Prototype v0.9.1 — Runtime list data
+
+- Moved leave options into a runtime `leaveTypes` array.
+- Moved pending admin requests into a runtime `adminRequests` array.
+- Rendered employee leave choices and admin pending requests from those arrays.
+
+## Prototype v0.9.0 — Leave-only employee and admin flow
+
+- Made the prototype leave-only.
+- Simplified the employee dashboard to leave balance, Request leave, and pending requests.
+- Removed clocking, worked-time, payslip, and unrelated dashboard content.
+- Added the Admin entry point.
+- Added the admin pending-request list.
+- Added request review with Approve and Disapprove actions.
+
+## Prototype v0.8.0 — Automatic date-count display
+
+- Removed the manual days input.
+- Calculated the leave count automatically from From and To.
+- Displayed the calculated count as a simple paragraph.
+- Used the calculated count for sick-leave validation and extensions.
+
+## Prototype v0.7.0 — Delivery-date leave flow
+
+- Added expected date of delivery for Maternity Leave and Paternity Leave.
+- Added the calculated eligible date range.
+- Automatically filled From and To for maternity/paternity requests.
+- Made the automatically calculated dates read-only for those leave types.
+
+## Prototype v0.6.0 — Employee leave catalogue
+
+- Kept General Leave and Sick Leave as the primary choices.
+- Added Maternity Leave, Paternity Leave, Mourning Leave, Home Leave, and Substitute Leave under Other leave.
+- Removed Public Leave and Weekly Leave from the employee screen because they are calculated internally or granted by an administrator.
+
+## Prototype v0.5.0 — Simplified employee experience
+
+- Reduced user-facing choices to General Leave and Sick Leave first, with other required leave types below.
+- Removed statutory explanations, paid/unpaid details, accrual formulas, and working-days-pool controls from the employee UI.
+- Added one-day Sick Leave requests and later sick-leave extension flow.
+- Required a doctor's note/document when a sick-leave extension reaches two or more days.
+- Removed uppercase labels and unnecessary descriptions.
+
+## Prototype v0.4.0 — Interactive ClankerClocker window
+
+- Added `prototype.html` using the 380 × 660 ClankerClocker main-window constraint.
+- Added clickable employee screens for overview, leave type, dates, review, submission, and leave history.
+- Added dynamic working-days-pool calculation during the early flow design.
+
+## Prototype v0.3.0 — Flow documentation
+
+- Added the initial employee leave-to-payslip flow.
+- Documented the statutory baseline and unresolved product decisions in `docs.md`.
+- Verified the weekly-leave wording against the official Nepal Law Commission Labour Act text.
+
+## Prototype v0.2.0 — Module workspace
+
+- Created `docs/modules/leave-payslip/`.
+- Added `docs.md` and the first standalone `index.html` review prototype.
+- Kept all changes outside the production application code.
+
+## Prototype v0.1.0 — Initial setup
+
+- Established the leave and payslip prototype scope.
+- Recorded the requirement to validate the leave flow before changing the actual codebase.
+
+## Release rule
+
+When a major prototype change is made:
+
+1. Increment the version.
+2. Add a new section at the top of this log.
+3. Describe the user-visible flow or structural change.
+4. Update `Current version`.
+
+Do not use dates as the primary release identifier.

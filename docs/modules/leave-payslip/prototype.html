@@ -1,0 +1,954 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ClankerClocker · Leave prototype</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+        background: #11151d;
+        color: #e9edf5;
+        --surface: #1a202b;
+        --surface-2: #222a37;
+        --line: #303a4a;
+        --muted: #9aa8ba;
+        --accent: #8bb7ff;
+        --accent-strong: #2d6cdf;
+        --success: #73d6a1;
+        --danger: #ff9c9c;
+      }
+      * { box-sizing: border-box; }
+      body { display: grid; place-items: center; min-height: 100vh; margin: 0; background: #0d1016; }
+      .window { width: 380px; height: 660px; overflow: hidden; border: 1px solid #394456; border-radius: 16px; background: #151a23; box-shadow: 0 24px 70px #0008; }
+      .chrome { display: flex; align-items: center; justify-content: space-between; height: 42px; padding: 0 14px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+      .brand { color: #f0f4fb; font-weight: 700; letter-spacing: .02em; }
+      .status { display: flex; align-items: center; gap: 6px; }
+      .status::before { width: 7px; height: 7px; border-radius: 50%; background: var(--success); content: ''; }
+      .screen { height: calc(100% - 42px); overflow: auto; padding: 20px; }
+      .screen[hidden] { display: none; }
+      .eyebrow { margin-bottom: 7px; color: var(--muted); font-size: 11px; font-weight: 600; }
+      h1 { margin: 0 0 6px; font-size: 24px; line-height: 1.1; }
+      h2 { margin: 0 0 14px; font-size: 17px; }
+      p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+      .header { margin-bottom: 20px; }
+      .card { margin-bottom: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+      .hero { display: flex; align-items: end; justify-content: space-between; gap: 14px; }
+      .hero-number { color: var(--accent); font-size: 31px; font-weight: 700; line-height: 1; }
+      .hero-label { margin-top: 4px; color: var(--muted); font-size: 11px; }
+      .balance-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .balance { padding: 11px; border-radius: 9px; background: var(--surface-2); }
+      .balance b { display: block; margin-bottom: 4px; font-size: 18px; }
+      .balance span { color: var(--muted); font-size: 11px; }
+      .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .row + .row { margin-top: 10px; }
+      .row strong { font-size: 13px; }
+      .row small { color: var(--muted); font-size: 11px; }
+      button, select, input { font: inherit; }
+      button { border: 0; border-radius: 8px; cursor: pointer; }
+      .primary { width: 100%; padding: 11px 13px; background: var(--accent-strong); color: white; font-weight: 700; }
+      .secondary { padding: 9px 12px; border: 1px solid var(--line); background: transparent; color: var(--accent); }
+      .back { margin-bottom: 18px; padding: 0; background: transparent; color: var(--accent); font-size: 12px; }
+      .type-list { display: grid; gap: 8px; }
+      .type-section { margin-top: 22px; }
+      .type { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 13px; border: 1px solid var(--line); background: var(--surface); color: #e9edf5; text-align: left; }
+      .type:hover, .type.selected { border-color: var(--accent); background: #21314b; }
+      .type strong, .type span { display: block; }
+      .arrow { color: var(--accent); font-size: 17px; }
+      label { display: block; margin: 13px 0 6px; color: var(--muted); font-size: 11px; }
+      input, select { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: #e9edf5; }
+      .date-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .date-grid[hidden] { display: none; }
+      .calc { margin: 14px 0; padding: 12px; border-radius: 9px; background: #1d2d27; color: var(--success); font-size: 12px; }
+      .eligibility { margin-top: 14px; padding: 12px; border-radius: 9px; background: #21314b; color: var(--accent); font-size: 12px; }
+      .review-list { display: grid; gap: 0; margin-bottom: 16px; }
+      .review-list .row { padding: 10px 0; border-bottom: 1px solid var(--line); }
+      .review-list .row:last-child { border-bottom: 0; }
+      .review-list span { color: var(--muted); font-size: 12px; }
+      .success { padding: 20px 8px; text-align: center; }
+      .admin-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+      .danger { padding: 11px 13px; border: 1px solid #874c5b; background: #321f29; color: #ffb5bf; font-weight: 700; }
+      .admin-note { margin-top: 14px; }
+      .notice { margin-bottom: 12px; padding: 12px; border: 1px solid #b67a29; border-radius: 9px; background: #3b2d1d; color: #fff0ce; font-size: 12px; }
+      .calendar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+      .calendar-head h2 { flex: 1; margin: 0; font-size: 14px; text-align: center; }
+      .calendar-head .secondary { flex: 0 0 auto; padding: 6px 9px; }
+      .calendar-grid { display: grid; min-width: 0; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+      .weekday { padding-bottom: 4px; color: var(--muted); font-size: 9px; text-align: center; }
+      .day { min-width: 0; min-height: 49px; overflow: hidden; padding: 5px 3px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); color: #e9edf5; font-size: 10px; text-align: left; }
+      .day.empty { border-color: transparent; background: transparent; }
+      .day strong { display: block; margin-bottom: 3px; font-size: 11px; }
+      .day small { display: block; color: var(--muted); font-size: 8px; line-height: 1.25; }
+      .calendar-event { display: block; min-width: 0; overflow: hidden; margin-top: 2px; padding: 2px 3px; border-radius: 3px; font-size: 8px; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+      .calendar-event.pending { background: #8f6325; color: #fff0ce; }
+      .calendar-event.approved { background: #2f8058; color: #e1ffed; }
+      .calendar-event.rejected { background: #914857; color: #ffe5e8; }
+      .calendar-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; color: var(--muted); font-size: 9px; }
+      .legend-item::before { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; content: ''; }
+      .legend-pending::before { background: #d99a3d; }
+      .legend-approved::before { background: #55ba82; }
+      .legend-rejected::before { background: #df6877; }
+      .legend-work::before { background: #7f8da2; }
+      .success-mark { display: grid; place-items: center; width: 50px; height: 50px; margin: 0 auto 14px; border-radius: 50%; background: #1d4734; color: var(--success); font-size: 25px; }
+      .footer-note { margin-top: 16px; color: var(--muted); font-size: 10px; line-height: 1.4; text-align: center; }
+      .error { color: var(--danger); font-size: 11px; }
+      .tag { display: inline-block; padding: 3px 7px; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-size: 10px; white-space: nowrap; }
+      .tag.paid { background: #1d4734; color: var(--success); }
+      .tag.unpaid { background: #3b2d1d; color: #ffd18a; }
+      .tag.mixed { background: #293b5b; color: var(--accent); }
+      .stack { display: grid; gap: 8px; }
+      .rule-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .rule-card { padding: 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2); }
+      .rule-card strong, .rule-card small { display: block; }
+      .rule-card small { margin-top: 4px; color: var(--muted); font-size: 10px; line-height: 1.35; }
+      .profile-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .profile-summary .balance { min-width: 0; }
+      .profile-link { width: 100%; padding: 12px; border: 1px solid var(--line); background: var(--surface); color: #e9edf5; text-align: left; }
+      .allocation-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+      .allocation-table th, .allocation-table td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+      .allocation-table th { color: var(--muted); font-size: 10px; font-weight: 600; }
+      .allocation-table tr:last-child td { border-bottom: 0; }
+      .allocation-paid { color: var(--success); }
+      .allocation-unpaid { color: #ffd18a; }
+      textarea { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: #e9edf5; font: inherit; }
+      input[type="checkbox"] { width: auto; margin: 0 6px 0 0; }
+      .check { display: flex; align-items: center; color: #e9edf5; font-size: 12px; }
+      .viewer { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+      .viewer label { margin: 0; white-space: nowrap; }
+      .viewer select { padding: 6px 8px; }
+      .rule-grid { grid-template-columns: 1fr; }
+      .rule-card label { margin-top: 8px; }
+      .rule-card input, .rule-card select { padding: 7px 8px; }
+      .kind { margin-left: 6px; }
+      .calendar-event.expired, .calendar-event.revoked { background: var(--surface); color: var(--muted); }
+      .portion { width: auto; padding: 6px; }
+      .substitute-row { display: grid; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+      .substitute-row:last-child { border-bottom: 0; }
+      .substitute-row .date-grid { grid-template-columns: 1fr auto; }
+    </style>
+  </head>
+  <body>
+    <div class="window" aria-label="ClankerClocker 380 by 660 prototype window">
+      <div class="chrome"><span class="brand">ClankerClocker</span><span class="status">Online</span><button class="secondary" id="open-admin" type="button">Admin</button></div>
+
+      <section class="screen" data-screen="home">
+        <div class="header"><div class="eyebrow" id="today-label"></div><h1>Leave</h1><div class="viewer"><label for="viewer">Viewing as</label><select id="viewer"></select></div></div>
+        <div class="card"><div class="row"><h2>Leave activity</h2><button class="secondary" id="open-my-leaves" type="button">See all leaves</button></div><div id="home-pending-list" class="stack"></div></div>
+        <div class="card"><div class="calendar-head"><button class="secondary calendar-prev" type="button">‹</button><h2 class="calendar-title">December 2026</h2><button class="secondary calendar-next" type="button">›</button></div><div class="calendar-grid" id="home-calendar-grid"></div><div class="calendar-legend"><span class="legend-item legend-pending">Pending</span><span class="legend-item legend-approved">Approved</span><span class="legend-item legend-rejected">Rejected</span><span class="legend-item legend-work">Hours / tardiness</span></div></div>
+        <button class="primary" id="start-request" type="button">Request leave</button>
+      </section>
+
+      <section class="screen" data-screen="my-leaves" hidden>
+        <button class="back" data-back="home" type="button">← Back</button><div class="header"><div class="eyebrow">Employee</div><h1>My leaves</h1></div>
+        <div class="card"><div id="my-leaves-list" class="stack"></div></div>
+      </section>
+
+      <section class="screen" data-screen="substitute-leaves" hidden>
+        <button class="back" data-back="type" type="button">← Back</button><div class="header"><div class="eyebrow">Employee</div><h1>Substitute leaves</h1></div>
+        <div class="card"><div id="substitute-leave-list" class="stack"></div></div>
+        <div class="stack"><button class="secondary" id="submit-worked-dates" type="button">Submit worked dates</button><button class="primary" id="new-substitute-request" type="button">New leave request</button></div>
+      </section>
+
+      <section class="screen" data-screen="substitute-detail" hidden>
+        <button class="back" data-back="substitute-leaves" type="button">← Back to substitute leaves</button><div class="header"><div class="eyebrow">Substitute Leave</div><h1 id="substitute-detail-title">Request details</h1></div>
+        <div class="card" id="substitute-detail-list"></div>
+      </section>
+
+      <section class="screen" data-screen="leave-detail" hidden>
+        <button class="back" data-back="my-leaves" type="button">← Back to my leaves</button><div class="header"><div class="eyebrow">Leave details</div><h1 id="leave-detail-title">General Leave</h1></div>
+        <div class="card review-list"><div class="row"><span>Status</span><strong id="leave-detail-status"></strong></div><div class="row"><span>Dates</span><strong id="leave-detail-dates"></strong></div><div class="row"><span>Days</span><strong id="leave-detail-days"></strong></div><div class="row" id="leave-detail-note-row" hidden><span>Employer note</span><strong id="leave-detail-note"></strong></div></div>
+        <p id="document-replacement-notice" class="error" hidden>Your employer asked for new evidence. Upload a replacement document to resubmit this request.</p><button class="secondary" id="replace-document" type="button" hidden>Upload new document</button><input id="replacement-document" type="file" accept=".pdf,.jpg,.jpeg,.png" hidden />
+        <button class="primary" id="extend-approved" type="button">Extend leave</button>
+      </section>
+
+      <section class="screen" data-screen="type" hidden>
+        <button class="back" data-back="home" type="button">← Back</button><div class="header"><div class="eyebrow">Step 1 of 3</div><h1>Choose leave type</h1></div>
+        <div class="type-list" id="primary-leave-list"></div>
+        <div class="type-section"><h2>Other leave</h2><div class="type-list" id="other-leave-list"></div></div>
+      </section>
+
+      <section class="screen" data-screen="dates" hidden>
+        <button class="back" data-back="type" type="button">← Change leave type</button><div class="header"><div class="eyebrow">Step 2 of 3</div><h1 id="selected-type">General Leave</h1></div>
+        <div class="card">
+          <div id="delivery-field" hidden><label for="expected">Expected date of delivery</label><input id="expected" type="date" /><div id="eligibility" class="eligibility" aria-live="polite"></div></div>
+          <div id="mourning-field" hidden><label for="mourning-relation">Relation to the deceased person</label><select id="mourning-relation"><option value="">Select a relation</option><option value="spouse">Spouse</option><option value="father">Father</option><option value="mother">Mother</option><option value="father-in-law">Father-in-law</option><option value="mother-in-law">Mother-in-law</option><option value="other">Other relation</option></select><label class="check"><input id="mourning-religious" type="checkbox" />My religion requires me to observe mourning</label><div id="mourning-eligibility" class="eligibility" aria-live="polite"></div></div>
+          <div id="substitute-fields" hidden><p id="substitute-instruction" class="muted"></p><div id="worked-date-list"></div><div id="available-substitute-list"></div><button class="secondary" id="add-worked-date" type="button">Add another worked date</button></div>
+          <div class="date-grid" id="standard-date-fields"><div><label for="from">From</label><input id="from" type="date" /></div><div><label for="days">Days</label><input id="days" type="number" min="1" /></div></div><input id="to" type="hidden" />
+          <p id="date-total" class="muted" aria-live="polite"></p>
+          <label id="reason-label" for="reason">Reason for leave</label><textarea id="reason" rows="3"></textarea>
+          <div id="document-field" hidden><label id="document-label" for="document">Doctor's note</label><input id="document" type="file" accept=".pdf,.jpg,.jpeg,.png" /></div>
+        </div>
+        <button class="primary" id="review-request" type="button">Continue</button>
+      </section>
+
+      <section class="screen" data-screen="review" hidden>
+        <button class="back" data-back="dates" type="button">← Edit request</button><div class="header"><div class="eyebrow">Step 3 of 3</div><h1>Review request</h1></div>
+        <div class="card review-list"><div class="row"><span>Leave type</span><strong id="review-type"></strong></div><div class="row"><span>Dates</span><strong id="review-dates"></strong></div><div class="row"><span>Days</span><strong id="review-days"></strong></div><div class="row"><span>Reason</span><strong id="review-reason"></strong></div></div>
+        <p id="review-error" class="error" hidden></p><button class="primary" id="submit-request" type="button">Submit</button>
+      </section>
+
+      <section class="screen" data-screen="submitted" hidden>
+        <div class="success"><div class="success-mark">✓</div><div class="eyebrow">Request submitted</div><h1>You're all set</h1></div>
+        <div class="card"><div class="row"><div><strong id="submitted-type"></strong><br /><small id="submitted-dates"></small></div><span class="tag">Pending</span></div></div><div class="stack"><button class="secondary" id="extend-sick" type="button" hidden>Extend sick leave</button><button class="primary" id="return-home" type="button">Back to overview</button></div>
+      </section>
+
+      <section class="screen" data-screen="admin" hidden>
+        <div class="header"><div class="eyebrow">Admin</div><h1>Leave requests</h1></div>
+        <div class="row"><button class="secondary" id="open-employees" type="button">Employees</button><button class="secondary" id="open-rules" type="button">Leave rules</button></div>
+        <div class="card"><h2>Pending</h2><div id="pending-list"></div></div>
+        <div class="card"><div class="calendar-head"><button class="secondary calendar-prev" type="button">‹</button><h2 class="calendar-title">December 2026</h2><button class="secondary calendar-next" type="button">›</button></div><div class="calendar-grid" id="admin-calendar-grid"></div><div class="calendar-legend"><span class="legend-item legend-pending">Pending</span><span class="legend-item legend-approved">Approved</span><span class="legend-item legend-rejected">Rejected</span></div></div>
+        <div class="card"><h2>All leave requests</h2><div id="admin-calendar-requests"></div></div>
+      </section>
+
+      <section class="screen" data-screen="employees" hidden>
+        <button class="back" data-back="admin" type="button">← Back to admin</button><div class="header"><div class="eyebrow">Admin</div><h1>Employees</h1></div>
+        <div class="card"><div id="employee-list" class="stack"></div></div>
+      </section>
+
+      <section class="screen" data-screen="employee-profile" hidden>
+        <button class="back" data-back="employees" type="button">← Back to employees</button><div class="header"><div class="eyebrow">Employee profile</div><h1 id="profile-name">Sam</h1><p id="profile-email"></p></div>
+        <div class="card"><h2>Remaining days</h2><div id="profile-balances" class="profile-summary"></div></div>
+        <div class="card"><h2>Substitute worked dates</h2><div id="profile-substitute" class="stack"></div></div>
+        <div class="card"><h2>Leave requests</h2><div id="profile-leaves" class="stack"></div></div>
+      </section>
+
+      <section class="screen" data-screen="leave-rules" hidden>
+        <button class="back" data-back="admin" type="button">← Back to admin</button><div class="header"><div class="eyebrow">Global configuration</div><h1>Leave rules</h1><p>These rules drive balances, evidence and paid/unpaid treatment.</p></div>
+        <div class="card"><div id="rule-list" class="rule-grid"></div></div>
+        <button class="primary" id="save-rules" type="button">Save leave rules</button><p id="rules-saved" class="success" hidden>Leave rules saved.</p>
+      </section>
+
+      <section class="screen" data-screen="admin-review" hidden>
+        <button class="back" data-back="admin" type="button">← Back to requests</button><div class="header"><div class="eyebrow">Admin review</div><h1 id="admin-review-title"></h1></div>
+        <p id="admin-right-note" class="notice" hidden>Statutory right (Sec. 51): this leave cannot be refused. If the evidence is not acceptable, mark those dates as not accepted. They become unpaid and still use the sick balance.</p>
+        <div class="card review-list"><div class="row"><span>Employee</span><strong id="admin-employee"></strong></div><div class="row"><span>Leave</span><strong id="admin-leave"></strong></div><div class="row"><span>Dates</span><strong id="admin-dates"></strong></div><div class="row"><span>Days</span><strong id="admin-days"></strong></div><div class="row"><span>Pay treatment</span><strong id="admin-pay"></strong></div><div class="row" id="admin-employee-note-row" hidden><span>Employee note</span><strong id="admin-employee-note"></strong></div><div class="row" id="admin-document-row" hidden><span>Document</span><strong id="admin-document"></strong></div></div>
+        <div class="card" id="admin-allocation-card"><h2>Date allocation</h2><div id="admin-pay-breakdown"></div></div>
+        <div class="card" id="admin-reschedule" hidden><h2>Reduce or reschedule</h2><div class="date-grid"><div><label for="admin-from">From</label><input id="admin-from" type="date" /></div><div><label for="admin-days-input">Days</label><input id="admin-days-input" type="number" min="1" /></div></div><p class="muted">Changing the dates requires a note.</p></div>
+        <div class="card" id="admin-substitute-validation" hidden><h2>Worked dates</h2><div id="admin-substitute-validation-list"></div></div>
+        <label class="admin-note" for="admin-note">Admin note</label><textarea id="admin-note" rows="3" placeholder="Required when rejecting, rescheduling or not accepting evidence"></textarea><p id="admin-error" class="error" hidden></p>
+        <div class="admin-actions" id="admin-actions"><button class="danger" id="disapprove" type="button">Disapprove</button><button class="primary" id="approve" type="button">Approve</button></div>
+        <button class="secondary" id="reject-document" type="button" hidden>Request new evidence</button>
+      </section>
+
+    </div>
+    <script>
+      // ---------- Configuration (the Leave rules screen edits these values) ----------
+      const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const defaultRules = {
+        'General Leave': { kind: 'Facility', perWorkedDays: 20, standardHours: 8, workedHours: 7, tardinessGraceHours: 2, cap: 90, note: 'Home leave (Sec. 43), shown as General Leave. Pro-rata: 1 paid day per 20 × 8 = 160 accrual hours. Accrual hours = present days × 8 (7 worked + 1 paid break) − tardiness; the first 2 hours of tardiness each month are forgiven (0 = no grace). Overtime and holiday work do not count. Accumulates up to 90 days (Sec. 49).', edit: { perWorkedDays: 'Standard days per paid day', standardHours: 'Standard paid hours per day', workedHours: 'Worked hours per day (excl. break)', tardinessGraceHours: 'Monthly tardiness grace (hours)', cap: 'Accumulation cap (days)' } },
+        'Sick Leave': { kind: 'Right', perMonth: 1, cap: 45, documentFromDays: 3, note: 'Sec. 44: 1 paid day credited on the 1st of each month (12 a year). Joining on or before the 15th earns that month. Accumulates up to 45 days (Sec. 49).', edit: { perMonth: 'Days credited per month', cap: 'Accumulation cap (days)', documentFromDays: "Doctor's note from (consecutive days)" } },
+        'Maternity Leave': { kind: 'Right', totalDays: 98, paidDays: 60, beforeDays: 14, afterDays: 42, extensionDays: 30, note: 'Sec. 45: 14 weeks starting 2 weeks before the expected delivery; at least 6 weeks after delivery are compulsory; first 60 days paid; up to 30 unpaid extension days on a doctor\'s recommendation.', edit: { totalDays: 'Total days', paidDays: 'Paid days', beforeDays: 'Days before delivery', afterDays: 'Compulsory days after delivery', extensionDays: 'Unpaid extension (days)' } },
+        'Paternity Leave': { kind: 'Right', totalDays: 15, note: 'Sec. 45(7): 15 paid days when the employee\'s wife delivers.', edit: { totalDays: 'Paid days' } },
+        'Mourning Leave': { kind: 'Right', totalDays: 13, note: 'Sec. 48: 13 paid days for a spouse, religion-required mourning, or a married woman\'s parents or parents-in-law. Other relations: first 5 days paid, up to 13 with employer approval. Days not accepted (false relation or no evidence) are charged to General Leave.', otherPaidDays: 5, edit: { totalDays: 'Statutory days', otherPaidDays: 'Other relation: days paid without approval' } },
+        'Substitute Leave': { kind: 'Facility', windowDays: 21, maxConsecutive: 3, note: 'Sec. 42: for work on a weekly day off or public holiday; use within 21 days of the worked date. Employer policy: at most 3 consecutive calendar days.', edit: { windowDays: 'Use within (days)', maxConsecutive: 'Max consecutive days' } },
+        'Public Leave': { kind: 'Granted', days: 13, womenDays: 14, note: 'Sec. 41: the employer sets the holiday calendar. At least 13 days, 14 for women; more may be added (e.g. Dashain, Tihar).', edit: { days: 'Holidays per year', womenDays: 'Holidays per year (women)' } },
+        'Weekly Leave': { kind: 'Granted', weekday: 6, note: 'Sec. 40: one weekly day off. Granted, not requested.', edit: {} }
+      };
+      const employees = [
+        { id: 'sam', name: 'Sam', email: 'sam@example.com', gender: 'Man', married: false, joinDate: '2025-06-10', accrualHours: 1200 },
+        { id: 'priya', name: 'Priya', email: 'priya@example.com', gender: 'Woman', married: true, joinDate: '2024-01-08', accrualHours: 3360 },
+        { id: 'arun', name: 'Arun', email: 'arun@example.com', gender: 'Man', married: true, joinDate: '2026-06-20', accrualHours: 880 }
+      ];
+      const leaveTypes = [
+        { name: 'General Leave', primary: true },
+        { name: 'Sick Leave', primary: true },
+        { name: 'Maternity Leave', gender: 'Woman' },
+        { name: 'Paternity Leave', gender: 'Man' },
+        { name: 'Mourning Leave' },
+        { name: 'Substitute Leave' }
+      ];
+      const seedLeaves = [
+        { id: 'sam-general', employee: 'Sam', type: 'General Leave', status: 'Approved', from: '2026-12-18', to: '2026-12-19', reason: 'Family visit' },
+        { id: 'sam-sick', employee: 'Sam', type: 'Sick Leave', status: 'Pending', from: '2026-12-14', to: '2026-12-14', reason: 'Fever' },
+        { id: 'priya-maternity', employee: 'Priya', type: 'Maternity Leave', status: 'Approved', expected: '2026-12-18', from: '2026-12-04', to: '2027-03-11', reason: 'Maternity' },
+        { id: 'arun-sick-nov', employee: 'Arun', type: 'Sick Leave', status: 'Approved', from: '2026-11-03', to: '2026-11-05', reason: 'Flu', document: true, documentRequired: true },
+        { id: 'arun-sick', employee: 'Arun', type: 'Sick Leave', status: 'Pending', from: '2026-12-14', to: '2026-12-18', reason: 'Back injury', document: true, documentRequired: true }
+      ];
+
+      // ---------- State ----------
+      const storageKey = 'clankerclocker-leave-payslip-prototype-v2';
+      const copy = (items) => items.map((item) => ({ ...item }));
+      const ruleValues = (rules) => Object.fromEntries(Object.entries(rules).map(([type, rule]) => [type, Object.fromEntries(Object.entries(rule).filter(([, value]) => typeof value === 'number'))]));
+      const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+      const leaveRules = saved?.leaveRules || ruleValues(defaultRules);
+      const leaves = saved?.leaves || copy(seedLeaves);
+      const substituteEntitlements = saved?.substituteEntitlements || [];
+      const substituteRequests = saved?.substituteRequests || [];
+      const substituteWorkedSubmissions = saved?.substituteWorkedSubmissions || [];
+      const state = { me: saved?.me || 'Sam', type: 'General Leave', extension: false, extendsId: null, substituteStage: null, workedDates: [], selectedSubstituteDates: [], adminReviewKind: null, activeSubstituteEntryId: null };
+      let activeAdminRequestId = null;
+      let calendarMonth = new Date(2026, 11, 1);
+      const persist = () => localStorage.setItem(storageKey, JSON.stringify({ me: state.me, leaves, leaveRules, substituteEntitlements, substituteRequests, substituteWorkedSubmissions }));
+      const rule = (type) => leaveRules[type] || {};
+      const num = (type, key) => Number(rule(type)[key]);
+
+      // ---------- Date helpers ----------
+      const field = (id) => document.querySelector(`#${id}`);
+      const setHidden = (id, hidden) => { field(id).hidden = hidden; };
+      const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+      const round = (value) => Math.round(value * 10) / 10;
+      const storedDate = (date) => new Date(`${date}T00:00:00`);
+      const inputDate = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+      const today = () => { const date = new Date(); date.setHours(0, 0, 0, 0); return date; };
+      const todayKey = () => inputDate(today());
+      const daysFromToday = (days) => { const date = today(); date.setDate(date.getDate() + days); return date; };
+      const addDays = (date, days) => { const next = storedDate(date); next.setDate(next.getDate() + days); return inputDate(next); };
+      const daysBetween = (from, to) => Math.round((storedDate(to) - storedDate(from)) / 86400000) + 1;
+      const formatStoredDate = (date) => storedDate(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+      const storedDays = (entry) => daysBetween(entry.from, entry.to);
+      const storedRange = (entry) => entry.from === entry.to ? formatStoredDate(entry.from) : `${formatStoredDate(entry.from)}–${formatStoredDate(entry.to)}`;
+      const dateList = (entry) => { const dates = []; for (let date = entry.from; date <= entry.to; date = addDays(date, 1)) dates.push(date); return dates; };
+      const show = (name) => { screens.forEach((screen) => { screen.hidden = screen.dataset.screen !== name; if (!screen.hidden) screen.scrollTop = 0; }); field('open-admin').textContent = ['admin', 'employees', 'employee-profile', 'leave-rules', 'admin-review'].includes(name) ? 'User' : 'Admin'; };
+      const screens = [...document.querySelectorAll('[data-screen]')];
+
+      // ---------- People and rights ----------
+      const employeeFor = (name) => employees.find((employee) => employee.name === name);
+      const meEmployee = () => employeeFor(state.me);
+      const mine = () => leaves.filter((leave) => leave.employee === state.me);
+      const isRight = (leave) => ['Sick Leave', 'Maternity Leave', 'Paternity Leave'].includes(leave.type) || (leave.type === 'Mourning Leave' && leave.mourningBasis !== 'other');
+      const approvedOf = (employeeName, type, exceptId) => leaves.filter((leave) => leave.employee === employeeName && leave.type === type && leave.status === 'Approved' && leave.id !== exceptId);
+      const usesFor = (list) => list.flatMap((leave) => dateList(leave).map((date) => ({ date, ownerId: leave.id, forcedUnpaid: (leave.unpaidDates || []).includes(date) })));
+      const byDate = (a, b) => a.date.localeCompare(b.date);
+
+      // ---------- Balances and date-level pay allocation ----------
+      const sickCreditDates = (employee, until) => {
+        const join = storedDate(employee.joinDate);
+        const dates = [];
+        for (let month = new Date(join.getFullYear(), join.getMonth() + (join.getDate() <= 15 ? 0 : 1), 1); inputDate(month) <= until; month = new Date(month.getFullYear(), month.getMonth() + 1, 1)) dates.push(inputDate(month));
+        return dates;
+      };
+      const sickLedger = (employee, uses, until) => {
+        const cap = num('Sick Leave', 'cap') || 45;
+        const perMonth = num('Sick Leave', 'perMonth') || 1;
+        const sorted = [...uses].sort(byDate);
+        const credits = sickCreditDates(employee, [until, ...sorted.map((use) => use.date)].sort().pop());
+        const results = new Map();
+        let balance = 0; let index = 0;
+        const credit = (date) => { while (index < credits.length && credits[index] <= date) { balance = Math.min(cap, balance + perMonth); index += 1; } };
+        sorted.forEach((use) => {
+          credit(use.date);
+          const available = balance >= 1;
+          if (available) balance -= 1;
+          const reason = use.forcedUnpaid ? (available ? 'Evidence not accepted; sick balance still used' : 'Evidence not accepted; no sick balance left') : available ? 'Paid from accumulated sick balance' : 'Sick balance exhausted';
+          results.set(`${use.ownerId}|${use.date}`, { paid: available && !use.forcedUnpaid, reason });
+        });
+        credit(until);
+        return { results, balance };
+      };
+      const generalAccrued = (employee) => Math.min(num('General Leave', 'cap') || 90, employee.accrualHours / ((num('General Leave', 'perWorkedDays') || 20) * (num('General Leave', 'standardHours') || 8)));
+      const generalLedger = (employee, uses) => {
+        let balance = generalAccrued(employee);
+        const results = new Map();
+        [...uses].sort(byDate).forEach((use) => { const paid = balance >= 1; if (paid) balance -= 1; results.set(`${use.ownerId}|${use.date}`, { paid, reason: use.charge ? (paid ? 'Not accepted as mourning; charged to General Leave' : 'Not accepted as mourning; no General Leave left') : paid ? 'Paid from accrued general leave' : 'Accrued general leave exhausted' }); });
+        return { results, balance };
+      };
+      const generalCharges = (employeeName, exceptId) => [...usesFor(approvedOf(employeeName, 'General Leave', exceptId)), ...approvedOf(employeeName, 'Mourning Leave', exceptId).flatMap((leave) => (leave.unpaidDates || []).map((date) => ({ date, ownerId: leave.id, charge: true })))];
+      const payBreakdown = (entry) => {
+        const employee = employeeFor(entry.employee);
+        const own = dateList(entry).map((date) => ({ date, ownerId: entry.id || 'draft', forcedUnpaid: (entry.unpaidDates || []).includes(date) }));
+        if (entry.type === 'Sick Leave' || entry.type === 'General Leave') {
+          const { results } = entry.type === 'Sick Leave' ? sickLedger(employee, [...usesFor(approvedOf(entry.employee, entry.type, entry.id)), ...own], todayKey()) : generalLedger(employee, [...generalCharges(entry.employee, entry.id), ...own]);
+          return own.map((use) => ({ date: use.date, ...results.get(`${use.ownerId}|${use.date}`) }));
+        }
+        const mourningCharges = entry.type === 'Mourning Leave' ? generalLedger(employee, [...generalCharges(entry.employee, entry.id), ...own.filter((use) => use.forcedUnpaid).map((use) => ({ ...use, charge: true }))]).results : null;
+        return own.map((use, index) => {
+          if (entry.type === 'Maternity Leave') {
+            if (entry.extension) return { date: use.date, paid: false, reason: 'Maternity extension is unpaid (Sec. 45(4))' };
+            const paid = index < num('Maternity Leave', 'paidDays');
+            return { date: use.date, paid, reason: paid ? `Maternity day ${index + 1} of ${num('Maternity Leave', 'paidDays')} paid` : 'After the paid maternity period' };
+          }
+          if (entry.type === 'Paternity Leave') { const paid = index < num('Paternity Leave', 'totalDays'); return { date: use.date, paid, reason: paid ? 'Paid paternity leave' : 'Beyond paid paternity days' }; }
+          if (entry.type === 'Mourning Leave') {
+            if (use.forcedUnpaid) return { date: use.date, ...mourningCharges.get(`${use.ownerId}|${use.date}`) };
+            if (entry.mourningBasis !== 'other') return { date: use.date, paid: true, reason: 'Statutory mourning leave (Sec. 48)' };
+            return { date: use.date, paid: true, reason: index < num('Mourning Leave', 'otherPaidDays') ? `Other relation: first ${num('Mourning Leave', 'otherPaidDays')} days paid` : 'Other relation: extra day approved by employer' };
+          }
+          return { date: use.date, paid: true, reason: 'Paid leave' };
+        });
+      };
+      const payTreatment = (entry) => { if (entry.pay) return entry.pay; const breakdown = payBreakdown(entry); const paid = breakdown.filter((item) => item.paid).length; return `${paid} paid · ${breakdown.length - paid} unpaid`; };
+      const paySummary = (entry) => entry.pay ? '' : payBreakdown(entry).map((item) => `${formatStoredDate(item.date)}: ${item.paid ? 'Paid' : 'Unpaid'} (${item.reason})`).join(' · ');
+      const payClass = (entry) => { if (entry.pay) return ''; const [paid, unpaid] = payTreatment(entry).match(/\d+/g).map(Number); return unpaid === 0 ? 'paid' : paid === 0 ? 'unpaid' : 'mixed'; };
+      const sickBalance = (employee) => sickLedger(employee, usesFor(approvedOf(employee.name, 'Sick Leave')), todayKey()).balance;
+      const generalBalance = (employee) => generalLedger(employee, generalCharges(employee.name)).balance;
+
+      // ---------- Substitute Leave ----------
+      const remainingOf = (entitlement) => round(1 - (entitlement.used || 0) - (entitlement.reserved || 0));
+      const expired = (entitlement) => todayKey() > entitlement.eligibleUntil;
+      const usable = (entitlement) => entitlement.employee === state.me && entitlement.validationStatus === 'Approved' && remainingOf(entitlement) > 0 && !expired(entitlement);
+      const entitlementState = (entitlement) => {
+        if (entitlement.validationStatus !== 'Approved') return entitlement.validationStatus;
+        if ((entitlement.used || 0) >= 1) return 'Used';
+        if (expired(entitlement)) return entitlement.used ? 'Partly used, expired' : 'Expired';
+        if (entitlement.reserved) return 'In a pending request';
+        return entitlement.used ? 'Half day available' : 'Available';
+      };
+      const substituteAvailable = (employeeName) => round(substituteEntitlements.filter((item) => item.employee === employeeName && item.validationStatus === 'Approved' && !expired(item)).reduce((total, item) => total + Math.max(0, remainingOf(item)), 0));
+      const submissionStatus = (submission) => {
+        const statuses = submission.entries.map((entry) => entry.status);
+        if (statuses.includes('Pending')) return 'Pending';
+        if (statuses.every((status) => status === 'Approved')) return 'Approved';
+        if (statuses.some((status) => status === 'Approved')) return 'Partially approved';
+        return statuses.every((status) => status === 'Expired') ? 'Expired' : 'Rejected';
+      };
+      const expireUnreviewedWorkedDates = () => {
+        substituteWorkedSubmissions.forEach((submission) => {
+          submission.entries.forEach((entry) => {
+            const entitlement = substituteEntitlements.find((item) => item.submissionEntryId === entry.id);
+            if (entry.status === 'Pending' && entitlement && expired(entitlement)) { entry.status = 'Expired'; entry.note = 'Not reviewed within the 21-day window'; entitlement.validationStatus = 'Expired'; }
+          });
+          submission.status = submissionStatus(submission);
+        });
+      };
+      const requestStatus = (request) => {
+        const statuses = request.entries.map((entry) => entry.status);
+        if (statuses.includes('Pending')) return 'Pending';
+        if (statuses.every((status) => status === 'Approved')) return 'Approved';
+        return statuses.some((status) => status === 'Approved') ? 'Partially approved' : 'Rejected';
+      };
+      const substituteDashboardEntries = (employeeName) => {
+        const worked = substituteWorkedSubmissions.filter((submission) => submission.employee === employeeName).flatMap((submission) => submission.entries.map((entry) => ({ id: entry.id, employee: employeeName, type: 'Substitute worked date', status: entry.status, from: entry.workedDate, to: entry.workedDate, pay: 'Validation only' })));
+        const requests = substituteRequests.filter((request) => request.employee === employeeName).flatMap((request) => request.entries.map((entry) => ({ id: entry.id, employee: employeeName, type: 'Substitute Leave', status: entry.status, from: entry.substituteDate, to: entry.substituteDate, pay: `${entry.portion === 0.5 ? 'Half day' : '1 day'} paid`, portion: entry.portion })));
+        return [...worked, ...requests];
+      };
+      const dashboardEntries = (role) => {
+        const regular = leaves.filter((leave) => role === 'admin' || leave.employee === state.me);
+        const substitute = role === 'admin' ? employees.flatMap((employee) => substituteDashboardEntries(employee.name)) : substituteDashboardEntries(state.me);
+        return [...regular, ...substitute];
+      };
+      const longestRun = (dates) => {
+        let longest = 0; let run = 0; let previous = null;
+        [...new Set(dates)].sort().forEach((date) => { run = previous && addDays(previous, 1) === date ? run + 1 : 1; longest = Math.max(longest, run); previous = date; });
+        return longest;
+      };
+      const substituteDateErrors = (entries) => {
+        const errors = [];
+        const existing = substituteRequests.filter((request) => request.employee === state.me).flatMap((request) => request.entries.filter((entry) => ['Pending', 'Approved'].includes(entry.status)));
+        const perDate = {};
+        [...existing, ...entries].forEach((entry) => { perDate[entry.substituteDate] = (perDate[entry.substituteDate] || 0) + entry.portion; });
+        entries.forEach((entry) => {
+          const entitlement = substituteEntitlements.find((item) => item.id === entry.entitlementId);
+          if (!entitlement || !usable(entitlement) || remainingOf(entitlement) < entry.portion) { errors.push('One selected worked date is no longer available.'); return; }
+          if (!entry.substituteDate || entry.substituteDate <= entitlement.workedDate || entry.substituteDate > entitlement.eligibleUntil) errors.push(`The leave date for worked ${formatStoredDate(entitlement.workedDate)} must be after it and by ${formatStoredDate(entitlement.eligibleUntil)}.`);
+          if (perDate[entry.substituteDate] > 1) errors.push(`${formatStoredDate(entry.substituteDate)} has more than one full day of substitute leave.`);
+          if (overlapsOwnLeave(entry.substituteDate, entry.substituteDate)) errors.push(`You already have other leave on ${formatStoredDate(entry.substituteDate)}.`);
+        });
+        if (longestRun(Object.keys(perDate)) > num('Substitute Leave', 'maxConsecutive')) errors.push(`Substitute Leave cannot exceed ${num('Substitute Leave', 'maxConsecutive')} consecutive calendar days.`);
+        return [...new Set(errors)];
+      };
+
+      // ---------- Employee form rules ----------
+      const overlapsOwnLeave = (from, to, exceptId) => mine().some((leave) => leave.id !== exceptId && leave.status !== 'Rejected' && leave.from <= to && leave.to >= from);
+      const sickRunLength = (from, to) => {
+        const taken = new Set(mine().filter((leave) => leave.type === 'Sick Leave' && leave.status !== 'Rejected').flatMap(dateList));
+        let count = daysBetween(from, to);
+        for (let date = addDays(from, -1); taken.has(date); date = addDays(date, -1)) count += 1;
+        for (let date = addDays(to, 1); taken.has(date); date = addDays(date, 1)) count += 1;
+        return count;
+      };
+      const calculatedDays = () => field('to').value && field('from').value ? daysBetween(field('from').value, field('to').value) : 0;
+      const needsDocument = () => {
+        if (state.type === 'Sick Leave' && calculatedDays()) return sickRunLength(field('from').value, field('to').value) >= num('Sick Leave', 'documentFromDays');
+        return state.type === 'Maternity Leave' && state.extension;
+      };
+      const updateDocumentRequirement = () => {
+        setHidden('document-field', !needsDocument());
+        field('document-label').textContent = state.type === 'Sick Leave' ? `Doctor's note (required: ${calculatedDays() ? sickRunLength(field('from').value, field('to').value) : 0} consecutive sick days)` : "Doctor's recommendation for further rest";
+      };
+      const updateDateTotal = () => { const days = calculatedDays(); field('date-total').textContent = days ? `To ${formatStoredDate(field('to').value)} · ${plural(days, 'day')}` : 'Choose a start date and number of days.'; };
+      const updateCalculatedTo = () => {
+        const days = Math.max(0, Math.floor(Number(field('days').value) || 0));
+        field('to').value = days && field('from').value ? addDays(field('from').value, days - 1) : '';
+        updateDateTotal(); updateDocumentRequirement();
+      };
+      const updateEligibility = () => {
+        const expected = field('expected').value;
+        if (!expected) { field('eligibility').textContent = 'Enter the expected date of delivery.'; return; }
+        if (state.type === 'Maternity Leave') {
+          const start = addDays(expected, -num('Maternity Leave', 'beforeDays'));
+          const minimum = num('Maternity Leave', 'beforeDays') + num('Maternity Leave', 'afterDays');
+          field('from').value = start; field('from').readOnly = true;
+          field('days').min = String(minimum); field('days').max = String(num('Maternity Leave', 'totalDays')); field('days').value = String(num('Maternity Leave', 'totalDays'));
+          field('eligibility').textContent = `Leave starts ${formatStoredDate(start)}, 2 weeks before delivery. You can take up to ${num('Maternity Leave', 'totalDays')} days and must stay on leave until at least ${formatStoredDate(addDays(expected, num('Maternity Leave', 'afterDays')))}.`;
+        } else {
+          field('from').readOnly = false; field('days').value = String(num('Paternity Leave', 'totalDays')); field('days').readOnly = true;
+          if (!field('from').value) field('from').value = expected;
+          field('eligibility').textContent = `${num('Paternity Leave', 'totalDays')} days. Choose when to start.`;
+        }
+        updateCalculatedTo();
+      };
+      const mourningBasis = () => {
+        const relation = field('mourning-relation').value;
+        if (!relation) return null;
+        const employee = meEmployee();
+        if (relation === 'spouse' || field('mourning-religious').checked) return 'law';
+        if (['father', 'mother', 'father-in-law', 'mother-in-law'].includes(relation) && employee.gender === 'Woman' && employee.married) return 'law';
+        return 'other';
+      };
+      const updateMourningEligibility = () => {
+        const basis = mourningBasis();
+        const statutory = num('Mourning Leave', 'totalDays');
+        if (!basis) { field('days').value = ''; field('days').readOnly = true; field('mourning-eligibility').textContent = 'Select a relation to see eligible days.'; }
+        else if (basis === 'law') { field('days').value = String(statutory); field('days').readOnly = true; field('mourning-eligibility').textContent = `Eligible for ${statutory} days of mourning leave.`; }
+        else { field('days').readOnly = false; field('days').max = String(statutory); if (Number(field('days').value) === statutory) field('days').value = ''; field('mourning-eligibility').textContent = `Enter the days you need, up to ${statutory}. Your employer approves the days for this relation.`; }
+        updateCalculatedTo();
+      };
+      const formErrors = () => {
+        const type = state.type; const from = field('from').value; const days = calculatedDays();
+        const fromDate = from ? storedDate(from) : null;
+        if ((type === 'Maternity Leave' || type === 'Paternity Leave') && !state.extension && !field('expected').value) return 'Enter the expected date of delivery.';
+        if (type === 'Mourning Leave' && !state.extension && !field('mourning-relation').value) return 'Select the relation to the deceased person.';
+        if (!from || !days) return 'Choose a start date and number of days.';
+        if (type !== 'Mourning Leave' && !field('reason').value.trim()) return 'Add a reason for this leave.';
+        if (type === 'General Leave' && !state.extension && fromDate < daysFromToday(2)) return 'General leave must be requested at least 2 days in advance.';
+        if (type === 'Sick Leave' && !state.extension) { if (days > 1) return 'Sick leave starts with one day. Extend it after submitting.'; if (fromDate < daysFromToday(-3) || fromDate > today()) return 'Sick leave can start today or up to 3 days ago.'; }
+        if (type === 'Mourning Leave') { if (fromDate < daysFromToday(-5) || fromDate > today()) return 'Mourning leave can start today or up to 5 days ago.'; if (days > num('Mourning Leave', 'totalDays')) return `Mourning leave can be up to ${num('Mourning Leave', 'totalDays')} days.`; }
+        if (type === 'Maternity Leave') {
+          if (state.extension && days > num('Maternity Leave', 'extensionDays')) return `A maternity extension can be up to ${num('Maternity Leave', 'extensionDays')} days.`;
+          const minimum = num('Maternity Leave', 'beforeDays') + num('Maternity Leave', 'afterDays');
+          if (!state.extension && (days < minimum || days > num('Maternity Leave', 'totalDays'))) return `Maternity leave must be between ${minimum} and ${num('Maternity Leave', 'totalDays')} days.`;
+        }
+        if (overlapsOwnLeave(from, field('to').value)) return 'You already have leave on one of these dates.';
+        if (needsDocument() && !field('document').files.length) return type === 'Sick Leave' ? `Upload a doctor's note. It is required for ${num('Sick Leave', 'documentFromDays')} or more consecutive sick days.` : "Upload the doctor's recommendation.";
+        return '';
+      };
+      const canExtend = (leave) => {
+        if (leave.type === 'Sick Leave') return ['Pending', 'Approved'].includes(leave.status);
+        if (leave.status !== 'Approved') return false;
+        if (leave.type === 'General Leave') return true;
+        return leave.type === 'Maternity Leave' && !leave.extension && !leaves.some((item) => item.extendsId === leave.id && item.status !== 'Rejected');
+      };
+
+      // ---------- Rendering ----------
+      const renderViewer = () => {
+        field('viewer').innerHTML = employees.map((employee) => `<option value="${employee.name}" ${employee.name === state.me ? 'selected' : ''}>${employee.name}</option>`).join('');
+        field('today-label').textContent = today().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', ' ·');
+      };
+      const renderLeaveTypes = () => {
+        const employee = meEmployee();
+        const render = (leave) => `<button class="type" data-type="${leave.name}" type="button"><span><strong>${leave.name}</strong></span><span class="arrow">›</span></button>`;
+        const available = leaveTypes.filter((leave) => !leave.gender || leave.gender === employee.gender);
+        field('primary-leave-list').innerHTML = available.filter((leave) => leave.primary).map(render).join('');
+        field('other-leave-list').innerHTML = available.filter((leave) => !leave.primary).map(render).join('');
+      };
+      const renderHomeActivity = () => {
+        const items = dashboardEntries('user').sort((a, b) => String(b.from).localeCompare(String(a.from)));
+        field('home-pending-list').innerHTML = items.length ? items.slice(0, 5).map((entry) => `<div class="row"><div><strong>${entry.type}</strong><br /><small>${storedRange(entry)} · ${entry.portion === 0.5 ? 'half day' : plural(storedDays(entry), 'day')}</small></div><span class="tag">${entry.status}</span></div>`).join('') : '<p class="muted">No leave activity yet.</p>';
+      };
+      const renderMyLeaves = () => {
+        field('my-leaves-list').innerHTML = mine().length ? mine().map((leave) => `<button class="type" data-my-leave="${leave.id}" type="button"><span><strong>${leave.extension ? `${leave.type} extension` : leave.type}</strong><span>${storedRange(leave)} · ${plural(storedDays(leave), 'day')}</span></span><span class="tag">${leave.documentRejected ? 'New evidence needed' : leave.status}</span></button>`).join('') : '<p class="muted">No leaves yet.</p>';
+        renderSubstituteLeaves();
+      };
+      const renderEmployees = () => {
+        field('employee-list').innerHTML = employees.map((employee) => `<button class="profile-link" data-employee="${employee.id}" type="button"><strong>${employee.name}</strong><br /><small>${employee.email} · ${plural(leaves.filter((leave) => leave.employee === employee.name).length, 'leave request')}</small></button>`).join('');
+      };
+      const renderEmployeeProfile = (employeeId) => {
+        const employee = employees.find((item) => item.id === employeeId);
+        if (!employee) return;
+        field('profile-name').textContent = employee.name;
+        field('profile-name').dataset.employee = employee.id;
+        field('profile-email').textContent = `${employee.email} · ${employee.gender}${employee.married ? ', married' : ''} · joined ${formatStoredDate(employee.joinDate)} ${employee.joinDate.slice(0, 4)} · ${employee.accrualHours} accrual hours`;
+        field('profile-balances').innerHTML = [['General', round(generalBalance(employee))], ['Sick', round(sickBalance(employee))], ['Substitute', substituteAvailable(employee.name)]].map(([label, value]) => `<div class="balance"><b>${value}</b><span>${label} remaining</span></div>`).join('');
+        const entitlements = substituteEntitlements.filter((item) => item.employee === employee.name);
+        field('profile-substitute').innerHTML = entitlements.length ? entitlements.map((item) => `<div class="row"><div><strong>Worked ${formatStoredDate(item.workedDate)}</strong><br /><small>${entitlementState(item)} · use by ${formatStoredDate(item.eligibleUntil)}${item.validationNote ? ` · ${item.validationNote}` : ''}</small></div>${item.validationStatus === 'Approved' && !item.used && !item.reserved && !expired(item) ? `<button class="secondary revoke-entitlement" data-entitlement="${item.id}" type="button">Revoke</button>` : ''}</div>`).join('') : '<p class="muted">No worked dates submitted.</p>';
+        const employeeLeaves = leaves.filter((leave) => leave.employee === employee.name);
+        field('profile-leaves').innerHTML = employeeLeaves.length ? employeeLeaves.map((leave) => `<div class="row"><div><strong>${leave.type}</strong><br /><small>${storedRange(leave)} · ${plural(storedDays(leave), 'day')} · ${leave.status}</small></div><span class="tag ${payClass(leave)}">${payTreatment(leave)}</span></div>`).join('') : '<p class="muted">No leave requests.</p>';
+      };
+      const renderRules = () => {
+        field('rule-list').innerHTML = Object.entries(defaultRules).map(([type, base]) => {
+          const values = rule(type);
+          const slug = type.replaceAll(' ', '-');
+          const inputs = Object.entries(base.edit).map(([key, label]) => `<label for="rule-${slug}-${key}">${label}</label><input id="rule-${slug}-${key}" class="rule-value" data-rule="${type}" data-key="${key}" type="number" min="0" step="1" value="${values[key]}">`).join('');
+          const weekly = type === 'Weekly Leave' ? `<label for="rule-weekly">Weekly day off</label><select id="rule-weekly" class="rule-value" data-rule="${type}" data-key="weekday">${WEEKDAYS.map((day, index) => `<option value="${index}" ${Number(values.weekday) === index ? 'selected' : ''}>${day}</option>`).join('')}</select>` : '';
+          const warning = type === 'Public Leave' && (Number(values.days) < 13 || Number(values.womenDays) < 14) ? '<small class="error">Below the Sec. 41 minimum: 13 days, or 14 for women.</small>' : '';
+          return `<div class="rule-card"><strong>${type}<span class="tag kind">${base.kind}</span></strong><small>${base.note}</small>${inputs}${weekly}${warning}</div>`;
+        }).join('');
+      };
+      const adminReviewItems = () => {
+        const leaveItems = leaves.filter((request) => request.status === 'Pending').map((request) => ({ id: request.id, kind: 'leave', title: `${request.employee} · ${request.extension ? `${request.type} extension` : request.type}`, detail: `${storedRange(request)} · ${plural(storedDays(request), 'day')} · ${payTreatment(request)}${request.documentRejected ? ' · awaiting new evidence' : ''}` }));
+        const workedItems = substituteWorkedSubmissions.filter((submission) => submission.status === 'Pending').map((submission) => ({ id: submission.id, kind: 'worked-submission', title: `${submission.employee} · Substitute worked dates`, detail: `${plural(submission.entries.filter((entry) => entry.status === 'Pending').length, 'worked date')} to validate` }));
+        const substituteItems = substituteRequests.flatMap((request) => request.entries.filter((entry) => entry.status === 'Pending').map((entry) => ({ id: entry.id, kind: 'substitute-entry', requestId: request.id, title: `${request.employee} · Substitute Leave`, detail: `${formatStoredDate(entry.substituteDate)} · ${entry.portion === 0.5 ? 'half day' : 'full day'} · worked ${formatStoredDate(entry.workedDate)}` })));
+        return [...leaveItems, ...workedItems, ...substituteItems];
+      };
+      const renderAdminRequests = () => {
+        const items = adminReviewItems();
+        field('pending-list').innerHTML = items.length ? items.map((item) => `<div class="row"><div><strong>${item.title}</strong><br /><small>${item.detail}</small></div><button class="secondary review-request" data-request="${item.id}" data-kind="${item.kind}" data-substitute-request="${item.requestId || ''}" type="button">Review</button></div>`).join('') : '<p class="muted">No pending requests.</p>';
+      };
+      const renderSubstituteLeaves = () => {
+        const submissions = substituteWorkedSubmissions.filter((submission) => submission.employee === state.me).map((submission) => `<button class="type" data-substitute-detail="worked-${submission.id}" type="button"><span><strong>Worked dates submitted</strong><span>${plural(submission.entries.length, 'date')} · ${submission.status}</span></span><span class="tag">${submission.status}</span></button>`);
+        const requests = substituteRequests.filter((request) => request.employee === state.me).map((request) => `<button class="type" data-substitute-detail="request-${request.id}" type="button"><span><strong>Substitute leave request</strong><span>${request.entries.filter((entry) => entry.status === 'Approved').length}/${request.entries.length} dates approved</span></span><span class="tag">${request.status}</span></button>`);
+        const available = substituteAvailable(state.me);
+        field('substitute-leave-list').innerHTML = [...submissions, ...requests, available ? `<p class="muted">${available} approved substitute day${available === 1 ? '' : 's'} available.</p>` : ''].join('') || '<p class="muted">No substitute leave requests yet.</p>';
+      };
+      const renderSubstituteDetail = (key) => {
+        const kind = key.slice(0, key.indexOf('-')); const id = key.slice(key.indexOf('-') + 1);
+        if (kind === 'worked') {
+          const submission = substituteWorkedSubmissions.find((item) => item.id === id);
+          if (!submission) return;
+          field('substitute-detail-title').textContent = 'Worked dates validation';
+          field('substitute-detail-list').innerHTML = `<p class="muted">Your note: ${submission.notes}</p>${submission.entries.map((entry) => { const entitlement = substituteEntitlements.find((item) => item.submissionEntryId === entry.id); return `<div class="row"><div><strong>Worked ${formatStoredDate(entry.workedDate)}</strong><br /><small>${entitlement && entry.status === 'Approved' ? `${entitlementState(entitlement)} · use by ${formatStoredDate(entitlement.eligibleUntil)}` : entry.status}${entry.note ? ` · ${entry.note}` : ''}</small></div><span class="tag">${entry.status}</span></div>`; }).join('')}`;
+          return;
+        }
+        const request = substituteRequests.find((item) => item.id === id);
+        if (!request) return;
+        field('substitute-detail-title').textContent = 'Substitute leave request';
+        field('substitute-detail-list').innerHTML = `<p class="muted">Notes: ${request.notes || 'None'}</p>${request.entries.map((entry) => `<div class="row"><div><strong>Leave ${formatStoredDate(entry.substituteDate)}${entry.portion === 0.5 ? ' (half day)' : ''}</strong><br /><small>Worked ${formatStoredDate(entry.workedDate)} · ${entry.status}${entry.decisionNote ? ` · ${entry.decisionNote}` : ''}</small></div><span class="tag">${entry.status}</span></div>`).join('')}`;
+      };
+      const renderWorkedDates = () => {
+        field('worked-date-list').innerHTML = state.workedDates.map((date, index) => `<div class="row"><div><label for="worked-date-${index}">Worked date ${index + 1}</label><input id="worked-date-${index}" class="worked-date" data-index="${index}" type="date" value="${date}" min="${inputDate(daysFromToday(-num('Substitute Leave', 'windowDays')))}" max="${todayKey()}" /></div>${state.workedDates.length > 1 ? `<button class="secondary remove-worked-date" data-index="${index}" type="button">Remove</button>` : ''}</div>`).join('');
+      };
+      const renderAvailableSubstituteDates = () => {
+        const available = substituteEntitlements.filter(usable);
+        field('available-substitute-list').innerHTML = available.length ? available.map((item) => { const earliest = addDays(item.workedDate, 1); const suggested = earliest > todayKey() ? earliest : todayKey(); return `<div class="substitute-row"><label class="check"><input class="substitute-selection" data-entitlement="${item.id}" type="checkbox" />Worked ${formatStoredDate(item.workedDate)} · use by ${formatStoredDate(item.eligibleUntil)}</label><div class="date-grid"><input class="substitute-date" data-entitlement="${item.id}" type="date" value="${suggested <= item.eligibleUntil ? suggested : item.eligibleUntil}" min="${earliest}" max="${item.eligibleUntil}" aria-label="Substitute leave date" /><select class="portion" data-entitlement="${item.id}" aria-label="Full or half day">${remainingOf(item) >= 1 ? '<option value="1">Full day</option>' : ''}<option value="0.5">Half day</option></select></div></div>`; }).join('') : '<p class="muted">No approved substitute days are available yet.</p>';
+      };
+      const setSubstituteStage = (stage) => {
+        state.type = 'Substitute Leave'; state.extension = false; state.substituteStage = stage;
+        field('selected-type').textContent = stage === 'worked' ? 'Submit worked dates' : 'Substitute Leave';
+        setHidden('substitute-fields', false); setHidden('standard-date-fields', true); setHidden('date-total', true);
+        setHidden('delivery-field', true); setHidden('mourning-field', true); setHidden('document-field', true);
+        setHidden('reason-label', false); setHidden('reason', false);
+        field('reason-label').textContent = stage === 'worked' ? 'Note for your employer (what work, which project)' : 'Notes (optional)';
+        field('reason').value = '';
+        setHidden('add-worked-date', stage !== 'worked'); setHidden('worked-date-list', stage !== 'worked'); setHidden('available-substitute-list', stage !== 'request');
+        field('substitute-instruction').textContent = stage === 'worked' ? 'Add the weekly days off or public holidays you worked. Your employer checks each date separately.' : 'Choose approved worked dates and a leave date for each one.';
+        if (stage === 'worked') { state.workedDates = [todayKey()]; renderWorkedDates(); }
+        else renderAvailableSubstituteDates();
+        show('dates');
+      };
+      const attendanceFor = (date) => {
+        if (date.getDay() === num('Weekly Leave', 'weekday')) return 'Weekly off';
+        const late = date.getDate() === 11 ? '18m late' : date.getDate() === 3 ? '6m late' : '0m late';
+        return `8h · ${late}`;
+      };
+      const renderCalendar = (role) => {
+        const grid = field(role === 'admin' ? 'admin-calendar-grid' : 'home-calendar-grid');
+        const first = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1);
+        const count = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0).getDate();
+        const entries = dashboardEntries(role);
+        let cells = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => `<div class="weekday">${day}</div>`).join('');
+        for (let i = 0; i < first.getDay(); i += 1) cells += '<div class="day empty"></div>';
+        for (let day = 1; day <= count; day += 1) {
+          const date = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), day);
+          const key = inputDate(date);
+          const events = entries.filter((entry) => key >= entry.from && key <= entry.to).map((entry) => `<span class="calendar-event ${entry.status.toLowerCase()}" title="${entry.employee} · ${entry.type} · ${entry.status}">${role === 'admin' ? `${entry.employee} · ${entry.type} · ${payTreatment(entry)}` : entry.status}</span>`).join('');
+          cells += `<div class="day"><strong>${day}</strong>${events || (role === 'admin' ? '' : `<small>${attendanceFor(date)}</small>`)}</div>`;
+        }
+        grid.innerHTML = cells;
+        document.querySelectorAll(`[data-screen="${role === 'admin' ? 'admin' : 'home'}"] .calendar-title`).forEach((title) => { title.textContent = calendarMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }); });
+        if (role === 'admin') field('admin-calendar-requests').innerHTML = entries.map((entry) => `<div class="row"><div><strong>${entry.employee} · ${entry.type}</strong><br /><small>${storedRange(entry)} · ${payTreatment(entry)}${paySummary(entry) ? ` · ${paySummary(entry)}` : ''}</small></div><span class="tag ${payClass(entry)}">${entry.status}</span></div>`).join('');
+      };
+      const renderAll = () => { expireUnreviewedWorkedDates(); renderViewer(); renderLeaveTypes(); renderAdminRequests(); renderMyLeaves(); renderHomeActivity(); renderEmployees(); renderCalendar('user'); renderCalendar('admin'); };
+      const saveAndRender = () => { persist(); renderAll(); };
+
+      // ---------- Employee request flow ----------
+      const openLeaveForm = (type, base = null) => {
+        state.type = type; state.extension = Boolean(base); state.extendsId = base?.id || null; state.substituteStage = null;
+        const sick = type === 'Sick Leave'; const mourning = type === 'Mourning Leave'; const delivery = ['Maternity Leave', 'Paternity Leave'].includes(type);
+        field('selected-type').textContent = base ? `Extend ${type}` : type;
+        setHidden('substitute-fields', true); setHidden('standard-date-fields', false); setHidden('date-total', false);
+        setHidden('delivery-field', Boolean(base) || !delivery);
+        setHidden('mourning-field', !mourning);
+        setHidden('reason-label', mourning); setHidden('reason', mourning);
+        field('reason-label').textContent = 'Reason for leave';
+        field('reason').value = ''; field('document').value = '';
+        field('mourning-relation').value = ''; field('mourning-religious').checked = false; field('mourning-eligibility').textContent = '';
+        const from = field('from'); const days = field('days');
+        from.readOnly = false; days.readOnly = false; from.min = ''; from.max = ''; days.min = '1'; days.max = ''; from.value = '';
+        if (base) {
+          from.value = addDays(base.to, 1); from.readOnly = true;
+          days.value = type === 'Maternity Leave' ? String(num('Maternity Leave', 'extensionDays')) : sick ? '2' : '1';
+          if (type === 'Maternity Leave') days.max = String(num('Maternity Leave', 'extensionDays'));
+        } else if (type === 'General Leave') { from.value = inputDate(daysFromToday(2)); from.min = from.value; days.value = '2'; }
+        else if (sick) { from.value = todayKey(); from.min = inputDate(daysFromToday(-3)); from.max = todayKey(); days.value = '1'; days.readOnly = true; }
+        else if (mourning) { from.value = todayKey(); from.min = inputDate(daysFromToday(-5)); from.max = todayKey(); days.value = ''; days.readOnly = true; field('mourning-eligibility').textContent = 'Select a relation to see eligible days.'; }
+        else if (delivery) { field('expected').value = inputDate(daysFromToday(14)); }
+        if (delivery && !base) updateEligibility(); else updateCalculatedTo();
+        show('dates');
+      };
+      const reviewSubstitute = () => {
+        const worked = state.substituteStage === 'worked';
+        let error = '';
+        if (worked) {
+          const dates = state.workedDates;
+          const earliest = inputDate(daysFromToday(-num('Substitute Leave', 'windowDays')));
+          const previouslyClaimed = substituteEntitlements.filter((item) => item.employee === state.me && !['Rejected', 'Expired', 'Revoked'].includes(item.validationStatus)).map((item) => item.workedDate);
+          if (!dates.length) error = 'Add at least one worked date.';
+          else if (dates.some((date) => !date || date > todayKey())) error = 'Worked dates cannot be empty or in the future.';
+          else if (dates.some((date) => date < earliest)) error = `Worked dates older than ${num('Substitute Leave', 'windowDays')} days can no longer be claimed.`;
+          else if (new Set(dates).size !== dates.length) error = 'Each worked date must be unique.';
+          else if (dates.some((date) => previouslyClaimed.includes(date))) error = 'One of these worked dates is already claimed.';
+          else if (!field('reason').value.trim()) error = 'Add a note so your employer can check the work.';
+          field('review-dates').textContent = `${plural(dates.length, 'worked date')} for validation`;
+          field('review-days').textContent = plural(dates.length, 'possible day');
+        } else {
+          state.selectedSubstituteDates = [...document.querySelectorAll('.substitute-selection:checked')].map((checkbox) => ({ entitlementId: checkbox.dataset.entitlement, substituteDate: document.querySelector(`.substitute-date[data-entitlement="${checkbox.dataset.entitlement}"]`).value, portion: Number(document.querySelector(`.portion[data-entitlement="${checkbox.dataset.entitlement}"]`).value) }));
+          error = state.selectedSubstituteDates.length ? substituteDateErrors(state.selectedSubstituteDates)[0] || '' : 'Select at least one approved worked date.';
+          const total = round(state.selectedSubstituteDates.reduce((sum, entry) => sum + entry.portion, 0));
+          field('review-dates').textContent = state.selectedSubstituteDates.map((entry) => formatStoredDate(entry.substituteDate)).join(', ') || '—';
+          field('review-days').textContent = `${total} day${total === 1 ? '' : 's'}`;
+        }
+        field('review-type').textContent = worked ? 'Substitute worked dates' : 'Substitute Leave';
+        field('review-reason').textContent = field('reason').value.trim() || '—';
+        return error;
+      };
+      const reviewLeave = () => {
+        const days = calculatedDays();
+        field('review-type').textContent = state.extension ? `${state.type} extension` : state.type;
+        field('review-dates').textContent = days ? `${formatStoredDate(field('from').value)} – ${formatStoredDate(field('to').value)}` : '—';
+        field('review-days').textContent = plural(days, 'day');
+        field('review-reason').textContent = state.type === 'Mourning Leave' ? (field('mourning-relation').selectedOptions[0]?.text || '—') : field('reason').value.trim() || '—';
+        return formErrors();
+      };
+      const showReviewError = (error) => { setHidden('review-error', !error); field('review-error').textContent = error; return !error; };
+      const submitSubstitute = () => {
+        if (state.substituteStage === 'worked') {
+          const submissionId = `sub-worked-${Date.now()}`;
+          const entries = state.workedDates.map((workedDate, index) => ({ id: `${submissionId}-${index}`, workedDate, status: 'Pending', note: '' }));
+          substituteWorkedSubmissions.unshift({ id: submissionId, employee: state.me, status: 'Pending', notes: field('reason').value.trim(), entries });
+          entries.forEach((entry) => substituteEntitlements.push({ id: `sub-entitlement-${entry.id}`, employee: state.me, workedDate: entry.workedDate, eligibleUntil: addDays(entry.workedDate, num('Substitute Leave', 'windowDays')), validationStatus: 'Pending', used: 0, reserved: 0, submissionId, submissionEntryId: entry.id }));
+          field('submitted-dates').textContent = `${plural(entries.length, 'worked date')} submitted for validation`;
+        } else {
+          const requestId = `sub-request-${Date.now()}`;
+          const entries = state.selectedSubstituteDates.map((entry) => { const entitlement = substituteEntitlements.find((item) => item.id === entry.entitlementId); entitlement.reserved = round((entitlement.reserved || 0) + entry.portion); return { id: `${requestId}-${entry.entitlementId}`, entitlementId: entry.entitlementId, workedDate: entitlement.workedDate, substituteDate: entry.substituteDate, portion: entry.portion, status: 'Pending', decisionNote: '' }; });
+          substituteRequests.unshift({ id: requestId, employee: state.me, status: 'Pending', notes: field('reason').value.trim(), entries });
+          field('submitted-dates').textContent = `${plural(entries.length, 'substitute date')} submitted for approval`;
+        }
+        field('submitted-type').textContent = 'Substitute Leave';
+        setHidden('extend-sick', true);
+        saveAndRender(); show('submitted');
+      };
+      const submitLeave = () => {
+        const submitted = { id: `${state.me.toLowerCase()}-${Date.now()}`, employee: state.me, type: state.type, from: field('from').value, to: field('to').value, status: 'Pending', reason: field('reason').value.trim(), document: Boolean(field('document').files.length), documentRequired: needsDocument(), extension: state.extension, extendsId: state.extendsId };
+        if (state.type === 'Mourning Leave') { submitted.relation = field('mourning-relation').value; submitted.mourningBasis = mourningBasis(); submitted.religious = field('mourning-religious').checked; }
+        if (['Maternity Leave', 'Paternity Leave'].includes(state.type) && !state.extension) submitted.expected = field('expected').value;
+        leaves.unshift(submitted);
+        field('submitted-type').textContent = state.extension ? `${state.type} extension` : state.type;
+        field('submitted-dates').textContent = `${storedRange(submitted)} · ${plural(storedDays(submitted), 'day')}`;
+        setHidden('extend-sick', state.type !== 'Sick Leave');
+        field('extend-sick').dataset.leaveId = submitted.id;
+        saveAndRender(); show('submitted');
+      };
+
+      // ---------- Admin review ----------
+      const renderAdminPayBreakdown = (entry, selectable) => {
+        field('admin-pay').textContent = payTreatment(entry);
+        field('admin-pay-breakdown').innerHTML = `<table class="allocation-table"><thead><tr><th>Date</th><th>Status</th><th>Reason</th>${selectable ? '<th>Not accepted</th>' : ''}</tr></thead><tbody>${payBreakdown(entry).map((item) => `<tr><td>${formatStoredDate(item.date)}</td><td class="allocation-${item.paid ? 'paid' : 'unpaid'}"><strong>${item.paid ? 'Paid' : 'Unpaid'}</strong></td><td>${item.reason}</td>${selectable ? `<td><input class="unpaid-date" type="checkbox" data-date="${item.date}" aria-label="Evidence not accepted for ${formatStoredDate(item.date)}" ${(entry.unpaidDates || []).includes(item.date) ? 'checked' : ''} /></td>` : ''}</tr>`).join('')}</tbody></table>`;
+      };
+      const selectableFor = (entry) => (entry.type === 'Sick Leave' && entry.documentRequired) || entry.type === 'Mourning Leave';
+      const adminDraft = () => {
+        const request = leaves.find((item) => item.id === activeAdminRequestId);
+        const draft = { ...request, unpaidDates: [...document.querySelectorAll('.unpaid-date:checked')].map((box) => box.dataset.date) };
+        if (!field('admin-reschedule').hidden && field('admin-from').value && Number(field('admin-days-input').value) > 0) { draft.from = field('admin-from').value; draft.to = addDays(draft.from, Number(field('admin-days-input').value) - 1); }
+        return draft;
+      };
+      const resetAdminForm = () => { field('admin-note').value = ''; setHidden('admin-error', true); field('approve').disabled = false; field('disapprove').disabled = false; field('reject-document').disabled = false; };
+      const adminError = (message) => { field('admin-error').textContent = message; setHidden('admin-error', false); };
+      const openLeaveReview = (request) => {
+        state.adminReviewKind = 'leave'; activeAdminRequestId = request.id;
+        const right = isRight(request);
+        const facility = request.type === 'General Leave' || (request.type === 'Mourning Leave' && request.mourningBasis === 'other');
+        field('admin-review-title').textContent = `${request.employee} · ${request.extension ? `${request.type} extension` : request.type}`;
+        field('admin-employee').textContent = request.employee;
+        field('admin-leave').textContent = request.type === 'Mourning Leave' ? `Mourning · ${request.relation}${request.religious ? ' (religious mourning)' : ''}` : request.type;
+        field('admin-dates').textContent = storedRange(request);
+        field('admin-days').textContent = plural(storedDays(request), 'day');
+        setHidden('admin-employee-note-row', !request.reason); field('admin-employee-note').textContent = request.reason || '';
+        setHidden('admin-document-row', !request.documentRequired); field('admin-document').textContent = request.document ? 'Uploaded' : 'Requested, not yet uploaded';
+        setHidden('admin-allocation-card', false);
+        setHidden('admin-substitute-validation', true);
+        setHidden('admin-actions', false); setHidden('disapprove', right);
+        field('admin-actions').style.gridTemplateColumns = right ? '1fr' : '';
+        setHidden('reject-document', !request.documentRequired);
+        setHidden('admin-reschedule', !facility);
+        field('admin-from').value = request.from; field('admin-days-input').value = String(storedDays(request));
+        resetAdminForm();
+        renderAdminPayBreakdown(request, selectableFor(request));
+        field('admin-right-note').textContent = request.type === 'Mourning Leave' ? 'Mourning leave cannot be refused for work reasons. If the relation or evidence is not acceptable, mark those dates as not accepted. They are charged to General Leave, and are unpaid once it runs out.' : 'Statutory right (Sec. 51): this leave cannot be refused. If the evidence is not acceptable, mark those dates as not accepted. They become unpaid and still use the sick balance.';
+        setHidden('admin-right-note', !right && request.type !== 'Mourning Leave');
+        show('admin-review');
+      };
+      const openWorkedReview = (submission) => {
+        state.adminReviewKind = 'worked-submission'; activeAdminRequestId = submission.id;
+        field('admin-review-title').textContent = `${submission.employee} · Substitute worked dates`;
+        field('admin-employee').textContent = submission.employee;
+        field('admin-leave').textContent = 'Substitute worked dates';
+        field('admin-dates').textContent = plural(submission.entries.length, 'date');
+        field('admin-days').textContent = plural(submission.entries.length, 'possible day');
+        field('admin-pay').textContent = 'Validation only, not a leave day';
+        setHidden('admin-employee-note-row', false); field('admin-employee-note').textContent = submission.notes;
+        ['admin-document-row', 'admin-right-note', 'admin-allocation-card', 'admin-reschedule', 'admin-actions', 'reject-document'].forEach((id) => setHidden(id, true));
+        setHidden('admin-substitute-validation', false);
+        resetAdminForm();
+        renderAdminWorkedValidation(submission);
+        show('admin-review');
+      };
+      const renderAdminWorkedValidation = (submission) => {
+        field('admin-substitute-validation-list').innerHTML = submission.entries.map((entry) => `<div class="row"><div><strong>${formatStoredDate(entry.workedDate)} · ${WEEKDAYS[storedDate(entry.workedDate).getDay()]}</strong><br /><small>${entry.status === 'Pending' ? `Awaiting decision · expires ${formatStoredDate(addDays(entry.workedDate, num('Substitute Leave', 'windowDays')))}` : entry.status}${entry.note ? ` · ${entry.note}` : ''}</small></div><span><button class="secondary worked-date-decision" data-entry="${entry.id}" data-decision="Approved" type="button" ${entry.status !== 'Pending' ? 'disabled' : ''}>Approve</button> <button class="danger worked-date-decision" data-entry="${entry.id}" data-decision="Rejected" type="button" ${entry.status !== 'Pending' ? 'disabled' : ''}>Reject</button></span></div>`).join('');
+      };
+      const openSubstituteEntryReview = (request, entry) => {
+        state.adminReviewKind = 'substitute-entry'; activeAdminRequestId = request.id; state.activeSubstituteEntryId = entry.id;
+        field('admin-review-title').textContent = `${request.employee} · Substitute Leave`;
+        field('admin-employee').textContent = request.employee;
+        field('admin-leave').textContent = `For work on ${formatStoredDate(entry.workedDate)}`;
+        field('admin-dates').textContent = formatStoredDate(entry.substituteDate);
+        field('admin-days').textContent = entry.portion === 0.5 ? 'Half day' : '1 day';
+        field('admin-pay').textContent = `${entry.portion === 0.5 ? 'Half day' : '1 day'} paid`;
+        setHidden('admin-employee-note-row', !request.notes); field('admin-employee-note').textContent = request.notes;
+        ['admin-document-row', 'admin-right-note', 'admin-allocation-card', 'admin-reschedule', 'admin-substitute-validation', 'reject-document'].forEach((id) => setHidden(id, true));
+        setHidden('admin-actions', false); setHidden('disapprove', false); field('admin-actions').style.gridTemplateColumns = '';
+        resetAdminForm();
+        show('admin-review');
+      };
+      const finishAdminReview = (status, label) => {
+        const note = field('admin-note').value.trim();
+        if (state.adminReviewKind === 'substitute-entry') {
+          const request = substituteRequests.find((item) => item.id === activeAdminRequestId);
+          const entry = request?.entries.find((item) => item.id === state.activeSubstituteEntryId);
+          if (!entry) return;
+          if (status === 'Rejected' && !note) { adminError('Add a note explaining the rejection.'); return; }
+          entry.status = status; entry.decisionNote = note;
+          const entitlement = substituteEntitlements.find((item) => item.id === entry.entitlementId);
+          if (entitlement) { entitlement.reserved = round(Math.max(0, entitlement.reserved - entry.portion)); if (status === 'Approved') entitlement.used = round((entitlement.used || 0) + entry.portion); }
+          request.status = requestStatus(request);
+        } else {
+          const request = leaves.find((item) => item.id === activeAdminRequestId);
+          if (!request) return;
+          const draft = adminDraft();
+          const rescheduled = draft.from !== request.from || draft.to !== request.to;
+          if (status === 'Rejected' && !note) { adminError('Add a note explaining the rejection.'); return; }
+          if (status === 'Approved' && draft.unpaidDates.length && !note) { adminError('Add a note explaining why the evidence was not accepted.'); return; }
+          if (status === 'Approved' && rescheduled) {
+            if (!note) { adminError('Add a note explaining the reduced or rescheduled dates.'); return; }
+            if (leaves.some((leave) => leave.id !== request.id && leave.employee === request.employee && leave.status !== 'Rejected' && leave.from <= draft.to && leave.to >= draft.from)) { adminError('The new dates overlap another leave for this employee.'); return; }
+            request.originalFrom = request.from; request.originalTo = request.to; request.from = draft.from; request.to = draft.to;
+          }
+          request.status = status; request.adminNote = note; request.unpaidDates = draft.unpaidDates; request.documentRejected = false;
+        }
+        saveAndRender();
+        field('admin-review-title').textContent = label;
+        field('approve').disabled = true; field('disapprove').disabled = true; field('reject-document').disabled = true;
+      };
+
+      // ---------- Events ----------
+      renderAll();
+      field('open-admin').insertAdjacentHTML('afterend', '<button class="secondary" id="reset-demo" type="button">Reset demo</button>');
+      field('reset-demo').addEventListener('click', () => {
+        if (!window.confirm('Reset all leave data to the demo state?')) return;
+        leaves.splice(0, leaves.length, ...copy(seedLeaves));
+        [substituteEntitlements, substituteRequests, substituteWorkedSubmissions].forEach((list) => list.splice(0, list.length));
+        Object.keys(leaveRules).forEach((key) => delete leaveRules[key]);
+        Object.assign(leaveRules, ruleValues(defaultRules));
+        state.me = 'Sam';
+        saveAndRender(); show('home');
+      });
+      field('viewer').addEventListener('change', (event) => { state.me = event.target.value; saveAndRender(); });
+      field('start-request').addEventListener('click', () => { renderLeaveTypes(); show('type'); });
+      field('open-my-leaves').addEventListener('click', () => { renderMyLeaves(); show('my-leaves'); });
+      field('open-admin').addEventListener('click', () => { const adminMode = field('open-admin').textContent === 'User'; renderAll(); show(adminMode ? 'home' : 'admin'); });
+      field('open-employees').addEventListener('click', () => { renderEmployees(); show('employees'); });
+      field('open-rules').addEventListener('click', () => { renderRules(); show('leave-rules'); });
+      field('employee-list').addEventListener('click', (event) => { const button = event.target.closest('[data-employee]'); if (!button) return; renderEmployeeProfile(button.dataset.employee); show('employee-profile'); });
+      field('profile-substitute').addEventListener('click', (event) => {
+        const button = event.target.closest('.revoke-entitlement'); if (!button) return;
+        const entitlement = substituteEntitlements.find((item) => item.id === button.dataset.entitlement);
+        if (!entitlement || entitlement.used || entitlement.reserved) return;
+        const note = window.prompt('Why is this worked date being revoked?');
+        if (!note || !note.trim()) return;
+        entitlement.validationStatus = 'Revoked'; entitlement.validationNote = `Revoked: ${note.trim()}`;
+        const submission = substituteWorkedSubmissions.find((item) => item.id === entitlement.submissionId);
+        const entry = submission?.entries.find((item) => item.id === entitlement.submissionEntryId);
+        if (entry) { entry.status = 'Revoked'; entry.note = note.trim(); submission.status = submissionStatus(submission); }
+        saveAndRender(); renderEmployeeProfile(field('profile-name').dataset.employee);
+      });
+      field('save-rules').addEventListener('click', () => {
+        document.querySelectorAll('.rule-value').forEach((input) => { leaveRules[input.dataset.rule][input.dataset.key] = Math.max(0, Number(input.value) || 0); });
+        saveAndRender(); renderRules();
+        setHidden('rules-saved', false); setTimeout(() => setHidden('rules-saved', true), 1800);
+      });
+      document.querySelectorAll('.calendar-prev, .calendar-next').forEach((button) => button.addEventListener('click', () => { calendarMonth.setMonth(calendarMonth.getMonth() + (button.classList.contains('calendar-next') ? 1 : -1)); renderCalendar('user'); renderCalendar('admin'); }));
+      document.querySelectorAll('[data-back]').forEach((button) => button.addEventListener('click', () => show(button.dataset.back)));
+      document.querySelector('[data-screen="type"]').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-type]'); if (!button) return;
+        if (button.dataset.type === 'Substitute Leave') { renderSubstituteLeaves(); show('substitute-leaves'); return; }
+        openLeaveForm(button.dataset.type);
+      });
+      field('from').addEventListener('input', updateCalculatedTo);
+      field('days').addEventListener('input', updateCalculatedTo);
+      field('expected').addEventListener('input', () => { field('from').value = ''; updateEligibility(); });
+      field('mourning-relation').addEventListener('change', updateMourningEligibility);
+      field('mourning-religious').addEventListener('change', updateMourningEligibility);
+      field('add-worked-date').addEventListener('click', () => { state.workedDates.push(todayKey()); renderWorkedDates(); });
+      field('worked-date-list').addEventListener('input', (event) => { if (event.target.matches('.worked-date')) state.workedDates[Number(event.target.dataset.index)] = event.target.value; });
+      field('worked-date-list').addEventListener('click', (event) => { const button = event.target.closest('.remove-worked-date'); if (!button) return; state.workedDates.splice(Number(button.dataset.index), 1); renderWorkedDates(); });
+      field('submit-worked-dates').addEventListener('click', () => setSubstituteStage('worked'));
+      field('new-substitute-request').addEventListener('click', () => setSubstituteStage('request'));
+      field('substitute-leave-list').addEventListener('click', (event) => { const button = event.target.closest('[data-substitute-detail]'); if (!button) return; renderSubstituteDetail(button.dataset.substituteDetail); show('substitute-detail'); });
+      field('review-request').addEventListener('click', () => { showReviewError(state.type === 'Substitute Leave' ? reviewSubstitute() : reviewLeave()); show('review'); });
+      field('submit-request').addEventListener('click', () => {
+        if (state.type === 'Substitute Leave') { if (showReviewError(reviewSubstitute())) submitSubstitute(); return; }
+        if (showReviewError(reviewLeave())) submitLeave();
+      });
+      field('extend-sick').addEventListener('click', () => { const leave = leaves.find((item) => item.id === field('extend-sick').dataset.leaveId); if (leave) openLeaveForm('Sick Leave', leave); });
+      field('return-home').addEventListener('click', () => show('home'));
+      field('my-leaves-list').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-my-leave]'); if (!button) return;
+        const leave = mine().find((item) => item.id === button.dataset.myLeave);
+        field('leave-detail-title').textContent = leave.extension ? `${leave.type} extension` : leave.type;
+        field('leave-detail-status').textContent = leave.documentRejected ? 'Pending · new evidence needed' : leave.status;
+        field('leave-detail-dates').textContent = storedRange(leave);
+        field('leave-detail-days').textContent = plural(storedDays(leave), 'day');
+        setHidden('leave-detail-note-row', !leave.adminNote); field('leave-detail-note').textContent = leave.adminNote || '';
+        setHidden('document-replacement-notice', !leave.documentRejected); setHidden('replace-document', !leave.documentRejected);
+        field('replace-document').dataset.leaveId = leave.id;
+        setHidden('extend-approved', !canExtend(leave)); field('extend-approved').dataset.leaveId = leave.id;
+        show('leave-detail');
+      });
+      field('extend-approved').addEventListener('click', () => { const leave = mine().find((item) => item.id === field('extend-approved').dataset.leaveId); if (leave) openLeaveForm(leave.type, leave); });
+      field('replace-document').addEventListener('click', () => field('replacement-document').click());
+      field('replacement-document').addEventListener('change', (event) => {
+        if (!event.target.files.length) return;
+        const leave = mine().find((item) => item.id === field('replace-document').dataset.leaveId);
+        if (!leave) return;
+        leave.document = true; leave.documentRejected = false; leave.status = 'Pending';
+        saveAndRender();
+        field('leave-detail-status').textContent = 'Pending';
+        setHidden('document-replacement-notice', true); setHidden('replace-document', true);
+        event.target.value = '';
+      });
+      field('pending-list').addEventListener('click', (event) => {
+        const button = event.target.closest('.review-request'); if (!button) return;
+        if (button.dataset.kind === 'worked-submission') { const submission = substituteWorkedSubmissions.find((item) => item.id === button.dataset.request); if (submission) openWorkedReview(submission); return; }
+        if (button.dataset.kind === 'substitute-entry') { const request = substituteRequests.find((item) => item.id === button.dataset.substituteRequest); const entry = request?.entries.find((item) => item.id === button.dataset.request); if (entry) openSubstituteEntryReview(request, entry); return; }
+        const request = leaves.find((item) => item.id === button.dataset.request); if (request) openLeaveReview(request);
+      });
+      field('admin-pay-breakdown').addEventListener('change', () => { const draft = adminDraft(); renderAdminPayBreakdown(draft, selectableFor(draft)); });
+      ['admin-from', 'admin-days-input'].forEach((id) => field(id).addEventListener('input', () => { const draft = adminDraft(); field('admin-dates').textContent = storedRange(draft); field('admin-days').textContent = plural(storedDays(draft), 'day'); renderAdminPayBreakdown(draft, selectableFor(draft)); }));
+      field('admin-substitute-validation-list').addEventListener('click', (event) => {
+        const button = event.target.closest('.worked-date-decision'); if (!button) return;
+        const submission = substituteWorkedSubmissions.find((item) => item.id === activeAdminRequestId);
+        const entry = submission?.entries.find((item) => item.id === button.dataset.entry);
+        if (!entry || entry.status !== 'Pending') return;
+        const note = field('admin-note').value.trim();
+        if (button.dataset.decision === 'Rejected' && !note) { adminError('Add a note explaining the rejected worked date.'); return; }
+        entry.status = button.dataset.decision; entry.note = note;
+        const entitlement = substituteEntitlements.find((item) => item.submissionEntryId === entry.id);
+        if (entitlement) { entitlement.validationStatus = entry.status; entitlement.validationNote = note; }
+        submission.status = submissionStatus(submission);
+        resetAdminForm(); saveAndRender(); renderAdminWorkedValidation(submission);
+        if (submission.status !== 'Pending') field('admin-review-title').textContent = 'Worked dates validated';
+      });
+      field('approve').addEventListener('click', () => finishAdminReview('Approved', 'Request approved'));
+      field('disapprove').addEventListener('click', () => finishAdminReview('Rejected', 'Request disapproved'));
+      field('reject-document').addEventListener('click', () => {
+        const note = field('admin-note').value.trim();
+        if (!note) { adminError('Add a note explaining what evidence is needed.'); return; }
+        const request = leaves.find((item) => item.id === activeAdminRequestId); if (!request) return;
+        request.documentRejected = true; request.document = false; request.adminNote = note;
+        saveAndRender();
+        field('admin-review-title').textContent = 'New evidence requested';
+        field('approve').disabled = true; field('disapprove').disabled = true; field('reject-document').disabled = true;
+      });
+    </script>
+  </body>
+</html>
