@@ -4,7 +4,39 @@
 
 This log uses prototype versions, not calendar dates. Increment the minor version for each major flow or UI change. Increment the patch version for wording, spacing, or small interaction fixes.
 
-Current version: **Prototype v0.10.3**
+Current version: **Prototype v0.13.1**
+
+## Prototype v0.13.1 — Planned sick leave
+
+- An initial sick request can now start up to 14 days in the future, as well as today or up to 3 days back. Starting more than 2 days ahead requires appointment details (doctor or clinic, date and time), shown to the admin; the admin can mark those dates not accepted (unpaid, sick balance still used). Extensions still start the day after the previous sick period.
+- Planned sick leave (more than 2 days ahead, with appointment details) can be booked as up to 2 days in one request: one less than the doctor's-note threshold, since the employee has not seen the doctor yet. Longer absences are extensions with a doctor's note. Unplanned sick leave still starts as one day and is extended.
+- The three windows (days back, days ahead, appointment threshold) are editable on the Leave rules screen. Saved rules are now merged over the defaults, so rules added in later versions get their default value instead of breaking older saved data.
+
+## Prototype v0.13.0 — Half days
+
+- General and Sick Leave can be requested as a single-date half day: first half (before the break) or second half (after the break). A half day uses 0.5 of the balance and is unpaid if less than 0.5 remains. The two halves of one date can be separate requests, of the same or different types. Half days show as "½" on the calendars and as "Half day, before/after break" in lists and reviews.
+- A half sick day counts as a full day toward the 3-day doctor's-note run.
+- Pay treatment sums days ("0.5 paid · 0 unpaid"). The ledger compares balances with a small tolerance so fractional General credits cannot turn a covered day unpaid.
+- `architecture.md`: new *Half days* section, request-rule and payslip updates (a half-day leave date is 0.5 leave + 0.5 present).
+
+## Prototype v0.12.1 — Admin decision feedback
+
+- After approving, disapproving, requesting new evidence or finishing worked-date validation, the admin returns to the dashboard. A confirmation banner names the action, employee, leave type and dates, and hides after 5 seconds. Previously the review screen only changed its title and disabled the buttons.
+
+## Prototype v0.12.0 — Owner decisions: paternity, tardiness, public holidays
+
+- Paternity Leave is confirmed as a right. Admins cannot refuse it, but can mark dates as not accepted when the claim is not valid, with a note. Those dates are charged to General Leave (paid while it lasts), as for mourning. Valid paternity days stay 15 paid.
+- Tardiness no longer reduces General Leave: accrual hours = present days × 8, so accrual is exactly present days ÷ 20 (Sec. 43). Tardiness is deducted from pay by the payslip module; the worked-hours and grace settings left the General Leave rule.
+- Public Leave is the regulator's holiday calendar (Sec. 41(2)), uploaded by admins. The 13/14-day figure is now a baseline warning, not a minimum.
+- Open questions: the leave year stays to be decided; everything else is deferred to the payslip module.
+
+## Prototype v0.11.0 — Sec. 49 accumulation and payout
+
+- Sick and General balances are now one shared ledger of credits, uses and year-end settlements. Credits are no longer clamped when earned: at each year end, the excess over the cap (Sick 45, General 90) is paid out and the balance drops to the cap. Previously the sick excess was silently discarded.
+- Fixed the General Leave cap being applied to lifetime accrual before uses were subtracted (100 accrued, 20 used showed 70 instead of 80).
+- General accrual is now dated: the "accrual hours to date" figure is spread evenly over the months since joining, so a past date only uses what had accrued by then.
+- Employee profile: new *Leave payouts (Sec. 49)* card with the days paid out at each past year end and the balance payable if employment ended today. Added demo employee Dev (joined 2018), who is over both caps.
+- `architecture.md`: new *Accumulation and payout* section, a *Leave payout (days)* payslip input, and an open question on the leave year (Sec. 50 defaults to the fiscal year unless the contract says otherwise).
 
 ## Prototype v0.10.3 — Monthly tardiness grace
 

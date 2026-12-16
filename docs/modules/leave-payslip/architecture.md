@@ -10,17 +10,17 @@ Sources, in order of precedence:
 2. Employer decisions recorded in this file, where the Act leaves room (facilities, evidence, the substitute-leave consecutive-day cap).
 3. The Arcodify handbook extract (`docs/Arcodify Policy-part.md`). It is a work in progress and gives way to the Act.
 
-All dates use the Gregorian calendar. "Month" means a calendar month and "year" means a calendar year (1 January – 31 December).
+All dates use the Gregorian calendar. "Month" means a calendar month and "year" means a calendar year (1 January – 31 December). Sec. 50 makes the Nepali fiscal year the default leave year unless law, a regulator or the employment contract sets another, so the calendar year must be written into the employment contract (see Open questions).
 
 ## Rights and facilities (Sec. 51)
 
 | Kind | Leave types | What the employer can do |
 | --- | --- | --- |
-| Right | Sick Leave, Maternity Leave (and its extension), Paternity Leave, Mourning Leave on a statutory basis | Approval is a formality. The employer cannot refuse the leave. It can request new evidence, or mark individual dates as **not accepted** when the evidence is invalid. Not-accepted sick dates are unpaid **and still use the sick balance**. Not-accepted mourning dates are charged to General Leave (see Mourning Leave). |
+| Right | Sick Leave, Maternity Leave (and its extension), Paternity Leave, Mourning Leave on a statutory basis | Approval is a formality. The employer cannot refuse the leave. It can request new evidence, or mark individual dates as **not accepted** when the evidence is invalid. Not-accepted sick dates are unpaid **and still use the sick balance**. Not-accepted mourning and paternity dates are charged to General Leave (see Mourning Leave and Paternity Leave). |
 | Facility | General Leave, Mourning Leave for an "other" relation, Substitute Leave | Approve, reject, reduce or reschedule, always with a recorded note. |
+| Granted | Public Leave, Weekly Leave | Public Leave is the regulator's holiday calendar, uploaded by admins; Weekly Leave is configured. Employees do not request them. |
 
-**Paternity Leave.** Sec. 51 exempts "sick leave, mourning leave and maternity leave" from being a facility. Paternity leave is granted in Sec. 45(7), inside the Maternity leave section, but is named separately as "maternity care leave", so the Act is not explicit. The product treats it as a **right**, because refusing a statutory 15-day leave carries more legal risk than granting it. Confirm with legal counsel.
-| Granted | Public Leave, Weekly Leave | Set by the employer in configuration; employees do not request them. |
+**Paternity Leave.** Sec. 51 exempts "sick leave, mourning leave and maternity leave" from being a facility. Paternity leave is granted in Sec. 45(7), inside the Maternity leave section, but is named separately as "maternity care leave", so the Act is not explicit. Owner decision: it is a **right**. Admins cannot refuse it, but can mark dates as not accepted when the claim is not valid.
 
 ## Configuration and employee data
 
@@ -42,39 +42,55 @@ Paid or unpaid treatment is calculated per leave date, because one request may c
 
 The allocation is recomputed in chronological order from approved leave plus the request under review. Pending requests show a provisional allocation; approval stores the allocation inputs and the rule version for audit. Rejected requests consume nothing.
 
+### Accumulation and payout (Sec. 49)
+
+Sick Leave and General Leave are the only accumulating balances. Each employee has one balance of each, kept as a ledger of dated events:
+
+| Event | Effect on the balance |
+| --- | --- |
+| Credit | Adds the days earned (Sick: monthly credit; General: monthly accrual). Never clamped when earned. |
+| Use | Each allocated leave date takes one day, in date order, while at least one day remains. |
+| Year-end settlement | At the end of each leave year, any balance above the cap (Sick 45, General 90) is **paid out** at basic remuneration, and the balance drops to the cap. |
+| Separation or death | The whole remaining balance is paid out as a lump sum at the last basic remuneration (Sec. 49(2)). |
+
+- On one date, credits are applied before uses. All uses dated in a year are applied before that year's settlement.
+- **Below the cap, nothing expires.** Unused days carry over indefinitely, can be taken as paid leave at any time (subject to the Sec. 51 facility rules for General Leave), and are paid out on separation.
+- **Above the cap during the year**, the extra days can still be taken as leave. Only what is still above the cap on the last day of the year is paid out, and those days leave the balance. Example: 92 General days at year end → 2 days paid out, 90 carried. Using 5 days before year end instead → 87 carried, nothing paid out.
+- **Settlements are frozen.** A settlement is stored with the rule version when the year-end payslip is sent and is never recomputed. A decision made after that (e.g. a December sick date approved once evidence arrives) is applied to the current balance, not by reversing the payout.
+- Each settlement and separation payout produces a payout record: `employeeId`, `leaveType`, `year` (or separation date), `days`, and the rule version. The payslip turns days into money; see Payslip.
+- Lowering a cap in configuration takes effect from the next settlement. It never claws back days already carried.
+
 ### Sick Leave (Sec. 44, Sec. 49)
 
 - One paid sick day is **credited on the 1st of every month** (12 a year).
 - An employee who joins **on or before the 15th** earns that month's credit. An employee who joins after the 15th earns the first credit on the 1st of the next month.
-- Unused credits **accumulate** across months and years up to **45 days**. Example: with no sick leave taken by month 5, the employee has 5 days; taking 3 sick days pays all 3 and leaves 2.
-- Each sick date consumes one day of balance in date order. A date with no balance left is **unpaid**.
+- Unused credits **accumulate** across months and years; the cap is **45 days**, settled at year end (see Accumulation and payout). Example: with no sick leave taken by month 5, the employee has 5 days; taking 3 sick days pays all 3 and leaves 2.
+- Each sick date consumes one day of balance (half a day for a half-day request) in date order. A date the balance cannot cover is **unpaid**.
 - A date whose evidence is not accepted is unpaid and still consumes one day of balance when balance is available.
-- Year-end excess above the cap and the balance on separation or death are paid at basic remuneration (Sec. 49). This is a payroll output, not a leave request.
+- Year-end excess above 45 and the balance on separation or death are paid out (see Accumulation and payout). This is a payroll output, not a leave request.
 
 ### General Leave (Home Leave, Sec. 43, Sec. 49)
 
 - General Leave is the statutory **Home Leave**, renamed so employees are not confused. There is one balance.
 - It accrues **pro-rata on hours**: 1 paid day for every **160 accrual hours** (20 days × the 8-hour standard day).
-- **Standard day = 8 paid hours:** 7 hours worked plus a 1-hour break that the employer pays. The same 8 hours is used for the payslip's Hourly Rate (Daily Rate ÷ 8), tardiness and overtime, so pay and leave come from one time record.
-- Accrual hours are calculated each month from ClankerClocker's tracked time, using the same figures as the payslip:
+- **Standard day = 8 paid hours:** 7 hours worked plus a 1-hour break that the employer pays. The payslip uses the same 8 hours for the Hourly Rate (Daily Rate ÷ 8).
+- Accrual hours are calculated each month from ClankerClocker's tracked time, using the same Present Days as the payslip:
 
   ```
-  Accrual hours = Present Days × 8 − Applied tardiness (hrs)
-  General Leave accrued = Accrual hours ÷ 160
+  Accrual hours = Present Days × 8
+  General Leave accrued = Accrual hours ÷ 160   (= Present Days ÷ 20, as in Sec. 43)
   ```
 
-- **Tardiness** is time short of the 7 worked hours on a working day, totalled for the month.
-- **Monthly grace:** the first **2 hours** of tardiness each month are forgiven, and only the excess applies to pay and accrual: `Applied tardiness = max(0, monthly tardiness − grace)`. For example, 1 h 50 m → 0 and 2 h 30 m → 30 m. The grace is configurable; set it to 0 to deduct all tardiness.
-- Applied tardiness reduces accrual exactly as it reduces pay.
+- **Tardiness never reduces General Leave.** Owner decision: tardiness is deducted from pay on the payslip, from the time worked that month (see Payslip). It is a payslip-module rule, not a leave rule.
 - **Overtime** (time logged beyond the 7 worked hours on a working day) is paid as money and **does not** add to accrual.
 - **Holiday work** (on a weekly day off or public holiday) goes to Substitute Leave only. It is neither overtime nor accrual.
 - Leave days, weekly days off and public holidays are not Present Days, so they accrue nothing.
-- Example: 24 present days, no tardiness → 192 h ÷ 160 = 1.2 days. With 3 h of tardiness → 1 h applied → 191 h ÷ 160 ≈ 1.19 days. With 1.5 h of tardiness → 0 applied → 192 h ÷ 160 = 1.2 days.
-- The balance is kept in hours and shown in days to one decimal. Leave is taken in whole days.
-- Configurable: standard paid hours (8), worked hours (7), days per accrued day (20), and the monthly tardiness grace (2 hours).
-- It accumulates up to **90 days**. The earlier 18-day figure is not used.
+- Example: 24 present days → 192 h ÷ 160 = 1.2 days, whatever the month's tardiness.
+- The balance is kept in hours and shown in days to one decimal. Leave is taken in whole or half days (see Half days).
+- Configurable: standard paid hours (8) and present days per accrued day (20). Worked hours (7) and the tardiness grace belong to the payslip module.
+- It accumulates with a cap of **90 days**, settled at year end (see Accumulation and payout). The earlier 18-day figure is not used.
 - Approved General Leave dates consume the accrued balance in date order. Dates after the balance runs out are unpaid.
-- Prototype limitation: the prototype uses a single "accrual hours to date" figure per employee. Production accrues monthly from tracked time, as of each leave date.
+- Prototype limitation: the prototype uses a single "accrual hours to date" figure per employee and spreads it evenly over the months since joining, crediting each month on its last day. Production credits each month's real accrual hours from tracked time.
 
 ### Maternity Leave (Secs. 45–47)
 
@@ -87,7 +103,8 @@ The allocation is recomputed in chronological order from approved leave plus the
 ### Paternity Leave (Sec. 45(7))
 
 - **15 paid days**, available to male employees. The employee enters the expected date of delivery and chooses the start date.
-- It is a facility under Sec. 51. It has no extension.
+- It is a **right** (owner decision; see Rights and facilities). Admins cannot refuse it. When the claim is not valid, they mark dates as **not accepted** with a note, and those dates are **charged to General Leave**: paid while that balance lasts, unpaid after it runs out. Valid dates are always paid.
+- It has no extension.
 - Not yet modelled: where the mother dies within 60 days of the birth, the father may take the remaining paid period (Sec. 45(6)).
 
 ### Mourning Leave (Sec. 48)
@@ -119,7 +136,7 @@ The allocation is recomputed in chronological order from approved leave plus the
 
 ### Public Leave (Sec. 41) and Weekly Leave (Sec. 40)
 
-- **Public Leave** is a holiday calendar set by the employer. It has at least 13 days a year (14 for women, including International Women's Day) and may add more, such as Dashain and Tihar. The configuration warns when it is set below the minimum.
+- **Public Leave** follows Sec. 41(2): the regulator sets the holiday calendar (owner decision), and admins upload it into the system for each year. The uploaded dates drive the calendar, Present Days and Substitute Leave eligibility. Sec. 41(1)'s 13 days (14 for women, including International Women's Day) is a baseline: the configuration warns when the uploaded calendar falls below it, so admins can check it against the regulator's schedule.
 - **Weekly Leave** is one day off each week, configured as a weekday (default Saturday). The English PDF translation reads "one day in each month". That is treated as a translation error, because the Act's Nepali text gives one day per week.
 - Neither is requested by employees.
 
@@ -127,16 +144,27 @@ The allocation is recomputed in chronological order from approved leave plus the
 
 | Leave | Start date | Days | Reason | Evidence |
 | --- | --- | --- | --- | --- |
-| General | At least 2 days after the request date | Employee chooses | Required | None |
-| Sick, initial | Today, or up to 3 calendar days back | 1 | Required | Doctor's note when the consecutive sick run reaches 3 days (see below) |
-| Sick, extension | Day after the previous sick period | Employee chooses | Required | Same rule |
+| General | At least 2 days after the request date | Employee chooses, or a half day | Required | None |
+| Sick, initial | Up to 3 calendar days back or up to 14 ahead | 1, or a half day; up to 2 when planned (more than 2 days ahead) | Required | Appointment details when it starts more than 2 days ahead; doctor's note when the consecutive sick run reaches 3 days (see below) |
+| Sick, extension | Day after the previous sick period | Employee chooses, or a half day | Required | Same rule |
 | Maternity | Expected delivery − 14 days | 56–98 | Required | — |
 | Maternity extension | Day after maternity ends | Up to 30 | Required | Doctor's recommendation |
 | Paternity | Employee chooses | 15 | Required | — |
 | Mourning | Today, or up to 5 calendar days back | 13, or employee-proposed up to 13 for "Other" | Not asked | Employer may ask if the relation is doubtful |
 | Substitute | After the worked date, within 21 days | Full or half day per entitlement | Note required for worked dates | Note |
 
-**Doctor's note threshold.** Owner decision: a note is required once the consecutive sick-leave run (the initial request plus any adjacent sick requests and extensions) reaches **3 days**. One day plus a two-day extension therefore needs a note, and a single sick day never does, even when backdated. This is one day stricter than Sec. 44(2), which requires a certificate for *more than* three consecutive days.
+**Doctor's note threshold.** Owner decision: a note is required once the consecutive sick-leave run (the initial request plus any adjacent sick requests and extensions) reaches **3 days**. One day plus a two-day extension therefore needs a note, and a single sick day never does, even when backdated. A half sick day counts as a full day in the run (owner decision). This is one day stricter than Sec. 44(2), which requires a certificate for *more than* three consecutive days.
+
+### Half days
+
+- **General Leave and Sick Leave** can be taken as a half day. Other leave types are whole days only; Substitute Leave keeps its own half-day rule.
+- A half day is a **single-date request** for either the **first half (before the break)** or the **second half (after the break)**. Multi-day requests are always whole days; 2.5 days takes a 2-day request and a half-day request.
+- A half day uses **0.5 days** of balance. If the balance has less than 0.5 left, the half day is unpaid.
+- The two halves of one date may be different requests, even of different types (e.g. Sick before the break, General after it). The same half cannot be requested twice, and a half day cannot overlap a full-day request.
+- Admins approve, reject or reschedule a half day like any other request. Rescheduling a half day to several dates turns it into whole days.
+- On the payslip a half-day leave date counts **0.5 Paid or Unpaid Leave Days and 0.5 Present Days**, so the Check still balances. General Leave accrual for that date is 4 hours (0.5 × 8). How the worked half's tardiness and overtime are measured belongs to the payslip module.
+
+**Planned sick leave.** Owner decision: a new sick request can start up to **14 days ahead**, for booked appointments and procedures. The Act sets no booking window (Sec. 44 only covers the certificate and notice of sudden illness), so this is employer policy; it matches the handbook's coverage of preventive care and pregnancy checks. Starting more than **2 days ahead** requires **appointment details** (doctor or clinic, date and time), shown on the admin review. Planned sick leave can be booked as a block of up to **2 days** in one request; unplanned sick leave (today or backdated, up to 2 days ahead) starts as one day and is extended. The block stays below the doctor's-note threshold (it is that threshold minus one) because the employee has not seen the doctor yet. Anything longer is an extension, with a doctor's note (for example, from the appointment itself). Because sick leave is a right, the admin cannot refuse it, but can mark dates *not accepted* when the appointment does not check out: those dates are unpaid and still use the sick balance, as for rejected evidence. All three windows (3 back, 14 ahead, 2-day appointment threshold) are configurable.
 
 Extensions are available for Sick Leave (while pending or approved), General Leave (once approved), and Maternity Leave (once approved, once). An employee cannot request leave on dates already covered by their own pending or approved leave.
 
@@ -150,7 +178,7 @@ Extensions are available for Sick Leave (while pending or approved), General Lea
   | 17 Dec | Unpaid | Sick balance exhausted |
 
 - **Rights:** there is no Disapprove button. Admin can approve, request new evidence (the request stays pending until the employee uploads a replacement), or tick dates as *not accepted* with a note.
-- **Mourning:** any date can be ticked *not accepted*. Those dates are charged to General Leave.
+- **Mourning and Paternity:** any date can be ticked *not accepted*. Those dates are charged to General Leave.
 - **Facilities:** admin can approve, disapprove with a note, or reduce or reschedule General and "Other" Mourning leave by changing the dates. Changing the dates requires a note.
 - Every rejection, date change or not-accepted date requires a note, and the employee sees that note on the leave details.
 - The same date-level allocation feeds the admin pending list, the admin calendar, employee profiles and payslip inputs. Employees see status only, never paid/unpaid calculations.
@@ -161,17 +189,25 @@ The payslip module will be designed separately. The leave module supplies these 
 
 | Sheet column | Source |
 | --- | --- |
-| Present Days | Working days with tracked time (not leave, weekly days off or public holidays) |
-| Paid Leaves Days | Paid allocated leave dates in the month, of any type |
+| Present Days | Working days with tracked time (not leave, weekly days off or public holidays). A half-day leave date counts 0.5 |
+| Paid Leaves Days | Paid allocated leave dates in the month, of any type; a half day counts 0.5 |
 | Unpaid Leaves Days | Unpaid allocated dates: exhausted balances, sick dates whose evidence was not accepted, maternity days after the first 60, maternity extensions |
 | Unpaid Leaves (amount) | Unpaid Leaves Days × Daily Rate |
 | Overtime (hrs) | Time beyond the 7 worked hours on working days, valued at Hourly Rate (Daily Rate ÷ 8) |
 | Tardiness (hrs) | Monthly time short of the 7 worked hours, minus the 2-hour monthly grace (never below 0). Valued at Hourly Rate |
 | Check | Present + Paid + Unpaid leave days + weekly days off + public holidays = days in the month |
+| Leave payout (days) | New input. On the last payslip of the leave year: the year-end settlement days for General and Sick. On the final payslip: the whole remaining General and Sick balances. Not leave days, so outside the Check |
 
 Payslips are sent manually by an admin. Leave that is still pending, or still waiting for evidence, when a payslip is sent is not counted on it. Once the employee supplies the evidence and the admin decides, the result is applied as an adjustment on the next payslip. Backdating is short (3 days for sick, 5 for mourning), so this affects at most the first days of a month.
 
 ## Open questions
 
-- Payslip module (to be designed): Sec. 49 leave payout (year-end excess above the caps, and on separation), whether "Salary" is basic remuneration, and the NET PAY / Gross Payment column naming.
-- Paternity Leave as a right: confirm with legal counsel (see Rights and facilities).
+- Leave year (Sec. 50), to be decided: the product settles on 31 December. That is lawful only if the employment contract says so; otherwise the default is the Nepali fiscal year (Shrawan–Ashadh, mid-July). Confirm the contract wording, or make the settlement date configurable.
+
+Deferred to the payslip module:
+
+- The money side of the Sec. 49 leave payout (days × basic daily rate), what "basic remuneration" means and whether "Salary" is it, and the payout's sheet column. The leave module already produces the payout days.
+- Tardiness: definition, monthly grace and deduction from pay.
+- Employment category and Social Security Fund maternity remuneration (Sec. 47).
+- Payroll rounding and the NET PAY / Gross Payment column naming.
+- Whether year-end settlements are frozen once sent, and whether lowering a cap claws back carried days (see Accumulation and payout for the current rules).

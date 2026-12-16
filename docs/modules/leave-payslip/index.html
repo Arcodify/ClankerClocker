@@ -90,7 +90,7 @@
             <li class="step"><span class="step-number">2</span><div><strong>Enter dates, reason and evidence</strong><span class="muted">From + Days; the To date is calculated. Notice, backdating, overlap and evidence rules are checked before submission.</span></div><span class="tag">employee</span></li>
             <li class="step"><span class="step-number">3</span><div><strong>Date-level allocation</strong><span class="muted">Every date is allocated as paid or unpaid with a reason. Employees see status only, never pay treatment.</span></div><span class="tag">system</span></li>
             <li class="step"><span class="step-number">4</span><div><strong>Admin decision</strong><span class="muted">Rights are approved; dates can be marked not accepted or new evidence requested. Facilities can be rejected, reduced or rescheduled, each with a note.</span></div><span class="tag">admin</span></li>
-            <li class="step"><span class="step-number">5</span><div><strong>Payslip inputs</strong><span class="muted">Paid and unpaid leave days, overtime and applied tardiness feed the manually sent payslip. Unsettled leave is adjusted on the next payslip.</span></div><span class="tag">payroll</span></li>
+            <li class="step"><span class="step-number">5</span><div><strong>Payslip inputs</strong><span class="muted">Paid and unpaid leave days, leave payouts, overtime and tardiness feed the manually sent payslip. Unsettled leave is adjusted on the next payslip.</span></div><span class="tag">payroll</span></li>
           </ol>
         </section>
 
@@ -101,10 +101,10 @@
             <tbody>
               <tr><td><span class="tag right">Right</span></td><td>Sick, Maternity (+ extension), Paternity, statutory Mourning</td><td>Approve (a formality); request new evidence; mark dates <em>not accepted</em> with a note. Cannot refuse.</td></tr>
               <tr><td><span class="tag facility">Facility</span></td><td>General, Mourning (other relation), Substitute</td><td>Approve, reject, reduce or reschedule, with a note.</td></tr>
-              <tr><td><span class="tag granted">Granted</span></td><td>Public, Weekly</td><td>Configured by the employer; not requested.</td></tr>
+              <tr><td><span class="tag granted">Granted</span></td><td>Public, Weekly</td><td>Public: the regulator's calendar, uploaded by admins. Weekly: configured. Not requested.</td></tr>
             </tbody>
           </table>
-          <p class="source">Paternity is treated as a right because Sec. 51 is not explicit about it; confirm with legal counsel.</p>
+          <p class="source">Sec. 51 is not explicit about paternity; owner decision: it is a right. Not-accepted mourning and paternity dates are charged to General Leave.</p>
         </aside>
       </div>
 
@@ -116,8 +116,9 @@
             <ul>
               <li>Statutory Home Leave, shown as General Leave. One balance.</li>
               <li>Accrues pro-rata: <strong>1 day per 160 accrual hours</strong> (20 × the 8-hour paid day).</li>
-              <li>Accumulates up to <strong>90 days</strong>; excess is paid out at year end.</li>
+              <li>Never expires. Accumulates with a cap of <strong>90 days</strong>: any excess at year end is paid out and leaves the balance; the whole balance is paid out on separation.</li>
               <li>Dates use the balance in date order; dates beyond the balance are unpaid.</li>
+              <li>Can be a <strong>half day</strong> (before or after the break) on a single date; uses 0.5 days.</li>
               <li>Must start at least <strong>2 days</strong> after the request date. Can be extended once approved.</li>
             </ul>
             <p class="source">Secs. 43, 49</p>
@@ -126,9 +127,9 @@
             <h3>Sick Leave <span class="tag right">Right</span></h3>
             <ul>
               <li><strong>1 day credited on the 1st of each month</strong> (12 a year). Joining on or before the 15th earns that month.</li>
-              <li>Accumulates across months and years up to <strong>45 days</strong>. Each sick date uses 1 day; with no balance left, the date is unpaid.</li>
-              <li>Initial request is 1 day, for today or up to <strong>3 days back</strong>. Extensions are allowed while pending or approved.</li>
-              <li><strong>Doctor's note</strong> once the consecutive sick run reaches <strong>3 days</strong>. A single day never needs one, even when backdated.</li>
+              <li>Never expires. Accumulates with a cap of <strong>45 days</strong>: any excess at year end is paid out and leaves the balance; the whole balance is paid out on separation. Each sick date uses 1 day; with no balance left, the date is unpaid.</li>
+              <li>Initial request is 1 day or a <strong>half day</strong>, from up to <strong>3 days back</strong> to up to <strong>14 days ahead</strong>; more than 2 days ahead needs <strong>appointment details</strong> and can be booked as up to <strong>2 days</strong> at once; longer means an extension with a doctor's note. Extensions are allowed while pending or approved.</li>
+              <li><strong>Doctor's note</strong> once the consecutive sick run reaches <strong>3 days</strong>; a half day counts as a full day. A single day never needs one, even when backdated.</li>
               <li>Dates whose evidence is not accepted are unpaid and <strong>still use the sick balance</strong>.</li>
             </ul>
             <p class="source">Secs. 44, 49 · the 3-day note threshold is one day stricter than the Act's "more than three"</p>
@@ -149,6 +150,7 @@
             <ul>
               <li><strong>15 paid days</strong> when the employee's wife delivers.</li>
               <li>Employee enters the expected delivery date and chooses the start date.</li>
+              <li>A right: cannot be refused. Dates whose claim is not valid can be marked <em>not accepted</em> and are charged to General Leave.</li>
               <li>No extension. Men only.</li>
             </ul>
             <p class="source">Sec. 45(7) · not yet modelled: the father's remaining period if the mother dies within 60 days</p>
@@ -178,10 +180,10 @@
           <article class="leave-card">
             <h3>Public Leave <span class="tag granted">Granted</span></h3>
             <ul>
-              <li>An employer-set holiday calendar: at least <strong>13 days</strong>, <strong>14 for women</strong>. Festival holidays such as Dashain and Tihar may be added.</li>
-              <li>The configuration warns when it is set below the minimum.</li>
+              <li>The <strong>regulator's holiday calendar</strong>, uploaded by admins each year.</li>
+              <li>Warns when it falls below the Sec. 41(1) baseline of <strong>13 days</strong>, <strong>14 for women</strong>.</li>
             </ul>
-            <p class="source">Sec. 41</p>
+            <p class="source">Sec. 41(2)</p>
           </article>
           <article class="leave-card">
             <h3>Weekly Leave <span class="tag granted">Granted</span></h3>
@@ -200,8 +202,8 @@
           <table>
             <thead><tr><th>Leave</th><th>Start date</th><th>Days</th><th>Reason</th><th>Evidence</th><th>Extension</th></tr></thead>
             <tbody>
-              <tr><td>General</td><td>≥ 2 days after the request</td><td>Employee chooses</td><td>Required</td><td>—</td><td>Once approved</td></tr>
-              <tr><td>Sick</td><td>Today or up to 3 days back</td><td>1</td><td>Required</td><td>Doctor's note at a 3-day run</td><td>While pending or approved; starts the day after</td></tr>
+              <tr><td>General</td><td>≥ 2 days after the request</td><td>Employee chooses, or ½ day</td><td>Required</td><td>—</td><td>Once approved</td></tr>
+              <tr><td>Sick</td><td>3 days back to 14 days ahead</td><td>1, or ½ day; up to 2 if planned (&gt; 2 days ahead)</td><td>Required</td><td>Appointment details if &gt; 2 days ahead; doctor's note at a 3-day run</td><td>While pending or approved; starts the day after</td></tr>
               <tr><td>Maternity</td><td>Expected delivery − 14 days</td><td>56–98</td><td>Required</td><td>—</td><td>Once; up to 30 unpaid days; doctor's recommendation</td></tr>
               <tr><td>Paternity</td><td>Employee chooses</td><td>15</td><td>Required</td><td>—</td><td>None</td></tr>
               <tr><td>Mourning</td><td>Today or up to 5 days back</td><td>13, or up to 13 for "Other"</td><td>Not asked</td><td>If the relation is doubtful</td><td>None</td></tr>
@@ -227,12 +229,12 @@
 
         <aside class="card" aria-labelledby="accrual-title">
           <h2 id="accrual-title">Accrual &amp; time</h2>
-          <pre>Applied tardiness = max(0, monthly tardiness − grace)
-Accrual hours     = Present days × 8 − applied tardiness
-General accrued   = Accrual hours ÷ 160</pre>
+          <pre>Accrual hours     = Present days × 8
+General accrued   = Accrual hours ÷ 160   (= present days ÷ 20)
+Applied tardiness = max(0, monthly tardiness − grace)   → payslip only</pre>
           <ul class="rule-list">
             <li><strong>Standard day</strong> = 8 paid hours (7 worked + a 1-hour paid break). Hourly rate = daily rate ÷ 8.</li>
-            <li><strong>Tardiness:</strong> time short of 7 worked hours on a working day. The first <strong>2 hours a month</strong> are forgiven; 0 = no grace.</li>
+            <li><strong>Tardiness:</strong> time short of 7 worked hours on a working day. Deducted from pay on the payslip; <strong>never reduces General Leave</strong>. Grace and deduction rules belong to the payslip module.</li>
             <li><strong>Overtime:</strong> time beyond 7 worked hours on a working day. Paid as money; no accrual.</li>
             <li><strong>Holiday work:</strong> earns Substitute Leave only; never overtime and never accrual.</li>
           </ul>
@@ -258,17 +260,18 @@ General accrued   = Accrual hours ÷ 160</pre>
               <tr><td>Overtime (hrs)</td><td>Time beyond 7 worked hours on working days × Hourly Rate</td></tr>
               <tr><td>Tardiness (hrs)</td><td>Monthly tardiness minus the grace (never below 0) × Hourly Rate</td></tr>
               <tr><td>Check</td><td>Present + paid + unpaid leave days + weekly days off + public holidays = days in the month</td></tr>
+              <tr><td>Leave payout (days)</td><td>Last payslip of the year: General and Sick days above the caps. Final payslip: the whole General and Sick balances. Not leave days, so outside the Check</td></tr>
             </tbody>
           </table>
         </div>
-        <p class="source">Payslips are sent manually. Leave still pending or awaiting evidence is settled as an adjustment on the next payslip. Sec. 49 payouts (year-end excess, separation) at basic remuneration will be designed with the payslip module.</p>
+        <p class="source">Payslips are sent manually. Leave still pending or awaiting evidence is settled as an adjustment on the next payslip. The leave module produces the Sec. 49 payout days; converting them to money at basic remuneration will be designed with the payslip module.</p>
       </section>
 
       <section class="card section" aria-labelledby="open-title">
         <h2 id="open-title">Open questions</h2>
         <ul class="rule-list">
-          <li>Payslip module: Sec. 49 leave payout, whether "Salary" is basic remuneration, and the NET PAY / Gross Payment column naming.</li>
-          <li>Confirm with legal counsel that Paternity Leave is treated as a right.</li>
+          <li>Leave year (Sec. 50), to be decided: settling on 31 December needs the employment contract to say so; otherwise the default is the Nepali fiscal year.</li>
+          <li>Payslip module: the money side of the Sec. 49 payout, basic remuneration, tardiness grace and deduction, Social Security Fund maternity offsets, rounding and column naming.</li>
           <li>Later scope: adoption leave, miscarriage before seven months, education leave, sick leave for family members, festival allowance.</li>
         </ul>
       </section>
@@ -282,8 +285,8 @@ General accrued   = Accrual hours ÷ 160</pre>
       const formatHours = (value) => { const whole = Math.floor(value); const minutes = Math.round((value - whole) * 60); return minutes ? `${whole} h ${minutes} m` : `${whole} h`; };
       function updateAccrual() {
         const applied = Math.max(0, hours(tardiness.value) - hours(grace.value));
-        const accrualHours = Math.max(0, hours(present.value) * 8 - applied);
-        result.textContent = `Applied tardiness ${formatHours(applied)} · ${formatHours(accrualHours)} accrual hours · ${(accrualHours / 160).toFixed(2)} General Leave days accrued this month.`;
+        const accrualHours = hours(present.value) * 8;
+        result.textContent = `${formatHours(accrualHours)} accrual hours · ${(accrualHours / 160).toFixed(2)} General Leave days accrued this month · ${formatHours(applied)} tardiness deducted from pay.`;
       }
       [present, tardiness, grace].forEach((input) => input.addEventListener('input', updateAccrual));
       updateAccrual();
