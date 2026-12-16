@@ -214,31 +214,95 @@ Extensions are available for Sick Leave (while pending or approved), General Lea
 
 ## Payslip
 
-The payslip module will be designed separately. The leave module supplies these inputs to the current payslip sheet:
+Admins only. Employees get no payslip pages: each payslip is emailed as a PDF to the employee's personal email (the prototype downloads it instead). The formulas follow the existing payroll sheet and the owner's answers.
 
-Education Leave dates are supplied as a separate paid-leave category. They are excluded from General Leave balance use and must not be merged into the General Leave column.
+### Employee record
 
-| Sheet column | Source |
+| Field | Notes |
 | --- | --- |
-| Present Days | Working days with tracked time (not leave, Saturdays, public holidays or office closures). A half-day leave date counts 0.5 |
-| Paid Leaves Days | Paid allocated leave dates in the month, of any type; a half day counts 0.5 |
-| Unpaid Leaves Days | Unpaid allocated dates: exhausted balances, sick dates whose evidence was not accepted, maternity days after the first 60, maternity extensions |
-| Unpaid Leaves (amount) | Unpaid Leaves Days × Daily Rate |
-| Overtime (hrs) | Time beyond the 7 worked hours on working days, valued at Hourly Rate (Daily Rate ÷ 8) |
-| Tardiness (hrs) | Monthly time short of the 7 worked hours, minus the 2-hour monthly grace (never below 0). Valued at Hourly Rate |
-| Check | Present + Paid + Unpaid leave days + Saturdays + public holidays + office closures = days in the month |
-| Leave payout (days) | New input. On the last payslip of the leave year: the year-end settlement days for General and Sick. On the final payslip: the whole remaining General and Sick balances. Not leave days, so outside the Check |
+| ID | The PocketBase record id. Payslip numbers use it: `<ID>-PAY-<YYYY-MM>-<n>` |
+| Alias | The name used across ClankerClocker. Replaces the sheet's name and code columns |
+| Legal name | As on the citizenship. Printed on the payslip |
+| Designation, Department | Free text |
+| Company email, Personal email, Phone | Payslips go to the personal email |
+| Joining date, Notice period date, Terminated date | The terminated date is the last day of employment |
+| Employment type | Full Time, Part-Time, Contract, Temporary, Internship, Freelancer |
+| Status | Active, On notice, Inactive, Terminated. Inactive staff are left out of payroll months unless that month already has a payment |
+| Basic salary | Monthly. "Salary" on the sheet and "basic remuneration" in Sec. 49 are the same figure |
+| Freelancer rate | Per hour or per day, instead of a salary |
+| PAN, Bank name, Bank account, Bank branch | Admin only. Branch is the bank's branch |
+| Gender, Married | Leave eligibility only |
 
-Payslips are sent manually by an admin. Leave that is still pending, or still waiting for evidence, when a payslip is sent is not counted on it. Once the employee supplies the evidence and the admin decides, the result is applied as an adjustment on the next payslip. Backdating is short (3 days for sick, 5 for mourning), so this affects at most the first days of a month.
+### Monthly entry
+
+One payroll entry per employee per calendar month. Attendance comes from tracked time and the date-level leave allocation; the admin types the extras.
+
+| Sheet column | Rule |
+| --- | --- |
+| Salary | Basic salary × days employed ÷ days in the month (pro-rated only when joining or leaving mid-month). Freelancers: units worked × rate |
+| Prev Month | The balance still unpaid on last month's payslip (see Payments) |
+| Present Days | Working days with tracked time and no leave. A half-day leave date counts 0.5 |
+| Paid / Unpaid Leaves Days | From the date-level allocation, of any type (Education Leave included as paid). Pending leave is in neither |
+| Check | Present + Paid + Unpaid + pending leave + days off + days not employed = days in the month. A working day with no tracked time and no leave, or a day still to come, makes it fail. Payment is blocked until it passes |
+| Overtime (hrs) | Tracked time beyond the 7 worked hours on working days (half that on a half-day leave date). Holiday work is Substitute Leave, never overtime |
+| Tardiness (hrs) | Tracked time short of the 7 worked hours, summed for the month, minus the monthly grace (2 h; set it to 0 if attendance already applies it) |
+| Daily Rate | Basic salary ÷ days in the month |
+| Hourly Rate | Daily Rate ÷ 8 paid hours (the General Leave standard day) |
+| Overtime | Overtime hrs × Hourly Rate × 1.5 |
+| Allowance, Bonus, Incentives | Typed per payslip |
+| Total Earnings | Salary + Prev Month + Allowance + Bonus + Incentives + Overtime |
+| Unpaid Leaves | Unpaid Leaves Days × Daily Rate |
+| Leave adjustment | New column. See Pending leave |
+| Tardiness | Tardiness hrs × Hourly Rate |
+| Advance | Salary paid before payslip time. Deducted |
+| Total Deductions | Unpaid Leaves + Leave adjustment + Tardiness + Advance |
+| NET PAY | Total Earnings − Total Deductions. Payment is blocked if it is negative |
+| TDS | 1% of (NET PAY − Prev Month), to the nearest rupee. Paid instead of SSF. Prev Month is excluded because it was taxed on its own payslip |
+| Gross Payment | NET PAY − TDS, to the nearest rupee. The amount transferred |
+| Gross Pay Words | Nepali style (crore, lakh, thousand): "Seventy Thousand Eighty Rupees Only" |
+| Remarks | Typed. Printed on the payslip, e.g. a deduction the system does not track |
+| System Notes | Generated, admin only: pro-rating, carry-over, overrides, pending leave, why the Check fails |
+
+The Daily and Hourly Rates are used in the formulas but not shown on screen or on the payslip. Line items keep 2 decimals; only TDS and Gross Payment are rounded to whole rupees. Freelancers have no overtime, tardiness, leave or Check; TDS still applies. The admin can override any attendance figure; each override is recorded in the System Notes with the system value. Worked hours, the overtime multiplier, the TDS rate and the tardiness grace are payroll rules.
+
+Worked example (the sheet's row, November, 30 days): Salary 45,000 → Daily 1,500, Hourly 187.50. Overtime 10 h → 2,812.50. Earnings 45,000 + 100 + 200 + 30,000 + 2,812.50 = 78,112.50. Deductions 2 × 1,500 + 22 × 187.50 + 200 = 7,325. NET PAY 70,787.50, TDS 708, Gross Payment 70,080.
+
+### Payments, freezing and carry-over
+
+- Each bank payment is recorded with an amount and a payment date and produces its own payslip (`-1`, `-2`, …). The PDF shows the whole month and, when the month is paid in parts, what earlier payslips paid and the balance left.
+- The first payment **freezes** the month: the employee record, salary, payroll rules, inputs and calculation are stored as a snapshot. Later changes to attendance, leave, salary or rules never change it, and it is never recomputed. Corrections go on the next month.
+- A month's unpaid balance becomes next month's **Prev Month** when next month is frozen. After that it can only be paid there.
+- Sending emails the PDF and marks the payslip as sent with the date. In the prototype, downloading stands in for sending.
+
+### Pending leave
+
+Leave still pending (or waiting for evidence) when a month is frozen is paid as a normal day on that payslip and listed in the snapshot. On the next month each listed date is settled: approved as unpaid, or rejected (the day was neither worked nor on approved leave), is deducted as a **Leave adjustment** at the earlier month's Daily Rate; approved as paid needs nothing. A date still pending moves to the next snapshot. Backdating is short (3 days for sick, 5 for mourning), so this affects at most the first days of a month.
+
+### Leave payouts (Sec. 49)
+
+Leave payouts are **not** on the monthly payslip. Admins pay and send them from a separate *Leave payouts* screen, listed by year, each with its own slip.
+
+| Payout | Days | Due |
+| --- | --- | --- |
+| Year end | General and Sick days above the caps (90 and 45) on 31 December | 31 December. Not in the year the employee leaves |
+| Final settlement | The whole General and Sick balance (Sec. 49(2)) | The last day of employment (terminated date) |
+
+- Amount = days × basic daily rate (basic salary ÷ days in the month the payout falls due). TDS at the payroll rate, then Gross Payment, both to the nearest rupee, with the amount in words.
+- A payout can be recorded from its due date. Before that it shows the projected days from today's balance.
+- Recording the payment freezes the payout (days, amounts, employee details), so later leave or salary changes never alter it. One payment per payout.
+- The slip is numbered `<ID>-LEAVE-<year>` or `<ID>-LEAVE-FINAL` and is emailed like a payslip. The first download marks it sent in the prototype.
 
 ## Open questions
 
 - Leave year (Sec. 50), to be decided: the product settles on 31 December. That is lawful only if the employment contract says so; otherwise the default is the Nepali fiscal year (Shrawan–Ashadh, mid-July). Confirm the contract wording, or make the settlement date configurable.
 
-Deferred to the payslip module:
+Payslip module, still open:
 
-- The money side of the Sec. 49 leave payout (days × basic daily rate), what "basic remuneration" means and whether "Salary" is it, and the payout's sheet column. The leave module already produces the payout days.
-- Tardiness: definition, monthly grace and deduction from pay.
 - Employment category and Social Security Fund maternity remuneration (Sec. 47).
-- Payroll rounding and the NET PAY / Gross Payment column naming.
-- Whether year-end settlements are frozen once sent, and whether lowering a cap claws back carried days (see Accumulation and payout for the current rules).
+- Whether lowering a cap claws back carried days (see Accumulation and payout for the current rules).
+- TDS at a flat 1%: confirm with the accountant whether income-tax slabs apply above the first slab. The rate is a payroll rule, so it can change without code.
+- Rejected pending leave is deducted as an unpaid day on the next payslip. Confirm.
+- Leave payouts: TDS at the payroll rate is applied, and the daily rate uses the days in the month the payout falls due. Confirm both.
+- Payslip numbers use the PocketBase id, which is long. Confirm, or add a short employee number.
+- Festival allowance (handbook 8.7) is typed as Bonus for now.
+- Email sending needs a server (the Microsoft Graph client secret cannot ship in the desktop app).

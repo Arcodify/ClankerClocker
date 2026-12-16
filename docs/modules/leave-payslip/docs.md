@@ -84,12 +84,25 @@ Keep the employee experience intentionally simple. Show **General Leave** and **
 8. **Payslip preview.** Show basic remuneration, paid leave days, unpaid leave days, leave payout, deductions, and net pay. Keep statutory leave payout tied to basic remuneration, not an invented allowance rate.
 9. **Final payslip.** An admin sends payslips manually. Leave still pending or awaiting evidence is settled as an adjustment on the next payslip. Allow employee download/export and retain an audit event containing the calculation inputs and rule version.
 
+### Payroll flow (admin only)
+
+The payslip rules are in the *Payslip* section of `architecture.md`. The prototype's script is in `prototype.js`, loaded by `prototype.html`.
+
+1. **Employees.** Admin lists employees (filter by status), opens a profile with employment and pay details, PAN and bank details, and every payslip sent, and adds or edits employees. Renaming an alias carries over to the employee's leave records.
+2. **Payroll month.** Admin picks a month (last month by default). Each employee employed that month shows the Gross Payment due, the balance and a status: Ready, Check failed, Needs hours/days (freelancer), Partly paid or Paid. Payroll rules (worked hours, overtime multiplier, TDS rate, tardiness grace) are edited here.
+3. **Employee month.** Attendance comes from tracked time and the leave allocation, with optional overrides and the Check. Admin types Allowance, Bonus, Incentives, Advance and Remarks (freelancers: hours or days worked). The full calculation and the System Notes update as they type.
+4. **Payment.** Admin records each bank payment (amount, date). The first payment freezes the month. Each payment is its own payslip; the unpaid balance becomes next month's Prev Month.
+5. **Send.** The PDF button prints the payslip (Save as PDF) and marks it sent. The app will email it to the personal email instead.
+6. **Leave payouts.** A separate Admin screen lists each year's Sec. 49 payouts: year-end excess over the caps, and the whole balance on an employee's last day. Each is paid once from its due date, frozen, and sent as its own slip. They never appear on the monthly payslip.
+
+Demo data: Arun has no tracked time on 24 November, so his November Check fails until an unpaid day is set. Mina's last day is 14 November (pro-rated final payslip; her leave balance is a final settlement on Leave payouts). Dev has a 2025 year-end payout. Dev's last day is 31 December. Kiran is an hourly freelancer. Tracked time is simulated from a hash of the employee and date; production reads the attendance ledger.
+
 ## Product decisions still required before implementation
 
 - Leave year (Sec. 50): calendar year in the employment contract, or a configurable settlement date. To be decided.
-- Everything else is deferred to the payslip module; see Open questions in `architecture.md`.
+- Payslip module open points: see Open questions in `architecture.md`.
 - Later scope: adoption leave, miscarriage before seven months, sick leave for family members, festival allowance on the payslip.
 
 ## Out of scope for this setup
 
-No changes to `src/`, stores, Tauri commands, payroll calculations, or production routing are included in this phase.
+No changes to `src/`, stores, Tauri commands, PocketBase collections, email sending, or production routing are included in this phase. Payroll calculations exist only in the prototype.

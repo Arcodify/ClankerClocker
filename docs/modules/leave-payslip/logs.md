@@ -4,7 +4,25 @@
 
 This log uses prototype versions, not calendar dates. Increment the minor version for each major flow or UI change. Increment the patch version for wording, spacing, or small interaction fixes.
 
-Current version: **Prototype v0.15.0**
+Current version: **Prototype v0.17.0**
+
+## Prototype v0.17.0 — Separate leave payouts
+
+- Leave payouts (Sec. 49) are off the monthly payslip (owner decision). A new Admin *Leave payouts* screen lists each year's year-end and final-settlement payouts with days, amount, TDS and Gross Payment. Each is paid once from its due date, frozen, and sent as its own slip (`<ID>-LEAVE-<year>` or `-LEAVE-FINAL`). Employee profiles list these slips with the payslips.
+- The final monthly payslip notes that the leave balance is paid on the Leave payouts screen.
+- The Daily and Hourly Rate rows are removed from the payroll calculation (owner decision). They are still used in the formulas.
+
+## Prototype v0.16.0 — Payroll and payslips
+
+- New Admin *Payroll* screen: pick a month, see each employee's Gross Payment due, balance and status, and edit the payroll rules (7 worked hours, overtime × 1.5, TDS 1%, 2 h tardiness grace).
+- New employee month screen: attendance from tracked time and the leave allocation with overrides and the Check; typed Allowance, Bonus, Incentives, Advance and Remarks; the full sheet calculation; generated System Notes; and payments.
+- Formulas match the payroll sheet (Daily Rate = salary ÷ days in the month, Hourly = Daily ÷ 8). Salary is pro-rated for joining or leaving mid-month. TDS and Gross Payment are rounded to whole rupees; Gross Pay Words use crore and lakh.
+- Each bank payment is its own payslip. The first payment freezes the month in a snapshot; the unpaid balance carries as next month's Prev Month and is left out of next month's TDS base.
+- Leave pending at freeze time is settled on the next payslip as a Leave adjustment. The Sec. 49 leave payout is paid in money on the December payslip and on the final payslip.
+- Payslip PDF from the existing template's fields, printed from the browser. The first download marks it sent.
+- Employees: new payroll fields (alias, legal name, designation, department, emails, phone, notice and terminated dates, employment type, status, salary or freelancer rate, PAN and bank details), an add/edit form, a status filter, and a Payslips list on the profile. Demo employees Mina (terminated 14 Nov) and Kiran (freelancer) added; Dev now leaves on 31 Dec.
+- The employee calendar shows tracked hours and shortfall or overtime from the same simulated attendance the payroll uses.
+- The script moved from `prototype.html` to `prototype.js`.
 
 ## Prototype v0.15.0 — Leave on working days only
 
