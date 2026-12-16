@@ -18,7 +18,7 @@ All dates use the Gregorian calendar. "Month" means a calendar month and "year" 
 | --- | --- | --- |
 | Right | Sick Leave, Maternity Leave (and its extension), Paternity Leave, Mourning Leave on a statutory basis | Approval is a formality. The employer cannot refuse the leave. It can request new evidence, or mark individual dates as **not accepted** when the evidence is invalid. Not-accepted sick dates are unpaid **and still use the sick balance**. Not-accepted mourning and paternity dates are charged to General Leave (see Mourning Leave and Paternity Leave). |
 | Facility | General Leave, Education Leave, Mourning Leave for an "other" relation, Substitute Leave | Approve, reject, reduce or reschedule, always with a recorded note. |
-| Granted | Public Leave, Weekly Leave | Public Leave is the regulator's holiday calendar, uploaded by admins; Weekly Leave is configured. Employees do not request them. |
+| Granted | Public Leave, Weekly Leave, office closures | Public Leave is the regulator's holiday calendar, which admins add on the Holidays screen; Weekly Leave is always Saturday; office closures are days the employer closes the office. Employees do not request them. |
 
 **Paternity Leave.** Sec. 51 exempts "sick leave, mourning leave and maternity leave" from being a facility. Paternity leave is granted in Sec. 45(7), inside the Maternity leave section, but is named separately as "maternity care leave", so the Act is not explicit. Owner decision: it is a **right**. Admins cannot refuse it, but can mark dates as not accepted when the claim is not valid.
 
@@ -93,8 +93,8 @@ Sick Leave and General Leave are the only accumulating balances. Each employee h
 
 - **Tardiness never reduces General Leave.** Owner decision: tardiness is deducted from pay on the payslip, from the time worked that month (see Payslip). It is a payslip-module rule, not a leave rule.
 - **Overtime** (time logged beyond the 7 worked hours on a working day) is paid as money and **does not** add to accrual.
-- **Holiday work** (on a weekly day off or public holiday) goes to Substitute Leave only. It is neither overtime nor accrual.
-- Leave days, weekly days off and public holidays are not Present Days, so they accrue nothing.
+- **Holiday work** (on a Saturday, public holiday or office closure day) goes to Substitute Leave only. It is neither overtime nor accrual.
+- **Only working days count toward the 20-day rule** (owner decision). Saturdays, public holidays, office closure days and leave days are not Present Days, so they accrue nothing.
 - Example: 24 present days → 192 h ÷ 160 = 1.2 days, whatever the month's tardiness.
 - The balance is kept in hours and shown in days to one decimal. Leave is taken in whole or half days (see Half days).
 - Configurable: standard paid hours (8) and present days per accrued day (20). Worked hours (7) and the tardiness grace belong to the payslip module.
@@ -132,7 +132,7 @@ Sick Leave and General Leave are the only accumulating balances. Each employee h
 
 ### Substitute Leave (Sec. 42)
 
-- It applies to work on a **weekly day off or public holiday**. Holiday work is never paid as overtime and never counts toward General Leave accrual. The handbook's 6-hour and travel conditions are **not** used.
+- It applies to work on a **Saturday, public holiday or office closure day**. A worked date on any other day is refused. Owner decision: every non-working day earns it, so office closure days are included as employer policy, beyond Sec. 42's weekly and public holidays. Holiday work is never paid as overtime and never counts toward General Leave accrual. The handbook's 6-hour and travel conditions are **not** used.
 - It is two-stage:
   1. The employee submits worked dates with a **note** explaining the work. The note is the evidence.
   2. The employer validates each worked date separately, and each approved date becomes one day of entitlement.
@@ -144,17 +144,35 @@ Sick Leave and General Leave are the only accumulating balances. Each employee h
 - The employer may **revoke** an approved worked date only while none of it has been used or requested.
 - Substitute days are paid. Worked-date validation is not a leave day and has no pay allocation.
 
-### Public Leave (Sec. 41) and Weekly Leave (Sec. 40)
+### Public Leave (Sec. 41), Weekly Leave (Sec. 40) and office closures
 
-- **Public Leave** follows Sec. 41(2): the regulator sets the holiday calendar (owner decision), and admins upload it into the system for each year. The uploaded dates drive the calendar, Present Days and Substitute Leave eligibility. Sec. 41(1)'s 13 days (14 for women, including International Women's Day) is a baseline: the configuration warns when the uploaded calendar falls below it, so admins can check it against the regulator's schedule.
-- **Weekly Leave** is one day off each week, configured as a weekday (default Saturday). The English PDF translation reads "one day in each month". That is treated as a translation error, because the Act's Nepali text gives one day per week.
-- Neither is requested by employees.
+- **Weekly Leave** is one day off each week and is **always Saturday** (owner decision). It is not configurable. The English PDF translation reads "one day in each month". That is treated as a translation error, because the Act's Nepali text gives one day per week.
+- **Public Leave** follows Sec. 41(2): the regulator sets the holiday calendar (owner decision). Admins add its dates on the **Holidays** screen, one day or a run of days at a time, each with a name. Sec. 41(1)'s 13 days (14 for women, including International Women's Day) is a baseline: the Holidays screen warns when a year's public holidays fall below it, so admins can check it against the regulator's schedule. The baseline values are on the Leave rules screen.
+- **Office closures** are days the employer closes the office (for example, a year-end closure or a festival extension). Admins add them on the same screen. They are paid days off granted by the employer, like a public holiday, but they do not count toward the Sec. 41 baseline.
+- Sec. 41(1) names two days, which are built in as **statutory** recurring holidays that admins cannot remove: **May Day (Labour Day), 1 May**, for every worker, and **International Women's Day, 8 March**, for women only (their 14th day). The Act does not name the other 11 days. They come from the government's yearly public-holiday list, which admins add each year.
+- A public holiday can be marked **women only** (International Women's Day): it is a day off for women and counts toward the women's baseline only.
+- A day can be marked **recurring**: it falls on the same Gregorian date every year from its first date on (for example Christmas, 25 December, or International Women's Day, 8 March). Festivals set by the lunar calendar move each year and are added per year. A recurring 29 February occurs only in leap years. Removing a recurring day removes it from every year.
+- A date holds at most one holiday or closure, including the future dates of recurring days. A public holiday on a Saturday is still recorded, because it is part of the regulator's calendar and counts toward the baseline; there is no extra day in lieu. A one-off closure on a Saturday is skipped, because Saturday is already off.
+- Saturdays, public holidays and office closures drive the calendar, Present Days and Substitute Leave eligibility. None of them is requested by employees.
+- Holiday changes are versioned like rule changes, so editing the calendar does not rewrite payslips already sent.
+
+## Leave is taken on working days only
+
+Owner decision: leave is never taken on a Saturday, public holiday or office closure day.
+
+- **General, Sick, Education and Substitute Leave** count **working days**. A request cannot start on a day off. The *Days* field is a number of working days, and the end date is worked out by skipping days off: 2 days from Thursday 24 December 2026 run to Sunday 27 December, skipping Christmas Day and Saturday. Days off inside the range are not leave dates: they are not counted, not charged to a balance, not paid as leave and not shown as leave on the calendar.
+- Exam days and substitute leave dates must each be a working day.
+- Extensions start on the next working day after the previous period ends.
+- The consecutive sick run (for the doctor's note) counts working days. A day off between two sick days does not break the run: Friday plus Sunday is a run of 2.
+- Admin reschedules follow the same rules.
+- A holiday or closure added after a leave is approved takes that date out of the leave automatically, and its balance use is recomputed.
+- **Maternity, Paternity and Mourning Leave** are continuous calendar periods set by the Act (14 weeks, 15 days, 13 days). Owner decision: they are counted in calendar days and ignore days off. 98 days of Maternity Leave is 98 consecutive calendar days, whatever Saturdays, public holidays or closures fall inside it.
 
 ## Request rules
 
 | Leave | Start date | Days | Reason | Evidence |
 | --- | --- | --- | --- | --- |
-| General | At least 2 days after the request date | Employee chooses, or a half day | Required | None |
+| General | A working day at least 2 days after the request date | Working days the employee chooses, or a half day | Required | None |
 | Sick, initial | Up to 3 calendar days back or up to 14 ahead | 1, or a half day; up to 2 when planned (more than 2 days ahead) | Required | Appointment details when it starts more than 2 days ahead; doctor's note when the consecutive sick run reaches 3 days (see below) |
 | Sick, extension | Day after the previous sick period | Employee chooses, or a half day | Required | Same rule |
 | Maternity | Expected delivery − 14 days | 56–98 | Required | — |
@@ -202,13 +220,13 @@ Education Leave dates are supplied as a separate paid-leave category. They are e
 
 | Sheet column | Source |
 | --- | --- |
-| Present Days | Working days with tracked time (not leave, weekly days off or public holidays). A half-day leave date counts 0.5 |
+| Present Days | Working days with tracked time (not leave, Saturdays, public holidays or office closures). A half-day leave date counts 0.5 |
 | Paid Leaves Days | Paid allocated leave dates in the month, of any type; a half day counts 0.5 |
 | Unpaid Leaves Days | Unpaid allocated dates: exhausted balances, sick dates whose evidence was not accepted, maternity days after the first 60, maternity extensions |
 | Unpaid Leaves (amount) | Unpaid Leaves Days × Daily Rate |
 | Overtime (hrs) | Time beyond the 7 worked hours on working days, valued at Hourly Rate (Daily Rate ÷ 8) |
 | Tardiness (hrs) | Monthly time short of the 7 worked hours, minus the 2-hour monthly grace (never below 0). Valued at Hourly Rate |
-| Check | Present + Paid + Unpaid leave days + weekly days off + public holidays = days in the month |
+| Check | Present + Paid + Unpaid leave days + Saturdays + public holidays + office closures = days in the month |
 | Leave payout (days) | New input. On the last payslip of the leave year: the year-end settlement days for General and Sick. On the final payslip: the whole remaining General and Sick balances. Not leave days, so outside the Check |
 
 Payslips are sent manually by an admin. Leave that is still pending, or still waiting for evidence, when a payslip is sent is not counted on it. Once the employee supplies the evidence and the admin decides, the result is applied as an adjustment on the next payslip. Backdating is short (3 days for sick, 5 for mourning), so this affects at most the first days of a month.

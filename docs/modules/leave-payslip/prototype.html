@@ -91,6 +91,17 @@
       .legend-approved::before { background: #55ba82; }
       .legend-rejected::before { background: #df6877; }
       .legend-work::before { background: #7f8da2; }
+      .legend-holiday::before { background: #8bb7ff; }
+      .legend-closure::before { background: #b48ce8; }
+      .day.off { background: var(--surface); }
+      .day small.holiday { color: var(--accent); }
+      .day small.closure { color: #d3b8f5; }
+      .calendar-event.holiday { background: #21314b; color: var(--accent); }
+      .calendar-event.closure { background: #33284a; color: #e4d5fa; }
+      .holiday-year { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+      .holiday-year select { width: auto; padding: 6px 8px; }
+      #holiday-error { margin-top: 10px; }
+      #add-holiday { margin-top: 12px; }
       .success-mark { display: grid; place-items: center; width: 50px; height: 50px; margin: 0 auto 14px; border-radius: 50%; background: #1d4734; color: var(--success); font-size: 25px; }
       .footer-note { margin-top: 16px; color: var(--muted); font-size: 10px; line-height: 1.4; text-align: center; }
       .error { color: var(--danger); font-size: 11px; }
@@ -136,7 +147,7 @@
       <section class="screen" data-screen="home">
         <div class="header"><div class="eyebrow" id="today-label"></div><h1>Leave</h1><div class="viewer"><label for="viewer">Viewing as</label><select id="viewer"></select></div></div>
         <div class="card"><div class="row"><h2>Leave activity</h2><button class="secondary" id="open-my-leaves" type="button">See all leaves</button></div><div id="home-pending-list" class="stack"></div></div>
-        <div class="card"><div class="calendar-head"><button class="secondary calendar-prev" type="button">‹</button><h2 class="calendar-title">December 2026</h2><button class="secondary calendar-next" type="button">›</button></div><div class="calendar-grid" id="home-calendar-grid"></div><div class="calendar-legend"><span class="legend-item legend-pending">Pending</span><span class="legend-item legend-approved">Approved</span><span class="legend-item legend-rejected">Rejected</span><span class="legend-item legend-work">Hours / tardiness</span></div></div>
+        <div class="card"><div class="calendar-head"><button class="secondary calendar-prev" type="button">‹</button><h2 class="calendar-title">December 2026</h2><button class="secondary calendar-next" type="button">›</button></div><div class="calendar-grid" id="home-calendar-grid"></div><div class="calendar-legend"><span class="legend-item legend-pending">Pending</span><span class="legend-item legend-approved">Approved</span><span class="legend-item legend-rejected">Rejected</span><span class="legend-item legend-work">Hours / tardiness</span><span class="legend-item legend-holiday">Holiday</span><span class="legend-item legend-closure">Office closed</span></div></div>
         <button class="primary" id="start-request" type="button">Request leave</button>
       </section>
 
@@ -211,9 +222,9 @@
       <section class="screen" data-screen="admin" hidden>
         <div class="header"><div class="eyebrow">Admin</div><h1>Leave requests</h1></div>
         <p id="admin-flash" class="flash" role="status" hidden></p>
-        <div class="row"><button class="secondary" id="open-employees" type="button">Employees</button><button class="secondary" id="open-rules" type="button">Leave rules</button></div>
+        <div class="row"><button class="secondary" id="open-employees" type="button">Employees</button><button class="secondary" id="open-rules" type="button">Leave rules</button><button class="secondary" id="open-holidays" type="button">Holidays</button></div>
         <div class="card"><h2>Pending</h2><div id="pending-list"></div></div>
-        <div class="card"><div class="calendar-head"><button class="secondary calendar-prev" type="button">‹</button><h2 class="calendar-title">December 2026</h2><button class="secondary calendar-next" type="button">›</button></div><div class="calendar-grid" id="admin-calendar-grid"></div><div class="calendar-legend"><span class="legend-item legend-pending">Pending</span><span class="legend-item legend-approved">Approved</span><span class="legend-item legend-rejected">Rejected</span></div></div>
+        <div class="card"><div class="calendar-head"><button class="secondary calendar-prev" type="button">‹</button><h2 class="calendar-title">December 2026</h2><button class="secondary calendar-next" type="button">›</button></div><div class="calendar-grid" id="admin-calendar-grid"></div><div class="calendar-legend"><span class="legend-item legend-pending">Pending</span><span class="legend-item legend-approved">Approved</span><span class="legend-item legend-rejected">Rejected</span><span class="legend-item legend-holiday">Holiday</span><span class="legend-item legend-closure">Office closed</span></div></div>
         <div class="card"><h2>All leave requests</h2><div id="admin-calendar-requests"></div></div>
       </section>
 
@@ -236,6 +247,25 @@
         <button class="primary" id="save-rules" type="button">Save leave rules</button><p id="rules-saved" class="success" hidden>Leave rules saved.</p>
       </section>
 
+      <section class="screen" data-screen="holidays" hidden>
+        <button class="back" data-back="admin" type="button">← Back to admin</button><div class="header"><div class="eyebrow">Admin</div><h1>Holidays</h1><p>Saturdays are always the weekly day off. Add public holidays from the regulator's calendar and any days the office is closed.</p></div>
+        <div class="card">
+          <h2>Add a day off</h2>
+          <label for="holiday-kind">Type</label><select id="holiday-kind"><option value="public">Public holiday</option><option value="closure">Office closure</option></select>
+          <div class="date-grid"><div><label for="holiday-from">From</label><input id="holiday-from" type="date" /></div><div><label for="holiday-days">Days</label><input id="holiday-days" type="number" min="1" value="1" /></div></div>
+          <label for="holiday-name">Name</label><input id="holiday-name" type="text" placeholder="e.g. Dashain (Bijaya Dashami)" />
+          <label class="check"><input id="holiday-recurring" type="checkbox" />Repeats every year on this date</label>
+          <div id="holiday-women-field"><label class="check"><input id="holiday-women" type="checkbox" />Women only (e.g. International Women's Day)</label></div>
+          <p id="holiday-error" class="error" hidden></p>
+          <button class="primary" id="add-holiday" type="button">Add</button>
+        </div>
+        <div class="card">
+          <div class="holiday-year"><h2>Calendar</h2><select id="holiday-year" aria-label="Year"></select></div>
+          <p id="holiday-summary" class="muted"></p>
+          <div id="holiday-list" class="stack"></div>
+        </div>
+      </section>
+
       <section class="screen" data-screen="admin-review" hidden>
         <button class="back" data-back="admin" type="button">← Back to requests</button><div class="header"><div class="eyebrow">Admin review</div><h1 id="admin-review-title"></h1></div>
         <p id="admin-right-note" class="notice" hidden>Statutory right (Sec. 51): this leave cannot be refused. If the evidence is not acceptable, mark those dates as not accepted. They become unpaid and still use the sick balance.</p>
@@ -252,6 +282,7 @@
     <script>
       // ---------- Configuration (the Leave rules screen edits these values) ----------
       const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const WEEKLY_OFF = 6; // Saturday is always the weekly day off (owner decision); it is not configurable.
       const defaultRules = {
         'General Leave': { kind: 'Facility', perWorkedDays: 20, standardHours: 8, cap: 90, note: 'Home leave (Sec. 43), shown as General Leave. 1 paid day per 20 present days, kept in hours: accrual hours = present days × 8 (7 worked + 1 paid break), and 160 accrual hours = 1 day. Tardiness never reduces it (the payslip deducts tardiness from pay); overtime and holiday work do not count. Accumulates up to 90 days; any excess at the end of the year is paid out, and the whole balance is paid out on separation (Sec. 49).', edit: { perWorkedDays: 'Present days per paid day', standardHours: 'Standard paid hours per day', cap: 'Cap; excess paid at year end (days)' } },
         'Sick Leave': { kind: 'Right', perMonth: 1, cap: 45, documentFromDays: 3, backdateDays: 3, aheadDays: 14, appointmentAfterDays: 2, note: 'Sec. 44: 1 paid day credited on the 1st of each month (12 a year). Joining on or before the 15th earns that month. Accumulates up to 45 days; any excess at the end of the year is paid out, and the whole balance is paid out on separation (Sec. 49). A new request can start up to 3 days back or 14 days ahead; more than 2 days ahead needs appointment details (employer policy: the Act sets no booking window).', edit: { perMonth: 'Days credited per month', cap: 'Cap; excess paid at year end (days)', documentFromDays: "Doctor's note from (consecutive days)", backdateDays: 'Can start up to (days back)', aheadDays: 'Can start up to (days ahead)', appointmentAfterDays: 'Appointment details needed beyond (days ahead)' } },
@@ -260,8 +291,8 @@
         'Mourning Leave': { kind: 'Right', totalDays: 13, note: 'Sec. 48: 13 paid days for a spouse, religion-required mourning, or a married woman\'s parents or parents-in-law. Other relations: first 5 days paid, up to 13 with employer approval. Days not accepted (false relation or no evidence) are charged to General Leave.', otherPaidDays: 5, edit: { totalDays: 'Statutory days', otherPaidDays: 'Other relation: days paid without approval' } },
         'Substitute Leave': { kind: 'Facility', windowDays: 21, maxConsecutive: 3, note: 'Sec. 42: for work on a weekly day off or public holiday; use within 21 days of the worked date. Employer policy: at most 3 consecutive calendar days.', edit: { windowDays: 'Use within (days)', maxConsecutive: 'Max consecutive days' } },
         'Education Leave': { kind: 'Facility', note: 'Exam days only. Requires an exam card or proof of enrolment. Exam preparation and travel days are excluded. This leave is separate from and never deducted from General Leave.', edit: {} },
-        'Public Leave': { kind: 'Granted', days: 13, womenDays: 14, note: 'Sec. 41(2): the regulator sets the holiday calendar and admins upload it. Sec. 41(1) gives 13 days, 14 for women, as the baseline to check it against.', edit: { days: 'Holidays per year', womenDays: 'Holidays per year (women)' } },
-        'Weekly Leave': { kind: 'Granted', weekday: 6, note: 'Sec. 40: one weekly day off. Granted, not requested.', edit: {} }
+        'Public Leave': { kind: 'Granted', days: 13, womenDays: 14, note: 'Sec. 41(2): the regulator sets the holiday calendar; admins add its dates on the Holidays screen. Sec. 41(1) gives 13 days, 14 for women, as the baseline to check each year against.', edit: { days: 'Baseline holidays per year', womenDays: 'Baseline holidays per year (women)' } },
+        'Weekly Leave': { kind: 'Granted', note: 'Sec. 40: one weekly day off, always Saturday. Granted, not requested.', edit: {} }
       };
       const employees = [
         { id: 'sam', name: 'Sam', email: 'sam@example.com', gender: 'Man', married: false, joinDate: '2025-06-10', accrualHours: 1200 },
@@ -279,11 +310,22 @@
         { name: 'Education Leave' }
       ];
       const seedLeaves = [
-        { id: 'sam-general', employee: 'Sam', type: 'General Leave', status: 'Approved', from: '2026-12-18', to: '2026-12-19', reason: 'Family visit' },
+        { id: 'sam-general', employee: 'Sam', type: 'General Leave', status: 'Approved', from: '2026-12-17', to: '2026-12-18', reason: 'Family visit' },
         { id: 'sam-sick', employee: 'Sam', type: 'Sick Leave', status: 'Pending', from: '2026-12-14', to: '2026-12-14', reason: 'Fever' },
         { id: 'priya-maternity', employee: 'Priya', type: 'Maternity Leave', status: 'Approved', expected: '2026-12-18', from: '2026-12-04', to: '2027-03-11', reason: 'Maternity' },
         { id: 'arun-sick-nov', employee: 'Arun', type: 'Sick Leave', status: 'Approved', from: '2026-11-03', to: '2026-11-05', reason: 'Flu', document: true, documentRequired: true },
         { id: 'arun-sick', employee: 'Arun', type: 'Sick Leave', status: 'Pending', from: '2026-12-14', to: '2026-12-18', reason: 'Back injury', document: true, documentRequired: true }
+      ];
+
+      // Public holidays come from the regulator's calendar; office closures are days the employer closes the office. Admins add both on the Holidays screen.
+      // A recurring holiday falls on the same Gregorian date every year from its first date on (e.g. Christmas, International Women's Day). Lunar festivals are added per year.
+      // Sec. 41(1) names two days: May Day for every worker, and International Women's Day for women (the 14th day). They are statutory and cannot be removed.
+      // The other days toward the 13 (14 for women) come from the government's yearly list, which admins add.
+      const seedHolidays = [
+        { id: 'hol-2026-03-08', date: '2026-03-08', name: "International Women's Day", kind: 'public', recurring: true, womenOnly: true, statutory: true },
+        { id: 'hol-2026-05-01', date: '2026-05-01', name: 'May Day (Labour Day)', kind: 'public', recurring: true, statutory: true },
+        { id: 'hol-2026-12-25', date: '2026-12-25', name: 'Christmas Day', kind: 'public', recurring: true },
+        { id: 'hol-2026-12-31', date: '2026-12-31', name: 'Year-end office closure', kind: 'closure' }
       ];
 
       // ---------- State ----------
@@ -297,10 +339,11 @@
       const substituteEntitlements = saved?.substituteEntitlements || [];
       const substituteRequests = saved?.substituteRequests || [];
       const substituteWorkedSubmissions = saved?.substituteWorkedSubmissions || [];
+      const holidays = saved?.holidays || copy(seedHolidays);
       const state = { me: saved?.me || 'Sam', type: 'General Leave', extension: false, extendsId: null, substituteStage: null, workedDates: [], educationDays: [], selectedSubstituteDates: [], adminReviewKind: null, activeSubstituteEntryId: null };
       let activeAdminRequestId = null;
       let calendarMonth = new Date(2026, 11, 1);
-      const persist = () => localStorage.setItem(storageKey, JSON.stringify({ me: state.me, leaves, leaveRules, substituteEntitlements, substituteRequests, substituteWorkedSubmissions }));
+      const persist = () => localStorage.setItem(storageKey, JSON.stringify({ me: state.me, leaves, leaveRules, substituteEntitlements, substituteRequests, substituteWorkedSubmissions, holidays }));
       const rule = (type) => leaveRules[type] || {};
       const num = (type, key) => Number(rule(type)[key]);
 
@@ -317,15 +360,22 @@
       const addDays = (date, days) => { const next = storedDate(date); next.setDate(next.getDate() + days); return inputDate(next); };
       const daysBetween = (from, to) => Math.round((storedDate(to) - storedDate(from)) / 86400000) + 1;
       const formatStoredDate = (date) => storedDate(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-      const storedDays = (entry) => entry.dates ? entry.dates.length : daysBetween(entry.from, entry.to);
+      const storedDays = (entry) => dateList(entry).length;
       // Half days: a single-date General or Sick request can cover the first half (before the break) or the second half (after it).
       const HALF_TYPES = ['General Leave', 'Sick Leave'];
       const HALF_LABELS = { first: 'before break', second: 'after break' };
       const leaveDays = (entry) => entry.half ? 0.5 : storedDays(entry);
       const dayLabel = (entry) => entry.half ? `Half day, ${HALF_LABELS[entry.half]}` : plural(storedDays(entry), 'day');
       const storedRange = (entry) => entry.dates ? entry.dates.map(formatStoredDate).join(', ') : entry.from === entry.to ? formatStoredDate(entry.from) : `${formatStoredDate(entry.from)}–${formatStoredDate(entry.to)}`;
-      const dateList = (entry) => entry.dates || (() => { const dates = []; for (let date = entry.from; date <= entry.to; date = addDays(date, 1)) dates.push(date); return dates; })();
-      const show = (name) => { screens.forEach((screen) => { screen.hidden = screen.dataset.screen !== name; if (!screen.hidden) screen.scrollTop = 0; }); field('open-admin').textContent = ['admin', 'employees', 'employee-profile', 'leave-rules', 'admin-review'].includes(name) ? 'User' : 'Admin'; };
+      // Leave is never taken on a day off. For working-day leave types, Saturdays, public holidays and office closures inside a range are not leave dates:
+      // they are not counted, not charged to a balance and not paid as leave. Maternity, Paternity and Mourning Leave are continuous calendar periods under the Act.
+      const WORKING_DAY_TYPES = ['General Leave', 'Sick Leave', 'Education Leave', 'Substitute Leave'];
+      const countsWorkingDays = (type) => WORKING_DAY_TYPES.includes(type);
+      const dateList = (entry) => {
+        const dates = entry.dates || (() => { const all = []; for (let date = entry.from; date <= entry.to; date = addDays(date, 1)) all.push(date); return all; })();
+        return countsWorkingDays(entry.type) ? dates.filter((date) => !isDayOff(date, employeeFor(entry.employee))) : dates;
+      };
+      const show = (name) => { screens.forEach((screen) => { screen.hidden = screen.dataset.screen !== name; if (!screen.hidden) screen.scrollTop = 0; }); field('open-admin').textContent = ['admin', 'employees', 'employee-profile', 'leave-rules', 'holidays', 'admin-review'].includes(name) ? 'User' : 'Admin'; };
       const screens = [...document.querySelectorAll('[data-screen]')];
 
       // ---------- People and rights ----------
@@ -336,6 +386,21 @@
       const approvedOf = (employeeName, type, exceptId) => leaves.filter((leave) => leave.employee === employeeName && leave.type === type && leave.status === 'Approved' && leave.id !== exceptId);
       const usesFor = (list) => list.flatMap((leave) => dateList(leave).map((date) => ({ date, days: leave.half ? 0.5 : 1, ownerId: leave.id, forcedUnpaid: (leave.unpaidDates || []).includes(date) })));
       const byDate = (a, b) => a.date.localeCompare(b.date);
+
+      // ---------- Days off: Saturdays, public holidays and office closures ----------
+      // A women-only public holiday (e.g. International Women's Day) is a day off only for women; pass no employee to see every holiday (admin view).
+      // The date a holiday falls on in a given year, or null. Feb 29 recurs only in leap years.
+      const occursIn = (holiday, year) => { if (!holiday.recurring) return holiday.date.startsWith(String(year)) ? holiday.date : null; const date = `${year}${holiday.date.slice(4)}`; return date >= holiday.date && inputDate(storedDate(date)) === date ? date : null; };
+      const holidaysOn = (date, employee) => holidays.filter((holiday) => occursIn(holiday, Number(date.slice(0, 4))) === date && (!holiday.womenOnly || !employee || employee.gender === 'Woman'));
+      const isWeeklyOff = (date) => storedDate(date).getDay() === WEEKLY_OFF;
+      const isDayOff = (date, employee) => isWeeklyOff(date) || holidaysOn(date, employee).length > 0;
+      const holidayLabel = (holiday) => `${holiday.kind === 'closure' ? 'Office closed: ' : ''}${holiday.name}${holiday.womenOnly ? ' (women)' : ''}`;
+      const dayOffLabel = (date, employee) => { const found = holidaysOn(date, employee); return found.length ? found.map(holidayLabel).join(' · ') : isWeeklyOff(date) ? 'Weekly off' : ''; };
+      const nextWorkingDay = (date, employee) => { let next = date; while (isDayOff(next, employee)) next = addDays(next, 1); return next; };
+      // The last date of a run of `days` working days starting on `from` (from itself is moved forward to a working day).
+      const addWorkingDays = (from, days, employee) => { let date = nextWorkingDay(from, employee); for (let count = 1; count < days; count += 1) date = nextWorkingDay(addDays(date, 1), employee); return date; };
+      const skippedDaysOff = (from, to, employee) => { const skipped = []; for (let date = from; date <= to; date = addDays(date, 1)) if (isDayOff(date, employee)) skipped.push(date); return skipped; };
+      const latestDayOff = (employee) => { for (let date = todayKey(); date >= inputDate(daysFromToday(-num('Substitute Leave', 'windowDays'))); date = addDays(date, -1)) if (isDayOff(date, employee)) return date; return todayKey(); };
 
       // ---------- Balances and date-level pay allocation ----------
       const sickCreditDates = (employee, until) => {
@@ -490,6 +555,7 @@
           const entitlement = substituteEntitlements.find((item) => item.id === entry.entitlementId);
           if (!entitlement || !usable(entitlement) || remainingOf(entitlement) < entry.portion) { errors.push('One selected worked date is no longer available.'); return; }
           if (!entry.substituteDate || entry.substituteDate <= entitlement.workedDate || entry.substituteDate > entitlement.eligibleUntil) errors.push(`The leave date for worked ${formatStoredDate(entitlement.workedDate)} must be after it and by ${formatStoredDate(entitlement.eligibleUntil)}.`);
+          if (entry.substituteDate && isDayOff(entry.substituteDate, meEmployee())) errors.push(`${formatStoredDate(entry.substituteDate)} is a day off (${dayOffLabel(entry.substituteDate, meEmployee())}). Choose a working day.`);
           if (perDate[entry.substituteDate] > 1) errors.push(`${formatStoredDate(entry.substituteDate)} has more than one full day of substitute leave.`);
           if (overlapsOwnLeave(entry.substituteDate, entry.substituteDate)) errors.push(`You already have other leave on ${formatStoredDate(entry.substituteDate)}.`);
         });
@@ -502,12 +568,15 @@
       const overlapsOwnLeave = (from, to, exceptId, half) => mine().some((leave) => leave.id !== exceptId && leave.status !== 'Rejected' && leave.from <= to && leave.to >= from && !otherHalf(leave, from, to, half));
       const sickRunLength = (from, to) => {
         const taken = new Set(mine().filter((leave) => leave.type === 'Sick Leave' && leave.status !== 'Rejected').flatMap(dateList));
-        let count = daysBetween(from, to);
-        for (let date = addDays(from, -1); taken.has(date); date = addDays(date, -1)) count += 1;
-        for (let date = addDays(to, 1); taken.has(date); date = addDays(date, 1)) count += 1;
+        // Consecutive sick working days: a weekend or holiday between two sick days does not break the run.
+        const me = meEmployee();
+        const step = (date, direction) => { let next = addDays(date, direction); while (isDayOff(next, me)) next = addDays(next, direction); return next; };
+        let count = dateList({ type: 'Sick Leave', employee: state.me, from, to }).length;
+        for (let date = step(from, -1); taken.has(date); date = step(date, -1)) count += 1;
+        for (let date = step(to, 1); taken.has(date); date = step(date, 1)) count += 1;
         return count;
       };
-      const calculatedDays = () => field('to').value && field('from').value ? daysBetween(field('from').value, field('to').value) : 0;
+      const calculatedDays = () => field('to').value && field('from').value ? storedDays({ type: state.type, employee: state.me, from: field('from').value, to: field('to').value }) : 0;
       const needsDocument = () => {
         if (state.type === 'Sick Leave' && calculatedDays()) return sickRunLength(field('from').value, field('to').value) >= num('Sick Leave', 'documentFromDays');
         return state.type === 'Maternity Leave' && state.extension;
@@ -522,7 +591,12 @@
         field('document-label').textContent = state.type === 'Sick Leave' ? `Doctor's note (required: ${calculatedDays() ? sickRunLength(field('from').value, field('to').value) : 0} consecutive sick days)` : "Doctor's recommendation for further rest";
       };
       const selectedHalf = () => HALF_TYPES.includes(state.type) && !field('half-field').hidden ? field('half').value : '';
-      const updateDateTotal = () => { const days = calculatedDays(); field('date-total').textContent = !days ? 'Choose a start date and number of days.' : selectedHalf() ? `Half day on ${formatStoredDate(field('from').value)}, ${HALF_LABELS[selectedHalf()]}` : `To ${formatStoredDate(field('to').value)} · ${plural(days, 'day')}`; };
+      const updateDateTotal = () => {
+        const days = calculatedDays(); const from = field('from').value;
+        if (from && countsWorkingDays(state.type) && isDayOff(from, meEmployee())) { field('date-total').textContent = `${formatStoredDate(from)} is a day off (${dayOffLabel(from, meEmployee())}). Choose a working day.`; return; }
+        const skipped = countsWorkingDays(state.type) && days ? skippedDaysOff(from, field('to').value, meEmployee()) : [];
+        field('date-total').textContent = !days ? 'Choose a start date and number of days.' : selectedHalf() ? `Half day on ${formatStoredDate(from)}, ${HALF_LABELS[selectedHalf()]}` : `To ${formatStoredDate(field('to').value)} · ${plural(days, countsWorkingDays(state.type) ? 'working day' : 'day')}${skipped.length ? ` · skips ${skipped.map((date) => `${formatStoredDate(date)} (${dayOffLabel(date, meEmployee())})`).join(', ')}` : ''}`;
+      };
       const updateCalculatedTo = () => {
         if (selectedHalf()) { field('days').value = '1'; field('days').readOnly = true; }
         // Unplanned sick leave starts as one day and is extended; planned sick leave (appointment details) can be booked as a block.
@@ -530,7 +604,8 @@
         else if (state.type === 'General Leave' || state.type === 'Sick Leave') field('days').readOnly = false;
         if (state.type === 'Sick Leave' && !state.extension && needsAppointment() && Number(field('days').value) > maxPlannedSickDays()) field('days').value = String(maxPlannedSickDays());
         const days = Math.max(0, Math.floor(Number(field('days').value) || 0));
-        field('to').value = days && field('from').value ? addDays(field('from').value, days - 1) : '';
+        const from = field('from').value;
+        field('to').value = days && from ? (countsWorkingDays(state.type) && !isDayOff(from, meEmployee()) ? addWorkingDays(from, days, meEmployee()) : addDays(from, days - 1)) : '';
         updateDateTotal(); updateDocumentRequirement();
       };
       const updateEligibility = () => {
@@ -570,6 +645,7 @@
         const fromDate = from ? storedDate(from) : null;
         if ((type === 'Maternity Leave' || type === 'Paternity Leave') && !state.extension && !field('expected').value) return 'Enter the expected date of delivery.';
         if (type === 'Mourning Leave' && !state.extension && !field('mourning-relation').value) return 'Select the relation to the deceased person.';
+        if (from && countsWorkingDays(type) && isDayOff(from, meEmployee())) return `${formatStoredDate(from)} is a day off (${dayOffLabel(from, meEmployee())}). Leave can only be taken on working days.`;
         if (!from || !days) return 'Choose a start date and number of days.';
         if (type !== 'Mourning Leave' && !field('reason').value.trim()) return 'Add a reason for this leave.';
         if (type === 'General Leave' && !state.extension && fromDate < daysFromToday(2)) return 'General leave must be requested at least 2 days in advance.';
@@ -590,6 +666,8 @@
         if (dates.some((entry) => !entry.date || !entry.note.trim())) return 'Add a date and an exam note for every exam day.';
         if (new Set(dates.map((entry) => entry.date)).size !== dates.length) return 'Each exam day must be unique.';
         if (dates.some((entry) => entry.date < todayKey())) return 'Exam days must be today or in the future.';
+        const offDay = dates.find((entry) => isDayOff(entry.date, meEmployee()));
+        if (offDay) return `${formatStoredDate(offDay.date)} is a day off (${dayOffLabel(offDay.date, meEmployee())}). You don't need leave for it.`;
         if (!field('education-proof').files.length) return 'Upload an exam card or proof of enrolment.';
         if (dates.some((entry) => overlapsOwnLeave(entry.date, entry.date))) return 'One of these exam days overlaps another leave.';
         return '';
@@ -646,10 +724,47 @@
           const values = rule(type);
           const slug = type.replaceAll(' ', '-');
           const inputs = Object.entries(base.edit).map(([key, label]) => `<label for="rule-${slug}-${key}">${label}</label><input id="rule-${slug}-${key}" class="rule-value" data-rule="${type}" data-key="${key}" type="number" min="0" step="1" value="${values[key]}">`).join('');
-          const weekly = type === 'Weekly Leave' ? `<label for="rule-weekly">Weekly day off</label><select id="rule-weekly" class="rule-value" data-rule="${type}" data-key="weekday">${WEEKDAYS.map((day, index) => `<option value="${index}" ${Number(values.weekday) === index ? 'selected' : ''}>${day}</option>`).join('')}</select>` : '';
+          const holidayLink = type === 'Public Leave' ? `<small>${plural(publicCount(calendarMonth.getFullYear()), 'public holiday')} added for ${calendarMonth.getFullYear()}.</small>` : '';
           const warning = type === 'Public Leave' && (Number(values.days) < 13 || Number(values.womenDays) < 14) ? '<small class="error">Below the Sec. 41(1) baseline of 13 days, or 14 for women. Check it matches the regulator\'s calendar.</small>' : '';
-          return `<div class="rule-card"><strong>${type}<span class="tag kind">${base.kind}</span></strong><small>${base.note}</small>${inputs}${weekly}${warning}</div>`;
+          return `<div class="rule-card"><strong>${type}<span class="tag kind">${base.kind}</span></strong><small>${base.note}</small>${inputs}${holidayLink}${warning}</div>`;
         }).join('');
+      };
+      const publicCount = (year, women = false) => holidays.filter((holiday) => holiday.kind === 'public' && occursIn(holiday, year) && (women || !holiday.womenOnly)).length;
+      const holidayYears = () => [...new Set([today().getFullYear(), calendarMonth.getFullYear(), today().getFullYear() + 1, ...holidays.map((holiday) => Number(holiday.date.slice(0, 4)))])].sort();
+      let holidayYear = today().getFullYear();
+      const renderHolidays = () => {
+        field('holiday-year').innerHTML = holidayYears().map((year) => `<option value="${year}" ${year === holidayYear ? 'selected' : ''}>${year}</option>`).join('');
+        const list = holidays.filter((holiday) => occursIn(holiday, holidayYear)).map((holiday) => ({ ...holiday, on: occursIn(holiday, holidayYear) })).sort((a, b) => a.on.localeCompare(b.on));
+        const all = publicCount(holidayYear); const women = publicCount(holidayYear, true);
+        const closures = list.filter((holiday) => holiday.kind === 'closure').length;
+        const below = all < num('Public Leave', 'days') || women < num('Public Leave', 'womenDays');
+        field('holiday-summary').innerHTML = `${plural(all, 'public holiday')}${women !== all ? ` (${women} for women)` : ''} · ${plural(closures, 'office closure day')}${below ? `<br /><span class="error">Below the Sec. 41(1) baseline of ${num('Public Leave', 'days')} days, or ${num('Public Leave', 'womenDays')} for women. Check it against the regulator's calendar.</span>` : ''}`;
+        field('holiday-list').innerHTML = list.length ? list.map((holiday) => `<div class="row"><div><strong>${formatStoredDate(holiday.on)} · ${WEEKDAYS[storedDate(holiday.on).getDay()].slice(0, 3)}</strong><br /><small>${holiday.name}${holiday.recurring ? ' · every year' : ''}${holiday.womenOnly ? ' · women only' : ''}${isWeeklyOff(holiday.on) ? ' · falls on Saturday' : ''}</small></div><span class="tag">${holiday.statutory ? 'Statutory' : holiday.kind === 'closure' ? 'Office closure' : 'Public'}</span>${holiday.statutory ? '' : `<button class="secondary remove-holiday" data-holiday="${holiday.id}" type="button">Remove</button>`}</div>`).join('') : '<p class="muted">No holidays added for this year.</p>';
+      };
+      const openHolidayForm = () => {
+        field('holiday-kind').value = 'public'; field('holiday-from').value = ''; field('holiday-days').value = '1'; field('holiday-name').value = ''; field('holiday-women').checked = false; field('holiday-recurring').checked = false;
+        setHidden('holiday-women-field', false); setHidden('holiday-error', true);
+        renderHolidays(); show('holidays');
+      };
+      const addHolidays = () => {
+        const kind = field('holiday-kind').value; const from = field('holiday-from').value; const days = Math.floor(Number(field('holiday-days').value) || 0); const name = field('holiday-name').value.trim();
+        const womenOnly = kind === 'public' && field('holiday-women').checked;
+        const recurring = field('holiday-recurring').checked;
+        const error = (message) => { field('holiday-error').textContent = message; setHidden('holiday-error', false); };
+        if (!from || days < 1) { error('Choose a start date and number of days.'); return; }
+        if (!name) { error('Add a name for this day off.'); return; }
+        const dates = Array.from({ length: days }, (_, index) => addDays(from, index));
+        // A recurring day also clashes with a one-off holiday on the same date in a later year.
+        const taken = dates.find((date) => holidaysOn(date, null).length || (recurring && holidays.some((holiday) => holiday.date > date && holiday.date.slice(4) === date.slice(4))));
+        if (taken) { error(holidaysOn(taken, null).some((holiday) => holiday.statutory) ? `${formatStoredDate(taken)} is already a statutory holiday.` : `${formatStoredDate(taken)} is already a holiday or office closure${recurring ? ' in this or a later year' : ''}. Remove it first to change it.`); return; }
+        // A public holiday on a Saturday is still recorded: it is part of the regulator's calendar and counts toward the Sec. 41 baseline.
+        // A one-off closure on a Saturday changes nothing; a recurring one is kept, because the date falls on other weekdays in later years.
+        const added = kind === 'closure' && !recurring ? dates.filter((date) => !isWeeklyOff(date)) : dates;
+        if (!added.length) { error('Saturdays are already the weekly day off.'); return; }
+        added.forEach((date) => holidays.push({ id: `hol-${date}`, date, name, kind, ...(recurring ? { recurring: true } : {}), ...(womenOnly ? { womenOnly: true } : {}) }));
+        holidayYear = Number(from.slice(0, 4));
+        saveAndRender(); openHolidayForm();
+        field('holiday-summary').insertAdjacentHTML('afterbegin', `<span class="success">Added ${plural(added.length, 'day')}${recurring ? ', every year' : ''}${added.length < dates.length ? ' (Saturdays skipped)' : ''}: ${name}.</span><br />`);
       };
       const adminReviewItems = () => {
         const leaveItems = leaves.filter((request) => request.status === 'Pending').map((request) => ({ id: request.id, kind: 'leave', title: `${request.employee} · ${request.extension ? `${request.type} extension` : request.type}`, detail: `${storedRange(request)} · ${dayLabel(request)} · ${payTreatment(request)}${request.documentRejected ? ' · awaiting new evidence' : ''}` }));
@@ -682,14 +797,14 @@
         field('substitute-detail-list').innerHTML = `<p class="muted">Notes: ${request.notes || 'None'}</p>${request.entries.map((entry) => `<div class="row"><div><strong>Leave ${formatStoredDate(entry.substituteDate)}${entry.portion === 0.5 ? ' (half day)' : ''}</strong><br /><small>Worked ${formatStoredDate(entry.workedDate)} · ${entry.status}${entry.decisionNote ? ` · ${entry.decisionNote}` : ''}</small></div><span class="tag">${entry.status}</span></div>`).join('')}`;
       };
       const renderWorkedDates = () => {
-        field('worked-date-list').innerHTML = state.workedDates.map((date, index) => `<div class="row"><div><label for="worked-date-${index}">Worked date ${index + 1}</label><input id="worked-date-${index}" class="worked-date" data-index="${index}" type="date" value="${date}" min="${inputDate(daysFromToday(-num('Substitute Leave', 'windowDays')))}" max="${todayKey()}" /></div>${state.workedDates.length > 1 ? `<button class="secondary remove-worked-date" data-index="${index}" type="button">Remove</button>` : ''}</div>`).join('');
+        field('worked-date-list').innerHTML = state.workedDates.map((date, index) => `<div class="row"><div><label for="worked-date-${index}">Worked date ${index + 1}</label><input id="worked-date-${index}" class="worked-date" data-index="${index}" type="date" value="${date}" min="${inputDate(daysFromToday(-num('Substitute Leave', 'windowDays')))}" max="${todayKey()}" /><small class="worked-date-label">${date ? dayOffLabel(date, meEmployee()) || 'Working day' : ''}</small></div>${state.workedDates.length > 1 ? `<button class="secondary remove-worked-date" data-index="${index}" type="button">Remove</button>` : ''}</div>`).join('');
       };
       const renderEducationDays = () => {
         field('education-day-list').innerHTML = state.educationDays.map((entry, index) => `<div class="education-day"><label for="education-date-${index}">Exam day ${index + 1}</label><input id="education-date-${index}" class="education-date" data-index="${index}" type="date" value="${entry.date}" min="${todayKey()}" /><label for="education-exam-${index}">What exam is this?</label><input id="education-exam-${index}" class="education-exam" data-index="${index}" type="text" value="${entry.note}" placeholder="e.g. Labour Law final exam" />${state.educationDays.length > 1 ? `<button class="secondary remove-education-day" data-index="${index}" type="button">Remove</button>` : ''}</div>`).join('');
       };
       const renderAvailableSubstituteDates = () => {
         const available = substituteEntitlements.filter(usable);
-        field('available-substitute-list').innerHTML = available.length ? available.map((item) => { const earliest = addDays(item.workedDate, 1); const suggested = earliest > todayKey() ? earliest : todayKey(); return `<div class="substitute-row"><label class="check"><input class="substitute-selection" data-entitlement="${item.id}" type="checkbox" />Worked ${formatStoredDate(item.workedDate)} · use by ${formatStoredDate(item.eligibleUntil)}</label><div class="date-grid"><input class="substitute-date" data-entitlement="${item.id}" type="date" value="${suggested <= item.eligibleUntil ? suggested : item.eligibleUntil}" min="${earliest}" max="${item.eligibleUntil}" aria-label="Substitute leave date" /><select class="portion" data-entitlement="${item.id}" aria-label="Full or half day">${remainingOf(item) >= 1 ? '<option value="1">Full day</option>' : ''}<option value="0.5">Half day</option></select></div></div>`; }).join('') : '<p class="muted">No approved substitute days are available yet.</p>';
+        field('available-substitute-list').innerHTML = available.length ? available.map((item) => { const earliest = addDays(item.workedDate, 1); const suggested = nextWorkingDay(earliest > todayKey() ? earliest : todayKey(), meEmployee()); return `<div class="substitute-row"><label class="check"><input class="substitute-selection" data-entitlement="${item.id}" type="checkbox" />Worked ${formatStoredDate(item.workedDate)} · use by ${formatStoredDate(item.eligibleUntil)}</label><div class="date-grid"><input class="substitute-date" data-entitlement="${item.id}" type="date" value="${suggested <= item.eligibleUntil ? suggested : item.eligibleUntil}" min="${earliest}" max="${item.eligibleUntil}" aria-label="Substitute leave date" /><select class="portion" data-entitlement="${item.id}" aria-label="Full or half day">${remainingOf(item) >= 1 ? '<option value="1">Full day</option>' : ''}<option value="0.5">Half day</option></select></div></div>`; }).join('') : '<p class="muted">No approved substitute days are available yet.</p>';
       };
       const setSubstituteStage = (stage) => {
         state.type = 'Substitute Leave'; state.extension = false; state.substituteStage = stage;
@@ -700,13 +815,12 @@
         field('reason-label').textContent = stage === 'worked' ? 'Note for your employer (what work, which project)' : 'Notes (optional)';
         field('reason').value = '';
         setHidden('add-worked-date', stage !== 'worked'); setHidden('worked-date-list', stage !== 'worked'); setHidden('available-substitute-list', stage !== 'request');
-        field('substitute-instruction').textContent = stage === 'worked' ? 'Add the weekly days off or public holidays you worked. Your employer checks each date separately.' : 'Choose approved worked dates and a leave date for each one.';
-        if (stage === 'worked') { state.workedDates = [todayKey()]; renderWorkedDates(); }
+        field('substitute-instruction').textContent = stage === 'worked' ? 'Add the Saturdays, public holidays or office closure days you worked. Your employer checks each date separately.' : 'Choose approved worked dates and a leave date for each one.';
+        if (stage === 'worked') { state.workedDates = [latestDayOff(meEmployee())]; renderWorkedDates(); }
         else renderAvailableSubstituteDates();
         show('dates');
       };
       const attendanceFor = (date) => {
-        if (date.getDay() === num('Weekly Leave', 'weekday')) return 'Weekly off';
         const late = date.getDate() === 11 ? '18m late' : date.getDate() === 3 ? '6m late' : '0m late';
         return `8h · ${late}`;
       };
@@ -720,8 +834,14 @@
         for (let day = 1; day <= count; day += 1) {
           const date = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), day);
           const key = inputDate(date);
-          const events = entries.filter((entry) => entry.dates ? entry.dates.includes(key) : key >= entry.from && key <= entry.to).map((entry) => `<span class="calendar-event ${entry.status.toLowerCase()}" title="${entry.employee} · ${entry.type} · ${entry.status}">${entry.half ? '½ ' : ''}${role === 'admin' ? `${entry.employee} · ${entry.type} · ${payTreatment(entry)}` : entry.status}</span>`).join('');
-          cells += `<div class="day"><strong>${day}</strong>${events || (role === 'admin' ? '' : `<small>${attendanceFor(date)}</small>`)}</div>`;
+          const viewer = role === 'admin' ? null : meEmployee();
+          const dayHolidays = holidaysOn(key, viewer);
+          const offLabel = dayOffLabel(key, viewer);
+          const offClass = !dayHolidays.length ? '' : dayHolidays.some((holiday) => holiday.kind === 'public') ? 'holiday' : 'closure';
+          // Admins see holidays and closures as calendar items; Saturdays are not repeated on every admin week.
+          const off = !offLabel ? '' : role === 'admin' ? (offClass ? `<span class="calendar-event ${offClass}" title="${offLabel}">${offLabel}</span>` : '') : `<small class="${offClass}" title="${offLabel}">${offLabel}</small>`;
+          const events = entries.filter((entry) => (entry.dates || countsWorkingDays(entry.type) ? dateList(entry).includes(key) : key >= entry.from && key <= entry.to)).map((entry) => `<span class="calendar-event ${entry.status.toLowerCase()}" title="${entry.employee} · ${entry.type} · ${entry.status}">${entry.half ? '½ ' : ''}${role === 'admin' ? `${entry.employee} · ${entry.type} · ${payTreatment(entry)}` : entry.status}</span>`).join('');
+          cells += `<div class="day${offLabel ? ' off' : ''}"><strong>${day}</strong>${off}${events || (role === 'admin' || offLabel ? '' : `<small>${attendanceFor(date)}</small>`)}</div>`;
         }
         grid.innerHTML = cells;
         document.querySelectorAll(`[data-screen="${role === 'admin' ? 'admin' : 'home'}"] .calendar-title`).forEach((title) => { title.textContent = calendarMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }); });
@@ -746,10 +866,10 @@
         const from = field('from'); const days = field('days');
         from.readOnly = false; days.readOnly = false; from.min = ''; from.max = ''; days.min = '1'; days.max = ''; from.value = '';
         if (base) {
-          from.value = addDays(base.to, 1); from.readOnly = true;
+          from.value = countsWorkingDays(type) ? nextWorkingDay(addDays(base.to, 1), meEmployee()) : addDays(base.to, 1); from.readOnly = true;
           days.value = type === 'Maternity Leave' ? String(num('Maternity Leave', 'extensionDays')) : sick ? '2' : '1';
           if (type === 'Maternity Leave') days.max = String(num('Maternity Leave', 'extensionDays'));
-        } else if (type === 'General Leave') { from.value = inputDate(daysFromToday(2)); from.min = from.value; days.value = '2'; }
+        } else if (type === 'General Leave') { from.min = inputDate(daysFromToday(2)); from.value = nextWorkingDay(from.min, meEmployee()); days.value = '2'; }
         else if (sick) { from.value = todayKey(); from.min = inputDate(daysFromToday(-num('Sick Leave', 'backdateDays'))); from.max = inputDate(daysFromToday(num('Sick Leave', 'aheadDays'))); days.value = '1'; days.readOnly = true; }
         else if (mourning) { from.value = todayKey(); from.min = inputDate(daysFromToday(-5)); from.max = todayKey(); days.value = ''; days.readOnly = true; field('mourning-eligibility').textContent = 'Select a relation to see eligible days.'; }
         else if (delivery) { field('expected').value = inputDate(daysFromToday(14)); }
@@ -772,6 +892,7 @@
           else if (dates.some((date) => !date || date > todayKey())) error = 'Worked dates cannot be empty or in the future.';
           else if (dates.some((date) => date < earliest)) error = `Worked dates older than ${num('Substitute Leave', 'windowDays')} days can no longer be claimed.`;
           else if (new Set(dates).size !== dates.length) error = 'Each worked date must be unique.';
+          else if (dates.some((date) => !isDayOff(date, meEmployee()))) error = 'Worked dates must be a Saturday, a public holiday or an office closure day.';
           else if (dates.some((date) => previouslyClaimed.includes(date))) error = 'One of these worked dates is already claimed.';
           else if (!field('reason').value.trim()) error = 'Add a note so your employer can check the work.';
           field('review-dates').textContent = `${plural(dates.length, 'worked date')} for validation`;
@@ -792,7 +913,7 @@
         const days = calculatedDays();
         field('review-type').textContent = state.extension ? `${state.type} extension` : state.type;
         field('review-dates').textContent = !days ? '—' : selectedHalf() ? formatStoredDate(field('from').value) : `${formatStoredDate(field('from').value)} – ${formatStoredDate(field('to').value)}`;
-        field('review-days').textContent = selectedHalf() ? dayLabel({ half: selectedHalf() }) : plural(days, 'day');
+        field('review-days').textContent = selectedHalf() ? dayLabel({ half: selectedHalf() }) : plural(days, countsWorkingDays(state.type) ? 'working day' : 'day');
         field('review-reason').textContent = state.type === 'Mourning Leave' ? (field('mourning-relation').selectedOptions[0]?.text || '—') : `${field('reason').value.trim() || '—'}${needsAppointment() && field('appointment').value.trim() ? ` · Appointment: ${field('appointment').value.trim()}` : ''}`;
         return formErrors();
       };
@@ -851,7 +972,7 @@
       const adminDraft = () => {
         const request = leaves.find((item) => item.id === activeAdminRequestId);
         const draft = { ...request, unpaidDates: [...document.querySelectorAll('.unpaid-date:checked')].map((box) => box.dataset.date) };
-        if (!field('admin-reschedule').hidden && field('admin-from').value && Number(field('admin-days-input').value) > 0) { draft.from = field('admin-from').value; draft.to = addDays(draft.from, Number(field('admin-days-input').value) - 1); if (draft.from !== draft.to) delete draft.half; }
+        if (!field('admin-reschedule').hidden && field('admin-from').value && Number(field('admin-days-input').value) > 0) { draft.from = field('admin-from').value; const days = Number(field('admin-days-input').value); draft.to = countsWorkingDays(draft.type) ? addWorkingDays(draft.from, days, employeeFor(draft.employee)) : addDays(draft.from, days - 1); if (draft.from !== draft.to) delete draft.half; }
         return draft;
       };
       const resetAdminForm = () => { field('admin-note').value = ''; setHidden('admin-error', true); field('approve').disabled = false; field('disapprove').disabled = false; field('reject-document').disabled = false; };
@@ -898,7 +1019,7 @@
         show('admin-review');
       };
       const renderAdminWorkedValidation = (submission) => {
-        field('admin-substitute-validation-list').innerHTML = submission.entries.map((entry) => `<div class="row"><div><strong>${formatStoredDate(entry.workedDate)} · ${WEEKDAYS[storedDate(entry.workedDate).getDay()]}</strong><br /><small>${entry.status === 'Pending' ? `Awaiting decision · expires ${formatStoredDate(addDays(entry.workedDate, num('Substitute Leave', 'windowDays')))}` : entry.status}${entry.note ? ` · ${entry.note}` : ''}</small></div><span><button class="secondary worked-date-decision" data-entry="${entry.id}" data-decision="Approved" type="button" ${entry.status !== 'Pending' ? 'disabled' : ''}>Approve</button> <button class="danger worked-date-decision" data-entry="${entry.id}" data-decision="Rejected" type="button" ${entry.status !== 'Pending' ? 'disabled' : ''}>Reject</button></span></div>`).join('');
+        field('admin-substitute-validation-list').innerHTML = submission.entries.map((entry) => `<div class="row"><div><strong>${formatStoredDate(entry.workedDate)} · ${WEEKDAYS[storedDate(entry.workedDate).getDay()]}</strong><br /><small>${dayOffLabel(entry.workedDate, employeeFor(submission.employee)) || 'Working day'}</small><br /><small>${entry.status === 'Pending' ? `Awaiting decision · expires ${formatStoredDate(addDays(entry.workedDate, num('Substitute Leave', 'windowDays')))}` : entry.status}${entry.note ? ` · ${entry.note}` : ''}</small></div><span><button class="secondary worked-date-decision" data-entry="${entry.id}" data-decision="Approved" type="button" ${entry.status !== 'Pending' ? 'disabled' : ''}>Approve</button> <button class="danger worked-date-decision" data-entry="${entry.id}" data-decision="Rejected" type="button" ${entry.status !== 'Pending' ? 'disabled' : ''}>Reject</button></span></div>`).join('');
       };
       const openSubstituteEntryReview = (request, entry) => {
         state.adminReviewKind = 'substitute-entry'; activeAdminRequestId = request.id; state.activeSubstituteEntryId = entry.id;
@@ -941,6 +1062,7 @@
           if (status === 'Approved' && draft.unpaidDates.length && !note) { adminError('Add a note explaining why the evidence was not accepted.'); return; }
           if (status === 'Approved' && rescheduled) {
             if (!note) { adminError('Add a note explaining the reduced or rescheduled dates.'); return; }
+            if (countsWorkingDays(draft.type) && isDayOff(draft.from, employeeFor(draft.employee))) { adminError(`${formatStoredDate(draft.from)} is a day off (${dayOffLabel(draft.from, employeeFor(draft.employee))}). Choose a working day.`); return; }
             if (leaves.some((leave) => leave.id !== request.id && leave.employee === request.employee && leave.status !== 'Rejected' && leave.from <= draft.to && leave.to >= draft.from && !otherHalf(leave, draft.from, draft.to, draft.half))) { adminError('The new dates overlap another leave for this employee.'); return; }
             request.originalFrom = request.from; request.originalTo = request.to; request.from = draft.from; request.to = draft.to; if (!draft.half) delete request.half;
           }
@@ -957,6 +1079,7 @@
         if (!window.confirm('Reset all leave data to the demo state?')) return;
         leaves.splice(0, leaves.length, ...copy(seedLeaves));
         [substituteEntitlements, substituteRequests, substituteWorkedSubmissions].forEach((list) => list.splice(0, list.length));
+        holidays.splice(0, holidays.length, ...copy(seedHolidays));
         Object.keys(leaveRules).forEach((key) => delete leaveRules[key]);
         Object.assign(leaveRules, ruleValues(defaultRules));
         state.me = 'Sam';
@@ -968,6 +1091,16 @@
       field('open-admin').addEventListener('click', () => { const adminMode = field('open-admin').textContent === 'User'; renderAll(); show(adminMode ? 'home' : 'admin'); });
       field('open-employees').addEventListener('click', () => { renderEmployees(); show('employees'); });
       field('open-rules').addEventListener('click', () => { renderRules(); show('leave-rules'); });
+      field('open-holidays').addEventListener('click', () => { holidayYear = calendarMonth.getFullYear(); openHolidayForm(); });
+      field('holiday-kind').addEventListener('change', () => { setHidden('holiday-women-field', field('holiday-kind').value !== 'public'); field('holiday-women').checked = false; });
+      field('holiday-year').addEventListener('change', (event) => { holidayYear = Number(event.target.value); renderHolidays(); });
+      field('add-holiday').addEventListener('click', addHolidays);
+      field('holiday-list').addEventListener('click', (event) => {
+        const button = event.target.closest('.remove-holiday'); if (!button) return;
+        const index = holidays.findIndex((holiday) => holiday.id === button.dataset.holiday); if (index < 0 || holidays[index].statutory) return;
+        if (!window.confirm(holidays[index].recurring ? `Remove ${holidays[index].name} from every year?` : `Remove ${holidays[index].name} on ${formatStoredDate(holidays[index].date)}?`)) return;
+        holidays.splice(index, 1); saveAndRender(); renderHolidays();
+      });
       field('employee-list').addEventListener('click', (event) => { const button = event.target.closest('[data-employee]'); if (!button) return; renderEmployeeProfile(button.dataset.employee); show('employee-profile'); });
       field('profile-substitute').addEventListener('click', (event) => {
         const button = event.target.closest('.revoke-entitlement'); if (!button) return;
@@ -1000,11 +1133,11 @@
       field('expected').addEventListener('input', () => { field('from').value = ''; updateEligibility(); });
       field('mourning-relation').addEventListener('change', updateMourningEligibility);
       field('mourning-religious').addEventListener('change', updateMourningEligibility);
-      field('add-worked-date').addEventListener('click', () => { state.workedDates.push(todayKey()); renderWorkedDates(); });
+      field('add-worked-date').addEventListener('click', () => { state.workedDates.push(latestDayOff(meEmployee())); renderWorkedDates(); });
       field('add-education-day').addEventListener('click', () => { state.educationDays.push({ date: inputDate(daysFromToday(2)), note: '' }); renderEducationDays(); });
       field('education-day-list').addEventListener('input', (event) => { const index = Number(event.target.dataset.index); if (event.target.matches('.education-date')) state.educationDays[index].date = event.target.value; if (event.target.matches('.education-exam')) state.educationDays[index].note = event.target.value; });
       field('education-day-list').addEventListener('click', (event) => { const button = event.target.closest('.remove-education-day'); if (!button) return; state.educationDays.splice(Number(button.dataset.index), 1); renderEducationDays(); });
-      field('worked-date-list').addEventListener('input', (event) => { if (event.target.matches('.worked-date')) state.workedDates[Number(event.target.dataset.index)] = event.target.value; });
+      field('worked-date-list').addEventListener('input', (event) => { if (!event.target.matches('.worked-date')) return; const date = event.target.value; state.workedDates[Number(event.target.dataset.index)] = date; event.target.nextElementSibling.textContent = date ? dayOffLabel(date, meEmployee()) || 'Working day' : ''; });
       field('worked-date-list').addEventListener('click', (event) => { const button = event.target.closest('.remove-worked-date'); if (!button) return; state.workedDates.splice(Number(button.dataset.index), 1); renderWorkedDates(); });
       field('submit-worked-dates').addEventListener('click', () => setSubstituteStage('worked'));
       field('new-substitute-request').addEventListener('click', () => setSubstituteStage('request'));

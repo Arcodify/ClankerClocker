@@ -4,7 +4,33 @@
 
 This log uses prototype versions, not calendar dates. Increment the minor version for each major flow or UI change. Increment the patch version for wording, spacing, or small interaction fixes.
 
-Current version: **Prototype v0.13.2**
+Current version: **Prototype v0.15.0**
+
+## Prototype v0.15.0 — Leave on working days only
+
+- Leave is never taken on a day off (owner decision). General, Sick, Education and Substitute Leave cannot start on a Saturday, public holiday or office closure day. *Days* counts working days and the end date skips days off. Skipped days are listed under the dates, are not charged to a balance and are not shown as leave on the calendar.
+- Exam days and substitute leave dates must be working days. Extensions start on the next working day. The General Leave default start date moves to the next working day.
+- The consecutive sick run counts working days, and a day off between sick days does not break it.
+- Admin reschedules use working days and refuse a start on a day off.
+- Maternity, Paternity and Mourning Leave stay calendar periods that ignore days off (owner decision): 98 days means 98 consecutive calendar days.
+- Only working days count toward the 20-day General Leave rule; days off and leave days are not Present Days. This is now stated explicitly.
+- Owner decision confirmed: work on any non-working day (Saturday, public holiday or office closure) earns Substitute Leave.
+- Demo data: Sam's approved General Leave moved to Thu 17 – Fri 18 Dec, so it no longer includes a Saturday.
+
+## Prototype v0.14.1 — Statutory holidays
+
+- Seeded the two days Sec. 41(1) names as recurring statutory holidays: May Day (Labour Day, 1 May) for everyone and International Women's Day (8 March) for women only. They are tagged *Statutory* and cannot be removed. The other 11 days come from the government's yearly list and are added by admins.
+
+## Prototype v0.14.0 — Holidays and office closures
+
+- Added an Admin *Holidays* screen. Admins add public holidays (the regulator's calendar) and office closure days, each with a start date, a number of days and a name, and can remove them. The list is shown per year.
+- A day can repeat every year on the same date (e.g. Christmas, International Women's Day). Lunar festivals are added per year. Removing a recurring day removes it from every year; a recurring 29 February occurs only in leap years.
+- A public holiday can be marked women only; it counts toward the women's baseline only. The Sec. 41(1) baseline warning (13, or 14 for women) now checks the year's added public holidays. The Public Leave rule card holds the baseline values.
+- Saturdays are always the weekly day off (owner decision). The weekly day-off selector is removed from Leave rules.
+- One holiday or closure per date, including the future dates of recurring days. A public holiday on a Saturday is kept; a one-off closure on a Saturday is skipped.
+- Both calendars show public holidays and office closures by name. The employee calendar shows them instead of the work record.
+- Substitute worked dates must fall on a Saturday, public holiday or office closure day. The form defaults to the latest such day, and both the form and the admin validation show what kind of day each date is.
+- Reset demo restores the demo holidays (Christmas Day, recurring; 31 Dec 2026 office closure).
 
 ## Prototype v0.13.2 — Education leave exam-day entries
 

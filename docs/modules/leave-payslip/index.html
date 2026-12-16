@@ -168,7 +168,7 @@
           <article class="leave-card">
             <h3>Substitute Leave <span class="tag facility">Facility</span></h3>
             <ul>
-              <li>Earned by work on a <strong>weekly day off or public holiday</strong>. No 6-hour or travel condition.</li>
+              <li>Earned by work on a <strong>Saturday, public holiday or office closure day</strong>. No 6-hour or travel condition.</li>
               <li><strong>Two stages:</strong> the employee submits worked dates with a note; the employer validates each date; each approved date gives 1 day.</li>
               <li>Use <strong>after the worked date</strong> and <strong>within 21 days</strong> of it. Deadlines never extend each other.</li>
               <li>Full or <strong>half day</strong>; two halves may share a date.</li>
@@ -191,15 +191,18 @@
           <article class="leave-card">
             <h3>Public Leave <span class="tag granted">Granted</span></h3>
             <ul>
-              <li>The <strong>regulator's holiday calendar</strong>, uploaded by admins each year.</li>
-              <li>Warns when it falls below the Sec. 41(1) baseline of <strong>13 days</strong>, <strong>14 for women</strong>.</li>
+              <li>Built in and not removable: <strong>May Day</strong> (1 May) for everyone and <strong>International Women's Day</strong> (8 March) for women, the two days Sec. 41(1) names.</li>
+              <li>The rest of the <strong>regulator's holiday calendar</strong> is added by admins on the <strong>Holidays</strong> screen.</li>
+              <li>Admins also add <strong>office closure</strong> days: paid days off that do not count toward the baseline.</li>
+              <li>A day can <strong>repeat every year</strong> on the same date (e.g. Christmas, Women's Day); lunar festivals are added per year. A public holiday can be <strong>women only</strong>.</li>
+              <li>Warns when a year falls below the Sec. 41(1) baseline of <strong>13 days</strong>, <strong>14 for women</strong>.</li>
             </ul>
             <p class="source">Sec. 41(2)</p>
           </article>
           <article class="leave-card">
             <h3>Weekly Leave <span class="tag granted">Granted</span></h3>
             <ul>
-              <li><strong>One day off each week</strong>, configured as a weekday (default Saturday) and shown as <em>Weekly off</em> on the calendar.</li>
+              <li><strong>One day off each week</strong>, always <strong>Saturday</strong>, shown as <em>Weekly off</em> on the calendar.</li>
               <li>The English PDF's "each month" is treated as a translation error.</li>
             </ul>
             <p class="source">Sec. 40</p>
@@ -248,7 +251,9 @@ Applied tardiness = max(0, monthly tardiness − grace)   → payslip only</pre>
             <li><strong>Standard day</strong> = 8 paid hours (7 worked + a 1-hour paid break). Hourly rate = daily rate ÷ 8.</li>
             <li><strong>Tardiness:</strong> time short of 7 worked hours on a working day. Deducted from pay on the payslip; <strong>never reduces General Leave</strong>. Grace and deduction rules belong to the payslip module.</li>
             <li><strong>Overtime:</strong> time beyond 7 worked hours on a working day. Paid as money; no accrual.</li>
-            <li><strong>Holiday work:</strong> earns Substitute Leave only; never overtime and never accrual.</li>
+            <li><strong>Days off</strong> (Saturdays, public holidays, office closures) are never leave days. General, Sick, Education and Substitute Leave count working days only and skip days off; Maternity, Paternity and Mourning are calendar periods that ignore days off (98 days = 98 calendar days).</li>
+            <li><strong>Only working days count toward the 20-day rule.</strong> Days off and leave days accrue nothing.</li>
+            <li><strong>Holiday work</strong> (Saturday, public holiday or office closure): earns Substitute Leave only; never overtime and never accrual.</li>
           </ul>
           <div class="calc">
             <div><label for="present">Present days</label><input id="present" type="number" min="0" value="24" /></div>
@@ -265,13 +270,13 @@ Applied tardiness = max(0, monthly tardiness − grace)   → payslip only</pre>
           <table>
             <thead><tr><th>Sheet column</th><th>Source</th></tr></thead>
             <tbody>
-              <tr><td>Present Days</td><td>Working days with tracked time (not leave, weekly days off or public holidays)</td></tr>
+              <tr><td>Present Days</td><td>Working days with tracked time (not leave, Saturdays, public holidays or office closures)</td></tr>
               <tr><td>Paid Leaves Days</td><td>Paid allocated leave dates in the month, of any type</td></tr>
               <tr><td>Unpaid Leaves Days</td><td>Unpaid allocated dates: exhausted balances, sick dates not accepted, maternity days after 60, maternity extensions</td></tr>
               <tr><td>Unpaid Leaves (amount)</td><td>Unpaid Leaves Days × Daily Rate</td></tr>
               <tr><td>Overtime (hrs)</td><td>Time beyond 7 worked hours on working days × Hourly Rate</td></tr>
               <tr><td>Tardiness (hrs)</td><td>Monthly tardiness minus the grace (never below 0) × Hourly Rate</td></tr>
-              <tr><td>Check</td><td>Present + paid + unpaid leave days + weekly days off + public holidays = days in the month</td></tr>
+              <tr><td>Check</td><td>Present + paid + unpaid leave days + Saturdays + public holidays + office closures = days in the month</td></tr>
               <tr><td>Leave payout (days)</td><td>Last payslip of the year: General and Sick days above the caps. Final payslip: the whole General and Sick balances. Not leave days, so outside the Check</td></tr>
             </tbody>
           </table>
