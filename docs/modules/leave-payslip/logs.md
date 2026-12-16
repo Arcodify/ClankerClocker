@@ -4,7 +4,14 @@
 
 This log uses prototype versions, not calendar dates. Increment the minor version for each major flow or UI change. Increment the patch version for wording, spacing, or small interaction fixes.
 
-Current version: **Prototype v0.13.1**
+Current version: **Prototype v0.13.2**
+
+## Prototype v0.13.2 — Education leave exam-day entries
+
+- Added Education Leave as a separate employee request screen.
+- Added repeatable exam-day rows with add/remove controls; every row captures a date and the exam note for that date.
+- Required an exam card or proof of enrolment, allowed multiple non-consecutive exam days, and kept the request separate from General Leave.
+- Added the education request to the architecture, rules overview, admin review and calendar model.
 
 ## Prototype v0.13.1 — Planned sick leave
 

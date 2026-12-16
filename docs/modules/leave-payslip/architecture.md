@@ -17,7 +17,7 @@ All dates use the Gregorian calendar. "Month" means a calendar month and "year" 
 | Kind | Leave types | What the employer can do |
 | --- | --- | --- |
 | Right | Sick Leave, Maternity Leave (and its extension), Paternity Leave, Mourning Leave on a statutory basis | Approval is a formality. The employer cannot refuse the leave. It can request new evidence, or mark individual dates as **not accepted** when the evidence is invalid. Not-accepted sick dates are unpaid **and still use the sick balance**. Not-accepted mourning and paternity dates are charged to General Leave (see Mourning Leave and Paternity Leave). |
-| Facility | General Leave, Mourning Leave for an "other" relation, Substitute Leave | Approve, reject, reduce or reschedule, always with a recorded note. |
+| Facility | General Leave, Education Leave, Mourning Leave for an "other" relation, Substitute Leave | Approve, reject, reduce or reschedule, always with a recorded note. |
 | Granted | Public Leave, Weekly Leave | Public Leave is the regulator's holiday calendar, uploaded by admins; Weekly Leave is configured. Employees do not request them. |
 
 **Paternity Leave.** Sec. 51 exempts "sick leave, mourning leave and maternity leave" from being a facility. Paternity leave is granted in Sec. 45(7), inside the Maternity leave section, but is named separately as "maternity care leave", so the Act is not explicit. Owner decision: it is a **right**. Admins cannot refuse it, but can mark dates as not accepted when the claim is not valid.
@@ -27,6 +27,16 @@ All dates use the Gregorian calendar. "Month" means a calendar month and "year" 
 The global leave configuration is the source of truth for employer-adjustable values (see the *Leave rules* screen in the prototype). The employee directory provides the employee id, join date, gender and marital status (for maternity, paternity and mourning eligibility), and the attendance record of days actually worked.
 
 Balances are derived from configuration, attendance and approved allocation records. They are never typed onto request cards. Every rule change must be versioned so a later configuration edit does not rewrite payslips that were already sent.
+
+## Education Leave
+
+Education Leave is a separate, non-accruing leave type for employees studying on their own initiative. It is an employer facility and is never deducted from, charged to, or substituted with General Leave.
+
+- Only examination days qualify. Preparation days, study days and travel days do not qualify.
+- An employee submits one request containing one or more exam-day entries. Each entry has a calendar date and a required note naming the exam on that date (for example, "Labour Law final exam"). Dates may be non-consecutive.
+- The request must include an exam card or proof of enrolment. The proof applies to the request; the per-date exam notes remain part of the request audit record.
+- Dates must be unique, must not overlap the employee's pending or approved leave, and are approved or rejected as one facility request in the prototype. A rejection, reduction or reschedule requires an admin note.
+- Every approved education date is paid according to the employer's education-leave policy and creates no General Leave balance use. The payslip input identifies the dates as Education Leave separately from General Leave.
 
 ## Date-level pay allocation
 
@@ -152,6 +162,7 @@ Sick Leave and General Leave are the only accumulating balances. Each employee h
 | Paternity | Employee chooses | 15 | Required | — |
 | Mourning | Today, or up to 5 calendar days back | 13, or employee-proposed up to 13 for "Other" | Not asked | Employer may ask if the relation is doubtful |
 | Substitute | After the worked date, within 21 days | Full or half day per entitlement | Note required for worked dates | Note |
+| Education | Employee chooses exam dates | One or more whole exam days; dates can be non-consecutive | Optional request note; required exam note per date | Exam card or proof of enrolment |
 
 **Doctor's note threshold.** Owner decision: a note is required once the consecutive sick-leave run (the initial request plus any adjacent sick requests and extensions) reaches **3 days**. One day plus a two-day extension therefore needs a note, and a single sick day never does, even when backdated. A half sick day counts as a full day in the run (owner decision). This is one day stricter than Sec. 44(2), which requires a certificate for *more than* three consecutive days.
 
@@ -179,13 +190,15 @@ Extensions are available for Sick Leave (while pending or approved), General Lea
 
 - **Rights:** there is no Disapprove button. Admin can approve, request new evidence (the request stays pending until the employee uploads a replacement), or tick dates as *not accepted* with a note.
 - **Mourning and Paternity:** any date can be ticked *not accepted*. Those dates are charged to General Leave.
-- **Facilities:** admin can approve, disapprove with a note, or reduce or reschedule General and "Other" Mourning leave by changing the dates. Changing the dates requires a note.
+- **Facilities:** admin can approve, disapprove with a note, or reduce or reschedule General, Education and "Other" Mourning leave by changing the dates. Education Leave is represented by its submitted exam-date entries; changing or removing an entry requires a note. General Leave is never used for Education Leave.
 - Every rejection, date change or not-accepted date requires a note, and the employee sees that note on the leave details.
 - The same date-level allocation feeds the admin pending list, the admin calendar, employee profiles and payslip inputs. Employees see status only, never paid/unpaid calculations.
 
 ## Payslip
 
 The payslip module will be designed separately. The leave module supplies these inputs to the current payslip sheet:
+
+Education Leave dates are supplied as a separate paid-leave category. They are excluded from General Leave balance use and must not be merged into the General Leave column.
 
 | Sheet column | Source |
 | --- | --- |

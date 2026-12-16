@@ -10,7 +10,7 @@ The rules, allocation model and owner decisions are recorded in [`architecture.m
 
 The interactive prototype keeps leave configuration, employees and requests in runtime arrays, persisted in `localStorage`. Request arrays store raw values such as `from`, `to`, `status` and `employee`; display ranges, end dates and day counts are calculated at runtime. A *Viewing as* selector on the Main page switches between demo employees, so gender-specific leave (maternity, paternity) and mourning eligibility can be tried.
 
-The employee Main page is ordered as Leave activity, Calendar, and Request leave. All leaves and leave details are separate employee pages. Leave days in the monthly Calendar are marked by status: orange for pending, green for approved, and red for rejected. Days without leave show the work record with hours and tardiness, or *Weekly off* on the configured weekly day off. The Admin dashboard is ordered as Pending, Calendar, then All leave requests. Its calendar shows every employee leave and request as a separate item on each matching day, with requester names and pay treatment, and without work or tardiness details.
+The employee Main page is ordered as Leave activity, Calendar, and Request leave. All leaves and leave details are separate employee pages. Leave days in the monthly Calendar are marked by status: orange for pending, green for approved, and red for rejected. Days without leave show the work record with hours and tardiness, or *Weekly off* on the configured weekly day off. The Admin dashboard is ordered as Pending, Calendar, then All leave requests. Its calendar shows every employee leave and request as a separate item on each matching day, with requester names and pay treatment, and without work or tardiness details. Education Leave appears as a separate leave type and does not reduce General Leave.
 
 ### Admin leave rules and employee profiles
 
@@ -42,9 +42,9 @@ Source: [Nepal Law Commission — Labour Act, 2074](https://repository.lawcommis
 
 ### User-facing flow
 
-Keep the employee experience intentionally simple. Show **General Leave** and **Sick Leave** first, followed by Maternity Leave (women), Paternity Leave (men), Mourning Leave, and Substitute Leave. Home Leave is not a separate option: it is General Leave. Public Leave and Weekly Leave are granted by the employer, so they do not appear as employee-requested options. Do not expose paid/unpaid calculations, accrual formulas, working-day pools, or approval technicalities.
+Keep the employee experience intentionally simple. Show **General Leave** and **Sick Leave** first, followed by Maternity Leave (women), Paternity Leave (men), Mourning Leave, Substitute Leave and Education Leave. Home Leave is not a separate option: it is General Leave. Public Leave and Weekly Leave are granted by the employer, so they do not appear as employee-requested options. Do not expose paid/unpaid calculations, accrual formulas, working-day pools, or approval technicalities.
 
-1. The employee opens Leave and chooses General Leave or Sick Leave, or selects a less frequent leave from Other leave.
+1. The employee opens Leave and chooses General Leave or Sick Leave, or selects a less frequent leave from Other leave, including Education Leave.
 2. The employee can open My leaves, select a leave to view its details and any employer note, and extend it. Sick Leave can be extended while pending or approved; General Leave and Maternity Leave once approved.
 3. Standard leave requests use From and Days; the To date is calculated automatically.
 4. General Leave must start at least two days after the request date.
@@ -54,9 +54,10 @@ Keep the employee experience intentionally simple. Show **General Leave** and **
 8. Paternity Leave asks for the expected date of delivery and a start date, then books 15 days.
 9. Mourning Leave asks for the start date, the relation, and whether the employee's religion requires mourning. A statutory basis gives 13 days automatically. Any other case lets the employee propose up to 13 days: the first 5 are paid, and the rest need employer approval. No reason or advance notice is needed, and the start date may be up to five calendar days back.
 10. Substitute Leave first accepts multiple worked dates with a note in one employer-validation request; each date is approved or rejected individually. The employee then chooses approved worked dates, assigns a substitute date (full or half day) to each, and submits them for individual approval.
-11. Every request and extension except Mourning Leave requires a reason.
+11. Every request and extension except Mourning Leave requires a reason. Education Leave instead requires a note naming the exam on each exam-day entry.
 12. An employee cannot request leave on dates already covered by their own pending or approved leave.
-13. The system calculates paid or unpaid treatment automatically. Do not show that calculation in the employee flow.
+13. Education Leave opens a separate screen. The employee can add or remove repeated exam-day rows, with a date and a note naming the exam for each row, then uploads an exam card or proof of enrolment. Multiple non-consecutive exam days can be submitted in one request. Preparation and travel days are excluded, and General Leave is never consumed.
+14. The system calculates paid or unpaid treatment automatically. Do not show that calculation in the employee flow.
 
 ### Admin flow
 
@@ -82,7 +83,7 @@ Keep the employee experience intentionally simple. Show **General Leave** and **
 
 - Leave year (Sec. 50): calendar year in the employment contract, or a configurable settlement date. To be decided.
 - Everything else is deferred to the payslip module; see Open questions in `architecture.md`.
-- Later scope: adoption leave, miscarriage before seven months, education leave, sick leave for family members, festival allowance on the payslip.
+- Later scope: adoption leave, miscarriage before seven months, sick leave for family members, festival allowance on the payslip.
 
 ## Out of scope for this setup
 
