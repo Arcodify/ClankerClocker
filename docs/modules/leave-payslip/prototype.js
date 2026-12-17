@@ -850,6 +850,11 @@ const renderPayroll = () => {
   const slips = people.reduce((sum, person) => sum + person.entry.payments.length, 0);
   const unsent = people.reduce((sum, person) => sum + person.unsent, 0);
   field('payroll-summary').innerHTML = [[people.length, 'Employees'], [rupees(people.reduce((sum, person) => sum + person.calc.grossPayment, 0)), 'Gross payment due'], [rupees(people.reduce((sum, person) => sum + person.paid, 0)), 'Paid'], [`${slips - unsent} of ${slips}`, 'Payslips sent']].map(([value, label]) => `<div class="balance"><b>${value}</b><span>${label}</span></div>`).join('');
+  // Leave payouts falling due this month, shown next to the payslips but paid on the Leave payouts screen.
+  const payouts = payoutItems(Number(key.slice(0, 4))).filter((item) => item.dueDate.startsWith(key));
+  const payoutsPaid = payouts.filter((item) => item.payment);
+  field('payroll-payout-summary').innerHTML = payouts.length ? `<div class="row"><span><strong>Leave payouts due this month</strong><small>${payouts.map((item) => `${escapeHtml(employeeOfPayout(item)?.name || '')} (${item.kind === 'final' ? 'final' : 'year end'})`).join(', ')} · ${payoutsPaid.length} of ${payouts.length} paid</small></span><strong>${rupees(payouts.reduce((sum, item) => sum + item.gross, 0))}</strong></div><div class="row"><span>Payslips and leave payouts together</span><strong>${rupees(people.reduce((sum, person) => sum + person.calc.grossPayment, 0) + payouts.reduce((sum, item) => sum + item.gross, 0))}</strong></div><button class="secondary" id="payroll-open-payouts" type="button">Open leave payouts</button>` : '';
+  setHidden('payroll-payout-card', !payouts.length);
   field('payroll-list').innerHTML = people.length ? people.map(({ employee, calc, paid, balance, status, unsent: notSent }) => `<button class="type" data-payroll-employee="${employee.id}" type="button"><span><strong>${escapeHtml(employee.name)}</strong><span>${employee.employmentType} · ${rupees(calc.grossPayment)}${paid ? ` · balance ${rupees(Math.max(0, balance))}` : ''}${notSent ? ` · ${notSent} not sent` : ''}</span></span><span class="tag ${PAYROLL_STATUS_CLASS[status]}">${status}</span></button>`).join('') : '<p class="muted">Nobody was employed this month.</p>';
   field('payroll-rule-list').innerHTML = Object.entries(PAYROLL_RULE_LABELS).map(([name, label]) => `<label for="payroll-rule-${name}">${label}</label><input id="payroll-rule-${name}" class="payroll-rule" data-key="${name}" type="number" min="0" step="${name === 'workedHours' || name === 'tardinessGraceHours' ? '0.5' : '0.1'}" value="${payrollRules[name]}" />`).join('');
 };
@@ -999,7 +1004,37 @@ const renderLeavePayouts = () => {
   field('payout-year-title').textContent = String(payoutView.year);
   const paid = items.filter((item) => item.payment);
   field('payout-summary').innerHTML = [[items.length, 'Payouts'], [rupees(items.reduce((sum, item) => sum + item.gross, 0)), 'Gross payment'], [rupees(paid.reduce((sum, item) => sum + item.gross, 0)), 'Paid'], [`${paid.filter((item) => item.payment.sentAt).length} of ${paid.length}`, 'Slips sent']].map(([value, label]) => `<div class="balance"><b>${value}</b><span>${label}</span></div>`).join('');
-  field('payout-list').innerHTML = items.length ? items.map((item) => { const [status, tone] = payoutStatus(item); return `<button class="type" data-payout="${item.id}" type="button"><span><strong>${escapeHtml(employeeOfPayout(item)?.name || '')}</strong><span>${payoutKindLabel(item)} · ${item.days} days · ${rupees(item.gross)}</span></span><span class="tag ${tone}">${status}</span></button>`; }).join('') : '<p class="muted">No leave payouts this year.</p>';
+  const payable = items.filter(isPayable);
+  field('pay-all-payouts').textContent = `Pay all due (${payable.length}) · ${rupees(payable.reduce((sum, item) => sum + item.gross, 0))}`;
+  setHidden('pay-all-payouts', payable.length < 2);
+  // Each row opens the details; due payouts are paid straight from the list, paid ones download their slip.
+  field('payout-list').innerHTML = items.length ? items.map((item) => {
+    const [status, tone] = payoutStatus(item);
+    const action = isPayable(item) ? `<button class="small-primary pay-payout" data-pay-payout="${item.id}" type="button">Pay ${rupees(item.gross)}</button>` : item.payment ? `<button class="secondary download-leave-payout" data-payout="${item.id}" type="button">PDF</button>` : '';
+    return `<div class="payout-row"><button class="type" data-payout="${item.id}" type="button"><span><strong>${escapeHtml(employeeOfPayout(item)?.name || '')}</strong><span>${payoutKindLabel(item)} · ${item.days} days · ${rupees(item.gross)}</span></span><span class="tag ${tone}">${status}</span></button>${action ? `<div class="payout-actions">${action}</div>` : ''}</div>`;
+  }).join('') : '<p class="muted">No leave payouts this year.</p>';
+};
+const isPayable = (item) => !item.payment && item.gross > 0 && item.dueDate <= todayKey();
+// Records the payment and freezes the payout. Returns an error message, or '' when paid.
+const payLeavePayout = (item, date) => {
+  const employee = employees.find((entry) => entry.id === item.employeeId);
+  if (!isPayable(item)) return `${employee?.name || 'This'} payout cannot be paid yet.`;
+  if (!employee.legalName) return `Add ${employee.name}'s legal name to the employee profile first.`;
+  if (!isValidEmail(employee.email)) return `Add a valid personal email for ${employee.name} first.`;
+  if (!date) return 'Choose the payment date.';
+  leavePayouts[item.id] = { snapshot: { ...item, employee: JSON.parse(JSON.stringify(employee)), rules: { tdsPercent: payrollRules.tdsPercent }, lockedAt: todayKey(), payment: { date, sentAt: null } } };
+  return '';
+};
+const payoutListFlash = (message, isError = false) => { field('payout-list-flash').textContent = message; field('payout-list-flash').className = isError ? 'notice' : 'flash'; setHidden('payout-list-flash', !message); };
+const payFromList = (ids) => {
+  const items = payoutItems(payoutView.year).filter((item) => ids.includes(item.id) && isPayable(item));
+  if (!items.length) return;
+  const total = items.reduce((sum, item) => sum + item.gross, 0);
+  if (!window.confirm(`Record ${items.length === 1 ? `${employeeOfPayout(items[0]).name}'s leave payout` : `${items.length} leave payouts`} of ${rupees(total)}, paid today?`)) return;
+  const errors = items.map((item) => payLeavePayout(item, todayKey())).filter(Boolean);
+  persist(); renderLeavePayouts();
+  const paid = items.length - errors.length;
+  payoutListFlash([paid ? `${plural(paid, 'payout')} paid. Download each PDF to send it.` : '', ...errors].filter(Boolean).join(' '), errors.length > 0);
 };
 const currentPayout = () => payoutItems(payoutView.year).find((item) => item.id === payoutView.id);
 const openLeavePayout = (id) => {
@@ -1024,17 +1059,13 @@ const renderLeavePayoutEntry = () => {
   ].join('');
   field('payout-send-note').textContent = `In the app, the slip is emailed as a PDF to ${employee.email}. In this prototype the PDF button downloads it and marks it sent.`;
   field('payout-payment').innerHTML = item.payment ? `<div class="row"><span><strong>${payoutNumber(item)}</strong><small>${rupees(item.gross)} · paid ${formatStoredDate(item.payment.date)} · ${item.payment.sentAt ? `sent ${formatStoredDate(item.payment.sentAt)}` : 'not sent'}</small></span><button class="secondary download-leave-payout" data-payout="${item.id}" type="button">PDF</button></div>` : '<p class="muted">Not paid yet.</p>';
-  setHidden('payout-pay-form', Boolean(item.payment) || !item.gross || item.dueDate > todayKey());
+  setHidden('payout-pay-form', !isPayable(item));
 };
 const recordLeavePayout = () => {
   const item = currentPayout(); if (!item || item.payment) return;
-  const employee = employees.find((entry) => entry.id === item.employeeId);
-  const date = field('payout-date').value;
-  const error = (message) => { field('payout-error').textContent = message; setHidden('payout-error', false); };
-  if (!employee.legalName) { error('Add the legal name to the employee profile first.'); return; }
-  if (!isValidEmail(employee.email)) { error('Add a valid personal email to the employee profile first.'); return; }
-  if (!date) { error('Choose the payment date.'); return; }
-  leavePayouts[item.id] = { snapshot: { ...item, employee: JSON.parse(JSON.stringify(employee)), rules: { tdsPercent: payrollRules.tdsPercent }, lockedAt: todayKey(), payment: { date, sentAt: null } } };
+  const error = payLeavePayout(item, field('payout-date').value);
+  if (error) { field('payout-error').textContent = error; setHidden('payout-error', false); return; }
+  setHidden('payout-error', true);
   persist(); renderLeavePayoutEntry();
   field('payout-flash').textContent = `Payout ${payoutNumber(item)} recorded: ${rupees(item.gross)}. Download the PDF to send it.`; setHidden('payout-flash', false);
 };
@@ -1381,9 +1412,15 @@ field('save-employee').addEventListener('click', saveEmployeeForm);
 
 // ---------- Payroll events ----------
 field('open-payroll').addEventListener('click', () => { renderPayroll(); show('payroll'); });
-field('open-leave-payouts').addEventListener('click', () => { renderLeavePayouts(); show('leave-payouts'); });
+field('open-leave-payouts').addEventListener('click', () => { payoutListFlash(''); renderLeavePayouts(); show('leave-payouts'); });
 ['payout-prev', 'payout-next'].forEach((id) => field(id).addEventListener('click', () => { payoutView.year += id === 'payout-next' ? 1 : -1; renderLeavePayouts(); }));
-field('payout-list').addEventListener('click', (event) => { const button = event.target.closest('[data-payout]'); if (button) openLeavePayout(button.dataset.payout); });
+field('payout-list').addEventListener('click', (event) => {
+  const pay = event.target.closest('.pay-payout'); if (pay) { payFromList([pay.dataset.payPayout]); return; }
+  if (event.target.closest('.download-leave-payout')) return;
+  const button = event.target.closest('[data-payout]'); if (button) openLeavePayout(button.dataset.payout);
+});
+field('pay-all-payouts').addEventListener('click', () => payFromList(payoutItems(payoutView.year).filter(isPayable).map((item) => item.id)));
+field('payroll-payout-summary').addEventListener('click', (event) => { if (!event.target.closest('#payroll-open-payouts')) return; payoutView.year = Number(payrollView.month.slice(0, 4)); payoutListFlash(''); renderLeavePayouts(); show('leave-payouts'); });
 field('record-payout').addEventListener('click', recordLeavePayout);
 // Download stands in for the email: the first download marks the slip as sent.
 document.addEventListener('click', (event) => {
@@ -1392,6 +1429,7 @@ document.addEventListener('click', (event) => {
   printDocument(leavePayoutDocument(record.snapshot));
   if (!record.snapshot.payment.sentAt) { record.snapshot.payment.sentAt = todayKey(); persist(); }
   if (visibleScreen() === 'leave-payout-entry') renderLeavePayoutEntry();
+  if (visibleScreen() === 'leave-payouts') renderLeavePayouts();
   if (visibleScreen() === 'employee-profile') renderEmployeeDetails(employees.find((item) => item.id === record.snapshot.employeeId));
 });
 ['payroll-prev', 'payroll-next'].forEach((id) => field(id).addEventListener('click', () => { payrollView.month = shiftMonth(payrollView.month, id === 'payroll-next' ? 1 : -1); renderPayroll(); }));

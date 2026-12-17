@@ -4,7 +4,12 @@
 
 This log uses prototype versions, not calendar dates. Increment the minor version for each major flow or UI change. Increment the patch version for wording, spacing, or small interaction fixes.
 
-Current version: **Prototype v0.17.0**
+Current version: **Prototype v0.17.1**
+
+## Prototype v0.17.1 — Pay leave payouts from the list
+
+- The Leave payouts list has a *Pay* button on each payout that is due, and *Pay all due* when there are several. Payment is dated today after a confirmation; the detail screen still allows another payment date. Paid rows show a *PDF* button.
+- The Payroll month shows a *Leave payouts due this month* card: who, how many are paid, their total, and the total of payslips and payouts together, with a link to the Leave payouts screen.
 
 ## Prototype v0.17.0 — Separate leave payouts
 

@@ -288,7 +288,8 @@ Leave payouts are **not** on the monthly payslip. Admins pay and send them from 
 | Final settlement | The whole General and Sick balance (Sec. 49(2)) | The last day of employment (terminated date) |
 
 - Amount = days × basic daily rate (basic salary ÷ days in the month the payout falls due). TDS at the payroll rate, then Gross Payment, both to the nearest rupee, with the amount in words.
-- A payout can be recorded from its due date. Before that it shows the projected days from today's balance.
+- A payout can be paid from its due date, straight from the Leave payouts list (one at a time or *Pay all due*, dated today) or from its detail screen with a chosen payment date. Before the due date it shows the projected days from today's balance.
+- The Payroll month shows the leave payouts falling due that month, their total, and the combined total with the payslips. They are still paid on the Leave payouts screen.
 - Recording the payment freezes the payout (days, amounts, employee details), so later leave or salary changes never alter it. One payment per payout.
 - The slip is numbered `<ID>-LEAVE-<year>` or `<ID>-LEAVE-FINAL` and is emailed like a payslip. The first download marks it sent in the prototype.
 

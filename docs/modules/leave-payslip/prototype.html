@@ -149,6 +149,11 @@
       .filter-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
       .filter-row select { width: auto; padding: 6px 8px; }
       #payroll-calc .row strong, #payout-calc .row strong { white-space: nowrap; }
+      .payout-row { display: grid; gap: 6px; }
+      .payout-actions { display: flex; justify-content: flex-end; }
+      .small-primary { padding: 8px 12px; background: var(--accent-strong); color: white; font-weight: 700; }
+      #pay-all-payouts { margin-bottom: 12px; }
+      #payroll-open-payouts { width: 100%; margin-top: 10px; }
       .note-list { display: grid; gap: 6px; margin: 0; padding-left: 16px; color: var(--muted); font-size: 11px; line-height: 1.4; }
     </style>
   </head>
@@ -255,6 +260,7 @@
       <section class="screen" data-screen="payroll" hidden>
         <button class="back" data-back="admin" type="button">← Back to admin</button><div class="header"><div class="eyebrow">Admin</div><h1>Payroll</h1><p>Attendance and leave come from ClankerClocker. Add each employee's extras, record every bank payment, then download the payslip.</p></div>
         <div class="card"><div class="calendar-head"><button class="secondary" id="payroll-prev" type="button">‹</button><h2 id="payroll-month-title"></h2><button class="secondary" id="payroll-next" type="button">›</button></div><div id="payroll-summary" class="profile-summary"></div></div>
+        <div class="card" id="payroll-payout-card" hidden><div id="payroll-payout-summary" class="review-list"></div></div>
         <div class="card"><div id="payroll-list" class="stack"></div></div>
         <div class="card"><h2>Payroll rules</h2><p>Changes apply to months without a payment. Paid months keep the rules they were calculated with.</p><div id="payroll-rule-list"></div><button class="secondary" id="save-payroll-rules" type="button">Save payroll rules</button><p id="payroll-rules-saved" class="success" hidden>Payroll rules saved.</p></div>
       </section>
@@ -279,6 +285,8 @@
       <section class="screen" data-screen="leave-payouts" hidden>
         <button class="back" data-back="admin" type="button">← Back to admin</button><div class="header"><div class="eyebrow">Admin</div><h1>Leave payouts</h1><p>Sec. 49: General and Sick days above the caps at each year end, and the whole balance on the last day of employment, paid at the basic daily rate. Paid and sent separately from the monthly payslip.</p></div>
         <div class="card"><div class="calendar-head"><button class="secondary" id="payout-prev" type="button">‹</button><h2 id="payout-year-title"></h2><button class="secondary" id="payout-next" type="button">›</button></div><div id="payout-summary" class="profile-summary"></div></div>
+        <p id="payout-list-flash" class="flash" role="status" hidden></p>
+        <button class="primary" id="pay-all-payouts" type="button" hidden>Pay all due</button>
         <div class="card"><div id="payout-list" class="stack"></div></div>
       </section>
 
