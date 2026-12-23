@@ -1,4 +1,4 @@
-﻿# Leave & Payslip: rules and allocation architecture
+# Leave & Payslip: rules and allocation architecture
 
 ## Purpose and precedence
 
@@ -17,7 +17,7 @@ All dates use the Gregorian calendar. "Month" means a calendar month and "year" 
 | Kind | Leave types | What the employer can do |
 | --- | --- | --- |
 | Right | Sick Leave, Maternity Leave (and its extension), Paternity Leave, Mourning Leave on a statutory basis | Approval is a formality. The employer cannot refuse the leave. It can request new evidence, or mark individual dates as **not accepted** when the evidence is invalid. Not-accepted sick dates are unpaid **and still use the sick balance**. Not-accepted mourning and paternity dates are charged to General Leave (see Mourning Leave and Paternity Leave). |
-| Facility | General Leave, Education Leave, Mourning Leave for an "other" relation, Substitute Leave | Approve, reject, reduce or reschedule, always with a recorded note. |
+| Facility | General Leave, Mourning Leave for an "other" relation, Substitute Leave | Approve, reject, reduce or reschedule, always with a recorded note. |
 | Granted | Public Leave, Weekly Leave, office closures | Public Leave is the regulator's holiday calendar, which admins add on the Holidays screen; Weekly Leave is always Saturday; office closures are days the employer closes the office. Employees do not request them. |
 
 **Paternity Leave.** Sec. 51 exempts "sick leave, mourning leave and maternity leave" from being a facility. Paternity leave is granted in Sec. 45(7), inside the Maternity leave section, but is named separately as "maternity care leave", so the Act is not explicit. Owner decision: it is a **right**. Admins cannot refuse it, but can mark dates as not accepted when the claim is not valid.
@@ -27,16 +27,6 @@ All dates use the Gregorian calendar. "Month" means a calendar month and "year" 
 The global leave configuration is the source of truth for employer-adjustable values (see the *Leave rules* screen in the prototype). The employee directory provides the employee id, join date, gender and marital status (for maternity, paternity and mourning eligibility), and the attendance record of days actually worked.
 
 Balances are derived from configuration, attendance and approved allocation records. They are never typed onto request cards. Every rule change must be versioned so a later configuration edit does not rewrite payslips that were already sent.
-
-## Education Leave
-
-Education Leave is a separate, non-accruing leave type for employees studying on their own initiative. It is an employer facility and is never deducted from, charged to, or substituted with General Leave.
-
-- Only examination days qualify. Preparation days, study days and travel days do not qualify.
-- An employee submits one request containing one or more exam-day entries. Each entry has a calendar date and a required note naming the exam on that date (for example, "Labour Law final exam"). Dates may be non-consecutive.
-- The request must include an exam card or proof of enrolment. The proof applies to the request; the per-date exam notes remain part of the request audit record.
-- Dates must be unique, must not overlap the employee's pending or approved leave, and are approved or rejected as one facility request in the prototype. A rejection, reduction or reschedule requires an admin note.
-- Every approved education date is paid according to the employer's education-leave policy and creates no General Leave balance use. The payslip input identifies the dates as Education Leave separately from General Leave.
 
 ## Date-level pay allocation
 
@@ -102,6 +92,8 @@ Sick Leave and General Leave are the only accumulating balances. Each employee h
 - Approved General Leave dates consume the accrued balance in date order. Dates after the balance runs out are unpaid.
 - Prototype limitation: the prototype uses a single "accrual hours to date" figure per employee and spreads it evenly over the months since joining, crediting each month on its last day. Production credits each month's real accrual hours from tracked time.
 
+> **Deferred (owner decision):** Maternity and Paternity Leave are not in the first release. Their rules below are kept for a later phase; the app does not offer them yet.
+
 ### Maternity Leave (Secs. 45–47)
 
 - The employee enters the expected date of delivery. Leave starts **14 days (2 weeks) before** that date.
@@ -160,8 +152,8 @@ Sick Leave and General Leave are the only accumulating balances. Each employee h
 
 Owner decision: leave is never taken on a Saturday, public holiday or office closure day.
 
-- **General, Sick, Education and Substitute Leave** count **working days**. A request cannot start on a day off. The *Days* field is a number of working days, and the end date is worked out by skipping days off: 2 days from Thursday 24 December 2026 run to Sunday 27 December, skipping Christmas Day and Saturday. Days off inside the range are not leave dates: they are not counted, not charged to a balance, not paid as leave and not shown as leave on the calendar.
-- Exam days and substitute leave dates must each be a working day.
+- **General, Sick and Substitute Leave** count **working days**. A request cannot start on a day off. The *Days* field is a number of working days, and the end date is worked out by skipping days off: 2 days from Thursday 24 December 2026 run to Sunday 27 December, skipping Christmas Day and Saturday. Days off inside the range are not leave dates: they are not counted, not charged to a balance, not paid as leave and not shown as leave on the calendar.
+- Substitute leave dates must each be a working day.
 - Extensions start on the next working day after the previous period ends.
 - The consecutive sick run (for the doctor's note) counts working days. A day off between two sick days does not break the run: Friday plus Sunday is a run of 2.
 - Admin reschedules follow the same rules.
@@ -180,7 +172,6 @@ Owner decision: leave is never taken on a Saturday, public holiday or office clo
 | Paternity | Employee chooses | 15 | Required | — |
 | Mourning | Today, or up to 5 calendar days back | 13, or employee-proposed up to 13 for "Other" | Not asked | Employer may ask if the relation is doubtful |
 | Substitute | After the worked date, within 21 days | Full or half day per entitlement | Note required for worked dates | Note |
-| Education | Employee chooses exam dates | One or more whole exam days; dates can be non-consecutive | Optional request note; required exam note per date | Exam card or proof of enrolment |
 
 **Doctor's note threshold.** Owner decision: a note is required once the consecutive sick-leave run (the initial request plus any adjacent sick requests and extensions) reaches **3 days**. One day plus a two-day extension therefore needs a note, and a single sick day never does, even when backdated. A half sick day counts as a full day in the run (owner decision). This is one day stricter than Sec. 44(2), which requires a certificate for *more than* three consecutive days.
 
@@ -195,7 +186,7 @@ Owner decision: leave is never taken on a Saturday, public holiday or office clo
 
 **Planned sick leave.** Owner decision: a new sick request can start up to **14 days ahead**, for booked appointments and procedures. The Act sets no booking window (Sec. 44 only covers the certificate and notice of sudden illness), so this is employer policy; it matches the handbook's coverage of preventive care and pregnancy checks. Starting more than **2 days ahead** requires **appointment details** (doctor or clinic, date and time), shown on the admin review. Planned sick leave can be booked as a block of up to **2 days** in one request; unplanned sick leave (today or backdated, up to 2 days ahead) starts as one day and is extended. The block stays below the doctor's-note threshold (it is that threshold minus one) because the employee has not seen the doctor yet. Anything longer is an extension, with a doctor's note (for example, from the appointment itself). Because sick leave is a right, the admin cannot refuse it, but can mark dates *not accepted* when the appointment does not check out: those dates are unpaid and still use the sick balance, as for rejected evidence. All three windows (3 back, 14 ahead, 2-day appointment threshold) are configurable.
 
-Extensions are available for Sick Leave (while pending or approved), General Leave (once approved), and Maternity Leave (once approved, once). An employee cannot request leave on dates already covered by their own pending or approved leave.
+Extensions are available for Sick Leave (while pending or approved) and General Leave (once approved). Maternity Leave (once approved, once) is deferred. An employee cannot request leave on dates already covered by their own pending or approved leave.
 
 ## Admin review
 
@@ -208,7 +199,7 @@ Extensions are available for Sick Leave (while pending or approved), General Lea
 
 - **Rights:** there is no Disapprove button. Admin can approve, request new evidence (the request stays pending until the employee uploads a replacement), or tick dates as *not accepted* with a note.
 - **Mourning and Paternity:** any date can be ticked *not accepted*. Those dates are charged to General Leave.
-- **Facilities:** admin can approve, disapprove with a note, or reduce or reschedule General, Education and "Other" Mourning leave by changing the dates. Education Leave is represented by its submitted exam-date entries; changing or removing an entry requires a note. General Leave is never used for Education Leave.
+- **Facilities:** admin can approve, disapprove with a note, or reduce or reschedule General and "Other" Mourning leave by changing the dates.
 - Every rejection, date change or not-accepted date requires a note, and the employee sees that note on the leave details.
 - The same date-level allocation feeds the admin pending list, the admin calendar, employee profiles and payslip inputs. Employees see status only, never paid/unpaid calculations.
 
@@ -242,7 +233,7 @@ One payroll entry per employee per calendar month. Attendance comes from tracked
 | Salary | Basic salary × days employed ÷ days in the month (pro-rated only when joining or leaving mid-month). Freelancers: units worked × rate |
 | Prev Month | The balance still unpaid on last month's payslip (see Payments) |
 | Present Days | Working days with tracked time and no leave. A half-day leave date counts 0.5 |
-| Paid / Unpaid Leaves Days | From the date-level allocation, of any type (Education Leave included as paid). Pending leave is in neither |
+| Paid / Unpaid Leaves Days | From the date-level allocation, of any type. Pending leave is in neither |
 | Check | Present + Paid + Unpaid + pending leave + days off + days not employed = days in the month. A working day with no tracked time and no leave, or a day still to come, makes it fail. Payment is blocked until it passes |
 | Overtime (hrs) | Tracked time beyond the 7 worked hours on working days (half that on a half-day leave date). Holiday work is Substitute Leave, never overtime |
 | Tardiness (hrs) | Tracked time short of the 7 worked hours, summed for the month, minus the monthly grace (2 h; set it to 0 if attendance already applies it) |

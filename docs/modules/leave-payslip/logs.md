@@ -4,7 +4,13 @@
 
 This log uses prototype versions, not calendar dates. Increment the minor version for each major flow or UI change. Increment the patch version for wording, spacing, or small interaction fixes.
 
-Current version: **Prototype v0.17.1**
+Current version: **Prototype v0.18.0**
+
+## Prototype v0.18.0 — Scope for the first release
+
+- Education (Exam) Leave removed completely (owner decision): no leave type, exam-day screen, rule card or payslip line.
+- Maternity and Paternity Leave deferred (owner decision): not offered in the first release. Their rules stay in `architecture.md` for later.
+- Rules engine decision: balances, date-level allocation and later payroll run server-side in PocketBase hooks.
 
 ## Prototype v0.17.1 — Pay leave payouts from the list
 

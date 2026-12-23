@@ -197,18 +197,6 @@
         <div class="type-section"><h2>Other leave</h2><div class="type-list" id="other-leave-list"></div></div>
       </section>
 
-      <section class="screen" data-screen="education-leave" hidden>
-        <button class="back" data-back="type" type="button">← Change leave type</button><div class="header"><div class="eyebrow">Education Leave</div><h1>Exam days</h1></div>
-        <p class="notice">Use this leave for exam days only. It does not use General Leave. Exam preparation and travel days are not included.</p>
-        <div class="card">
-          <div id="education-day-list" class="stack"></div>
-          <button class="secondary" id="add-education-day" type="button">Add another exam day</button>
-          <label for="education-proof">Exam card or proof of enrolment</label><input id="education-proof" type="file" accept=".pdf,.jpg,.jpeg,.png" />
-          <label for="education-note">Request note (optional)</label><textarea id="education-note" rows="2" placeholder="Anything your employer should know"></textarea>
-        </div>
-        <button class="primary" id="review-education-request" type="button">Continue</button>
-      </section>
-
       <section class="screen" data-screen="dates" hidden>
         <button class="back" data-back="type" type="button">← Change leave type</button><div class="header"><div class="eyebrow">Step 2 of 3</div><h1 id="selected-type">General Leave</h1></div>
         <div class="card">
@@ -227,7 +215,7 @@
 
       <section class="screen" data-screen="review" hidden>
         <button class="back" data-back="dates" type="button">← Edit request</button><div class="header"><div class="eyebrow">Step 3 of 3</div><h1>Review request</h1></div>
-        <div class="card review-list"><div class="row"><span>Leave type</span><strong id="review-type"></strong></div><div class="row"><span>Dates</span><strong id="review-dates"></strong></div><div class="row"><span>Days</span><strong id="review-days"></strong></div><div class="row" id="review-education-notes-row" hidden><span>Exam notes</span><strong id="review-education-notes"></strong></div><div class="row"><span>Reason</span><strong id="review-reason"></strong></div></div>
+        <div class="card review-list"><div class="row"><span>Leave type</span><strong id="review-type"></strong></div><div class="row"><span>Dates</span><strong id="review-dates"></strong></div><div class="row"><span>Days</span><strong id="review-days"></strong></div><div class="row"><span>Reason</span><strong id="review-reason"></strong></div></div>
         <p id="review-error" class="error" hidden></p><button class="primary" id="submit-request" type="button">Submit</button>
       </section>
 

@@ -8,7 +8,6 @@ const defaultRules = {
   'Paternity Leave': { kind: 'Right', totalDays: 15, note: 'Sec. 45(7): 15 paid days when the employee\'s wife delivers. A right: it cannot be refused, but dates whose claim is not valid can be marked not accepted and are charged to General Leave.', edit: { totalDays: 'Paid days' } },
   'Mourning Leave': { kind: 'Right', totalDays: 13, note: 'Sec. 48: 13 paid days for a spouse, religion-required mourning, or a married woman\'s parents or parents-in-law. Other relations: first 5 days paid, up to 13 with employer approval. Days not accepted (false relation or no evidence) are charged to General Leave.', otherPaidDays: 5, edit: { totalDays: 'Statutory days', otherPaidDays: 'Other relation: days paid without approval' } },
   'Substitute Leave': { kind: 'Facility', windowDays: 21, maxConsecutive: 3, note: 'Sec. 42: for work on a weekly day off or public holiday; use within 21 days of the worked date. Employer policy: at most 3 consecutive calendar days.', edit: { windowDays: 'Use within (days)', maxConsecutive: 'Max consecutive days' } },
-  'Education Leave': { kind: 'Facility', note: 'Exam days only. Requires an exam card or proof of enrolment. Exam preparation and travel days are excluded. This leave is separate from and never deducted from General Leave.', edit: {} },
   'Public Leave': { kind: 'Granted', days: 13, womenDays: 14, note: 'Sec. 41(2): the regulator sets the holiday calendar; admins add its dates on the Holidays screen. Sec. 41(1) gives 13 days, 14 for women, as the baseline to check each year against.', edit: { days: 'Baseline holidays per year', womenDays: 'Baseline holidays per year (women)' } },
   'Weekly Leave': { kind: 'Granted', note: 'Sec. 40: one weekly day off, always Saturday. Granted, not requested.', edit: {} }
 };
@@ -27,19 +26,17 @@ const seedEmployees = [
 // Payroll rules. The hourly rate divides the daily rate by the General Leave standard paid hours (8 = 7 worked + 1 paid break).
 const defaultPayrollRules = { workedHours: 7, overtimeMultiplier: 1.5, tdsPercent: 1, tardinessGraceHours: 2 };
 const PAYROLL_RULE_LABELS = { workedHours: 'Worked hours per day (overtime and tardiness are measured against this)', overtimeMultiplier: 'Overtime pay (× hourly rate)', tdsPercent: 'TDS (% of NET PAY, paid instead of SSF)', tardinessGraceHours: 'Tardiness forgiven each month (hours)' };
+// Deferred (owner decision): Maternity and Paternity rules are kept but not offered.
+const DEFERRED_TYPES = ['Maternity Leave', 'Paternity Leave'];
 const leaveTypes = [
   { name: 'General Leave', primary: true },
   { name: 'Sick Leave', primary: true },
-  { name: 'Maternity Leave', gender: 'Woman' },
-  { name: 'Paternity Leave', gender: 'Man' },
   { name: 'Mourning Leave' },
-  { name: 'Substitute Leave' },
-  { name: 'Education Leave' }
+  { name: 'Substitute Leave' }
 ];
 const seedLeaves = [
   { id: 'sam-general', employee: 'Sam', type: 'General Leave', status: 'Approved', from: '2026-12-17', to: '2026-12-18', reason: 'Family visit' },
   { id: 'sam-sick', employee: 'Sam', type: 'Sick Leave', status: 'Pending', from: '2026-12-14', to: '2026-12-14', reason: 'Fever' },
-  { id: 'priya-maternity', employee: 'Priya', type: 'Maternity Leave', status: 'Approved', expected: '2026-12-18', from: '2026-12-04', to: '2027-03-11', reason: 'Maternity' },
   { id: 'arun-sick-nov', employee: 'Arun', type: 'Sick Leave', status: 'Approved', from: '2026-11-03', to: '2026-11-05', reason: 'Flu', document: true, documentRequired: true },
   { id: 'arun-sick', employee: 'Arun', type: 'Sick Leave', status: 'Pending', from: '2026-12-14', to: '2026-12-18', reason: 'Back injury', document: true, documentRequired: true }
 ];
@@ -56,7 +53,7 @@ const seedHolidays = [
 ];
 
 // ---------- State ----------
-const storageKey = 'clankerclocker-leave-payslip-prototype-v2';
+const storageKey = 'clankerclocker-leave-payslip-prototype-v3';
 const copy = (items) => items.map((item) => ({ ...item }));
 const ruleValues = (rules) => Object.fromEntries(Object.entries(rules).map(([type, rule]) => [type, Object.fromEntries(Object.entries(rule).filter(([, value]) => typeof value === 'number'))]));
 const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
@@ -73,7 +70,7 @@ const payrollRules = { ...defaultPayrollRules, ...(saved?.payrollRules || {}) };
 const payroll = saved?.payroll || {};
 // Leave payouts keyed "employeeId|kind|year", stored only once paid (a frozen snapshot with its payment).
 const leavePayouts = saved?.leavePayouts || {};
-const state = { me: saved?.me || 'Sam', type: 'General Leave', extension: false, extendsId: null, substituteStage: null, workedDates: [], educationDays: [], selectedSubstituteDates: [], adminReviewKind: null, activeSubstituteEntryId: null };
+const state = { me: saved?.me || 'Sam', type: 'General Leave', extension: false, extendsId: null, substituteStage: null, workedDates: [], selectedSubstituteDates: [], adminReviewKind: null, activeSubstituteEntryId: null };
 let activeAdminRequestId = null;
 let calendarMonth = new Date(2026, 11, 1);
 const persist = () => localStorage.setItem(storageKey, JSON.stringify({ me: state.me, leaves, leaveRules, substituteEntitlements, substituteRequests, substituteWorkedSubmissions, holidays, employees, payrollRules, payroll, leavePayouts }));
@@ -102,7 +99,7 @@ const dayLabel = (entry) => entry.half ? `Half day, ${HALF_LABELS[entry.half]}` 
 const storedRange = (entry) => entry.dates ? entry.dates.map(formatStoredDate).join(', ') : entry.from === entry.to ? formatStoredDate(entry.from) : `${formatStoredDate(entry.from)}–${formatStoredDate(entry.to)}`;
 // Leave is never taken on a day off. For working-day leave types, Saturdays, public holidays and office closures inside a range are not leave dates:
 // they are not counted, not charged to a balance and not paid as leave. Maternity, Paternity and Mourning Leave are continuous calendar periods under the Act.
-const WORKING_DAY_TYPES = ['General Leave', 'Sick Leave', 'Education Leave', 'Substitute Leave'];
+const WORKING_DAY_TYPES = ['General Leave', 'Sick Leave', 'Substitute Leave'];
 const countsWorkingDays = (type) => WORKING_DAY_TYPES.includes(type);
 const dateList = (entry) => {
   const dates = entry.dates || (() => { const all = []; for (let date = entry.from; date <= entry.to; date = addDays(date, 1)) all.push(date); return all; })();
@@ -214,7 +211,6 @@ const payBreakdown = (entry) => {
       return { date: use.date, paid, reason: paid ? `Maternity day ${index + 1} of ${num('Maternity Leave', 'paidDays')} paid` : 'After the paid maternity period' };
     }
     if (entry.type === 'Paternity Leave') { if (use.forcedUnpaid) return charged(use); const paid = index < num('Paternity Leave', 'totalDays'); return { date: use.date, paid, reason: paid ? 'Paid paternity leave' : 'Beyond paid paternity days' }; }
-    if (entry.type === 'Education Leave') return { date: use.date, paid: true, reason: 'Education leave; not deducted from General Leave' };
     if (entry.type === 'Mourning Leave') {
       if (use.forcedUnpaid) return charged(use);
       if (entry.mourningBasis !== 'other') return { date: use.date, paid: true, reason: 'Statutory mourning leave (Sec. 48)' };
@@ -392,18 +388,6 @@ const formErrors = () => {
   }
   if (overlapsOwnLeave(from, field('to').value, null, selectedHalf())) return 'You already have leave on one of these dates.';
   if (needsDocument() && !field('document').files.length) return type === 'Sick Leave' ? `Upload a doctor's note. It is required for ${num('Sick Leave', 'documentFromDays')} or more consecutive sick days.` : "Upload the doctor's recommendation.";
-  return '';
-};
-const educationErrors = () => {
-  const dates = state.educationDays;
-  if (!dates.length) return 'Add at least one exam day.';
-  if (dates.some((entry) => !entry.date || !entry.note.trim())) return 'Add a date and an exam note for every exam day.';
-  if (new Set(dates.map((entry) => entry.date)).size !== dates.length) return 'Each exam day must be unique.';
-  if (dates.some((entry) => entry.date < todayKey())) return 'Exam days must be today or in the future.';
-  const offDay = dates.find((entry) => isDayOff(entry.date, meEmployee()));
-  if (offDay) return `${formatStoredDate(offDay.date)} is a day off (${dayOffLabel(offDay.date, meEmployee())}). You don't need leave for it.`;
-  if (!field('education-proof').files.length) return 'Upload an exam card or proof of enrolment.';
-  if (dates.some((entry) => overlapsOwnLeave(entry.date, entry.date))) return 'One of these exam days overlaps another leave.';
   return '';
 };
 const canExtend = (leave) => {
@@ -704,7 +688,7 @@ const renderEmployeeProfile = (employeeId) => {
   field('profile-leaves').innerHTML = employeeLeaves.length ? employeeLeaves.map((leave) => `<div class="row"><div><strong>${leave.type}</strong><br /><small>${storedRange(leave)} · ${dayLabel(leave)} · ${leave.status}</small></div><span class="tag ${payClass(leave)}">${payTreatment(leave)}</span></div>`).join('') : '<p class="muted">No leave requests.</p>';
 };
 const renderRules = () => {
-  field('rule-list').innerHTML = Object.entries(defaultRules).map(([type, base]) => {
+  field('rule-list').innerHTML = Object.entries(defaultRules).filter(([type]) => !DEFERRED_TYPES.includes(type)).map(([type, base]) => {
     const values = rule(type);
     const slug = type.replaceAll(' ', '-');
     const inputs = Object.entries(base.edit).map(([key, label]) => `<label for="rule-${slug}-${key}">${label}</label><input id="rule-${slug}-${key}" class="rule-value" data-rule="${type}" data-key="${key}" type="number" min="0" step="1" value="${values[key]}">`).join('');
@@ -782,9 +766,6 @@ const renderSubstituteDetail = (key) => {
 };
 const renderWorkedDates = () => {
   field('worked-date-list').innerHTML = state.workedDates.map((date, index) => `<div class="row"><div><label for="worked-date-${index}">Worked date ${index + 1}</label><input id="worked-date-${index}" class="worked-date" data-index="${index}" type="date" value="${date}" min="${inputDate(daysFromToday(-num('Substitute Leave', 'windowDays')))}" max="${todayKey()}" /><small class="worked-date-label">${date ? dayOffLabel(date, meEmployee()) || 'Working day' : ''}</small></div>${state.workedDates.length > 1 ? `<button class="secondary remove-worked-date" data-index="${index}" type="button">Remove</button>` : ''}</div>`).join('');
-};
-const renderEducationDays = () => {
-  field('education-day-list').innerHTML = state.educationDays.map((entry, index) => `<div class="education-day"><label for="education-date-${index}">Exam day ${index + 1}</label><input id="education-date-${index}" class="education-date" data-index="${index}" type="date" value="${entry.date}" min="${todayKey()}" /><label for="education-exam-${index}">What exam is this?</label><input id="education-exam-${index}" class="education-exam" data-index="${index}" type="text" value="${entry.note}" placeholder="e.g. Labour Law final exam" />${state.educationDays.length > 1 ? `<button class="secondary remove-education-day" data-index="${index}" type="button">Remove</button>` : ''}</div>`).join('');
 };
 const renderAvailableSubstituteDates = () => {
   const available = substituteEntitlements.filter(usable);
@@ -1173,11 +1154,6 @@ const openLeaveForm = (type, base = null) => {
   if (delivery && !base) updateEligibility(); else updateCalculatedTo();
   show('dates');
 };
-const openEducationForm = () => {
-  state.type = 'Education Leave'; state.educationDays = [{ date: inputDate(daysFromToday(2)), note: '' }];
-  field('education-proof').value = ''; field('education-note').value = '';
-  renderEducationDays(); show('education-leave');
-};
 const reviewSubstitute = () => {
   const worked = state.substituteStage === 'worked';
   let error = '';
@@ -1206,22 +1182,12 @@ const reviewSubstitute = () => {
   return error;
 };
 const reviewLeave = () => {
-  if (state.type === 'Education Leave') return educationErrors();
   const days = calculatedDays();
   field('review-type').textContent = state.extension ? `${state.type} extension` : state.type;
   field('review-dates').textContent = !days ? '—' : selectedHalf() ? formatStoredDate(field('from').value) : `${formatStoredDate(field('from').value)} – ${formatStoredDate(field('to').value)}`;
   field('review-days').textContent = selectedHalf() ? dayLabel({ half: selectedHalf() }) : plural(days, countsWorkingDays(state.type) ? 'working day' : 'day');
   field('review-reason').textContent = state.type === 'Mourning Leave' ? (field('mourning-relation').selectedOptions[0]?.text || '—') : `${field('reason').value.trim() || '—'}${needsAppointment() && field('appointment').value.trim() ? ` · Appointment: ${field('appointment').value.trim()}` : ''}`;
   return formErrors();
-};
-const reviewEducation = () => {
-  field('review-type').textContent = 'Education Leave';
-  field('review-dates').textContent = state.educationDays.map((entry) => formatStoredDate(entry.date)).join(', ') || '—';
-  field('review-days').textContent = plural(state.educationDays.length, 'exam day');
-  field('review-education-notes').textContent = state.educationDays.map((entry) => `${formatStoredDate(entry.date)}: ${entry.note}`).join(' · ') || '—';
-  setHidden('review-education-notes-row', false);
-  field('review-reason').textContent = field('education-note').value.trim() || '—';
-  return educationErrors();
 };
 const showReviewError = (error) => { setHidden('review-error', !error); field('review-error').textContent = error; return !error; };
 const submitSubstitute = () => {
@@ -1254,11 +1220,6 @@ const submitLeave = () => {
   field('extend-sick').dataset.leaveId = submitted.id;
   saveAndRender(); show('submitted');
 };
-const submitEducation = () => {
-  const dates = state.educationDays.map((entry) => entry.date).sort();
-  const submitted = { id: `${state.me.toLowerCase()}-education-${Date.now()}`, employee: state.me, type: 'Education Leave', dates, from: dates[0], to: dates[dates.length - 1], status: 'Pending', reason: field('education-note').value.trim(), examNotes: Object.fromEntries(state.educationDays.map((entry) => [entry.date, entry.note])), document: true, documentRequired: true };
-  leaves.unshift(submitted); field('submitted-type').textContent = 'Education Leave'; field('submitted-dates').textContent = `${storedRange(submitted)} · ${dayLabel(submitted)}`; setHidden('extend-sick', true); saveAndRender(); show('submitted');
-};
 
 // ---------- Admin review ----------
 const renderAdminPayBreakdown = (entry, selectable) => {
@@ -1277,14 +1238,13 @@ const adminError = (message) => { field('admin-error').textContent = message; se
 const openLeaveReview = (request) => {
   state.adminReviewKind = 'leave'; activeAdminRequestId = request.id;
   const right = isRight(request);
-  const facility = request.type === 'General Leave' || request.type === 'Education Leave' || (request.type === 'Mourning Leave' && request.mourningBasis === 'other');
+  const facility = request.type === 'General Leave' || (request.type === 'Mourning Leave' && request.mourningBasis === 'other');
   field('admin-review-title').textContent = `${request.employee} · ${request.extension ? `${request.type} extension` : request.type}`;
   field('admin-employee').textContent = request.employee;
   field('admin-leave').textContent = request.type === 'Mourning Leave' ? `Mourning · ${request.relation}${request.religious ? ' (religious mourning)' : ''}` : request.type;
   field('admin-dates').textContent = storedRange(request);
   field('admin-days').textContent = dayLabel(request);
-  const educationNotes = request.type === 'Education Leave' ? Object.entries(request.examNotes || {}).map(([date, note]) => `${formatStoredDate(date)}: ${note}`).join(' · ') : '';
-  setHidden('admin-employee-note-row', !request.reason && !educationNotes); field('admin-employee-note').textContent = educationNotes || request.reason || '';
+  setHidden('admin-employee-note-row', !request.reason); field('admin-employee-note').textContent = request.reason || '';
   setHidden('admin-appointment-row', !request.appointment); field('admin-appointment').textContent = request.appointment || '';
   setHidden('admin-document-row', !request.documentRequired); field('admin-document').textContent = request.document ? 'Uploaded' : 'Requested, not yet uploaded';
   setHidden('admin-allocation-card', false);
@@ -1292,7 +1252,7 @@ const openLeaveReview = (request) => {
   setHidden('admin-actions', false); setHidden('disapprove', right);
   field('admin-actions').style.gridTemplateColumns = right ? '1fr' : '';
   setHidden('reject-document', !request.documentRequired);
-  setHidden('admin-reschedule', !facility || request.type === 'Education Leave');
+  setHidden('admin-reschedule', !facility);
   field('admin-from').value = request.from; field('admin-days-input').value = String(storedDays(request));
   resetAdminForm();
   renderAdminPayBreakdown(request, selectableFor(request));
@@ -1488,7 +1448,6 @@ document.querySelectorAll('[data-back]').forEach((button) => button.addEventList
 document.querySelector('[data-screen="type"]').addEventListener('click', (event) => {
   const button = event.target.closest('[data-type]'); if (!button) return;
   if (button.dataset.type === 'Substitute Leave') { renderSubstituteLeaves(); show('substitute-leaves'); return; }
-  if (button.dataset.type === 'Education Leave') { openEducationForm(); return; }
   openLeaveForm(button.dataset.type);
 });
 field('from').addEventListener('input', updateCalculatedTo);
@@ -1498,18 +1457,14 @@ field('expected').addEventListener('input', () => { field('from').value = ''; up
 field('mourning-relation').addEventListener('change', updateMourningEligibility);
 field('mourning-religious').addEventListener('change', updateMourningEligibility);
 field('add-worked-date').addEventListener('click', () => { state.workedDates.push(latestDayOff(meEmployee())); renderWorkedDates(); });
-field('add-education-day').addEventListener('click', () => { state.educationDays.push({ date: inputDate(daysFromToday(2)), note: '' }); renderEducationDays(); });
-field('education-day-list').addEventListener('input', (event) => { const index = Number(event.target.dataset.index); if (event.target.matches('.education-date')) state.educationDays[index].date = event.target.value; if (event.target.matches('.education-exam')) state.educationDays[index].note = event.target.value; });
-field('education-day-list').addEventListener('click', (event) => { const button = event.target.closest('.remove-education-day'); if (!button) return; state.educationDays.splice(Number(button.dataset.index), 1); renderEducationDays(); });
 field('worked-date-list').addEventListener('input', (event) => { if (!event.target.matches('.worked-date')) return; const date = event.target.value; state.workedDates[Number(event.target.dataset.index)] = date; event.target.nextElementSibling.textContent = date ? dayOffLabel(date, meEmployee()) || 'Working day' : ''; });
 field('worked-date-list').addEventListener('click', (event) => { const button = event.target.closest('.remove-worked-date'); if (!button) return; state.workedDates.splice(Number(button.dataset.index), 1); renderWorkedDates(); });
 field('submit-worked-dates').addEventListener('click', () => setSubstituteStage('worked'));
 field('new-substitute-request').addEventListener('click', () => setSubstituteStage('request'));
 field('substitute-leave-list').addEventListener('click', (event) => { const button = event.target.closest('[data-substitute-detail]'); if (!button) return; renderSubstituteDetail(button.dataset.substituteDetail); show('substitute-detail'); });
-field('review-request').addEventListener('click', () => { showReviewError(state.type === 'Substitute Leave' ? reviewSubstitute() : state.type === 'Education Leave' ? reviewEducation() : reviewLeave()); setHidden('review-education-notes-row', state.type !== 'Education Leave'); show('review'); });
+field('review-request').addEventListener('click', () => { showReviewError(state.type === 'Substitute Leave' ? reviewSubstitute() : reviewLeave()); show('review'); });
 field('submit-request').addEventListener('click', () => {
   if (state.type === 'Substitute Leave') { if (showReviewError(reviewSubstitute())) submitSubstitute(); return; }
-  if (state.type === 'Education Leave') { if (showReviewError(reviewEducation())) submitEducation(); return; }
   if (showReviewError(reviewLeave())) submitLeave();
 });
 field('extend-sick').addEventListener('click', () => { const leave = leaves.find((item) => item.id === field('extend-sick').dataset.leaveId); if (leave) openLeaveForm('Sick Leave', leave); });
