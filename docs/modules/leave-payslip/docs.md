@@ -123,6 +123,10 @@ Payroll and payslips are not built yet; they exist only in the prototype.
 - Approval stores the date-level allocation and the rule version on the request (`allocation`, `rule_version`).
 - Documents (doctor's notes) are stored on the request's `document` file field, up to 10 MB, PDF/JPG/PNG.
 
+### Notifications
+
+`GET /api/leave/notifications?since=<ISO>` returns leave events since that time and badge counts. Employees get decisions on their leave (approved, rejected, evidence requested) and on worked dates. Admins also get new requests and worked dates to validate. The app polls it once a minute while signed in (`App.svelte`), shows the in-app banner and an OS notification, and keeps the last-seen time per user in local storage, so a restart does not replay old events and a first run starts quiet. Dots on the Leave and Team leave buttons show items needing attention.
+
 ### Deploying
 
 Copy `pb_migrations/1798070400_leave_module.js` to the server's `pb_migrations/` and `pb_hooks/leave_engine.js`, `leave_api.js` and `leave_routes.pb.js` to its `pb_hooks/`, then restart PocketBase. The migration runs on start.

@@ -267,6 +267,107 @@ function submitWorked(e) {
     return e.json(200, { ok: true });
 }
 
+// ── notifications ───────────────────────────────────────────────────────
+
+// PocketBase autodates use "YYYY-MM-DD HH:MM:SS.sssZ"; decided_at is ISO.
+function stamp(value) {
+    return String(value || "").replace(" ", "T");
+}
+
+function rangeText(req, ctx) {
+    const v = viewRequest(req, ctx);
+    return v.from === v.to ? E.formatKey(v.from) : `${E.formatKey(v.from)} – ${E.formatKey(v.to)}`;
+}
+
+// Leave events since `since` (ISO) for the signed-in user, plus badge counts.
+// Without `since` it returns no events, so a fresh client starts quiet.
+function notifications(e) {
+    const uid = e.auth.id;
+    const admin = isAdmin(e);
+    const now = new Date().toISOString();
+    const since = stamp(query(e, "since"));
+    const items = [];
+    const config = E.loadConfig();
+    const holidays = E.loadHolidays();
+    const profile = E.loadProfile(uid);
+    const ctx = { profile, holidays, requests: [] };
+
+    const mine = E.loadRequests(uid);
+    const myWorked = E.loadWorked(uid);
+    if (since) {
+        for (const r of mine) {
+            if ((r.status === "approved" || r.status === "rejected") && stamp(r.decided_at) > since) {
+                items.push({
+                    id: `${r.id}:${r.status}`,
+                    kind: r.status === "approved" ? "leave_approved" : "leave_rejected",
+                    title: r.status === "approved" ? "Leave approved" : "Leave rejected",
+                    body: `${E.TYPE_LABELS[r.type]} · ${rangeText(r, ctx)}${r.admin_note ? ` — ${r.admin_note}` : ""}`,
+                });
+            }
+        }
+        for (const rec of $app.findRecordsByFilter("leave_requests", "user = {:u} && evidence_requested = true && updated > {:s}", "", 100, 0, { u: uid, s: since.replace("T", " ") })) {
+            const r = E.requestFromRecord(rec);
+            items.push({
+                id: `${r.id}:evidence:${rec.getString("updated")}`,
+                kind: "leave_evidence",
+                title: "Evidence requested",
+                body: `${E.TYPE_LABELS[r.type]} · ${rangeText(r, ctx)}${r.admin_note ? ` — ${r.admin_note}` : ""}`,
+            });
+        }
+        for (const rec of $app.findRecordsByFilter("substitute_worked", "user = {:u} && decided_at != '' && updated > {:s}", "", 100, 0, { u: uid, s: since.replace("T", " ") })) {
+            const w = E.workedFromRecord(rec);
+            if (stamp(rec.getString("decided_at")) <= since) continue;
+            items.push({
+                id: `${w.id}:${w.status}`,
+                kind: "worked_decided",
+                title: `Worked date ${w.status}`,
+                body: `${E.formatKey(w.worked_date)}${w.admin_note ? ` — ${w.admin_note}` : ""}`,
+            });
+        }
+    }
+
+    const today = E.todayKey();
+    const action = mine.filter(
+        (r) => r.status === "pending" && (r.evidence_requested || (r.document_required && !r.document))
+    ).length;
+    let review = 0;
+
+    if (admin) {
+        const users = loadUsers();
+        const pending = $app.findRecordsByFilter("leave_requests", "status = 'pending'", "created", 2000, 0).map(E.requestFromRecord);
+        const worked = E.entitlements(
+            $app.findRecordsByFilter("substitute_worked", "status = 'pending'", "created", 2000, 0).map(E.workedFromRecord),
+            [],
+            config.rules,
+            today
+        ).filter((w) => w.status === "pending");
+        review = pending.filter((r) => users[r.user]).length + worked.filter((w) => users[w.user]).length;
+        if (since) {
+            for (const r of pending) {
+                if (r.user === uid || !users[r.user] || stamp(r.created) <= since) continue;
+                items.push({
+                    id: `${r.id}:new`,
+                    kind: "leave_new",
+                    title: "New leave request",
+                    body: `${users[r.user].name} · ${E.TYPE_LABELS[r.type]} · ${rangeText(r, { profile: E.loadProfile(r.user), holidays, requests: [] })}`,
+                });
+            }
+            const newWorked = worked.filter((w) => w.user !== uid && users[w.user] && stamp(w.created) > since);
+            if (newWorked.length) {
+                const names = Array.from(new Set(newWorked.map((w) => users[w.user].name)));
+                items.push({
+                    id: `worked:${newWorked.map((w) => w.id).join(",")}`,
+                    kind: "worked_new",
+                    title: newWorked.length === 1 ? "Worked date to validate" : `${newWorked.length} worked dates to validate`,
+                    body: names.join(", "),
+                });
+            }
+        }
+    }
+
+    return e.json(200, { now, items, badge: { action, review } });
+}
+
 // ── holidays ────────────────────────────────────────────────────────────
 
 function listHolidays(e) {
@@ -709,6 +810,7 @@ function saveEmployee(e) {
 }
 
 module.exports = {
+    notifications,
     me,
     previewRequest,
     createRequest,

@@ -23,7 +23,9 @@
     todayStats,
     activeTask,
     taskElapsedSeconds,
+    leaveBadge,
   } from "./lib/stores";
+  import { leaveGet, type LeaveNotifications } from "./lib/leave";
   import type {
     SessionState,
     ActivitySnapshot,
@@ -501,6 +503,62 @@
     } else {
       taskElapsedSeconds.set(0);
     }
+  });
+
+  // Leave notifications: poll the server for decisions on my leave (and, for
+  // admins, new requests) once a minute while signed in. The last-seen time
+  // is kept per user so a restart doesn't replay old events; a first run
+  // starts quiet.
+  const LEAVE_POLL_MS = 60_000;
+  const seenLeaveEvents = new Set<string>();
+
+  // "Leave approved (2) · Leave rejected" for several updates at once.
+  function summarizeTitles(titles: string[]) {
+    const counts = new Map<string, number>();
+    for (const t of titles) counts.set(t, (counts.get(t) ?? 0) + 1);
+    return [...counts].map(([t, n]) => (n > 1 ? `${t} (${n})` : t)).join(" · ");
+  }
+
+  async function pollLeave(uid: string) {
+    const key = `cc-leave-since:${uid}`;
+    let since = "";
+    try {
+      since = localStorage.getItem(key) ?? "";
+    } catch (_) {}
+    let res: LeaveNotifications;
+    try {
+      res = await leaveGet<LeaveNotifications>(
+        `/api/leave/notifications${since ? `?since=${encodeURIComponent(since)}` : ""}`,
+      );
+    } catch (_) {
+      return; // offline or leave module not deployed: try again next tick
+    }
+    try {
+      localStorage.setItem(key, res.now);
+    } catch (_) {}
+    leaveBadge.set(res.badge);
+    const fresh = res.items.filter((i) => !seenLeaveEvents.has(i.id));
+    fresh.forEach((i) => seenLeaveEvents.add(i.id));
+    if (!fresh.length) return;
+    const last = fresh[fresh.length - 1];
+    const warn = fresh.some((i) => i.kind === "leave_rejected" || i.kind === "leave_evidence");
+    showNotificationBanner({
+      kind: warn ? "leave_warning" : "leave",
+      title: fresh.length === 1 ? last.title : `${fresh.length} leave updates`,
+      body: fresh.length === 1 ? last.body : summarizeTitles(fresh.map((i) => i.title)),
+    });
+    for (const i of fresh.slice(-3)) notifySystem(i.title, i.body);
+  }
+
+  $effect(() => {
+    const uid = $userId;
+    if (!$authToken || !uid) {
+      leaveBadge.set({ action: 0, review: 0 });
+      return;
+    }
+    pollLeave(uid);
+    const timer = setInterval(() => pollLeave(uid), LEAVE_POLL_MS);
+    return () => clearInterval(timer);
   });
 
   function onLoginDone() {

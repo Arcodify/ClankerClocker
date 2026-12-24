@@ -16,6 +16,7 @@
     isAdmin,
     userName,
     todayStats,
+    leaveBadge,
   } from "../lib/stores";
   import type { BreakConfig, LiveCounters, TodayStats } from "../lib/types";
   import {
@@ -397,7 +398,12 @@
           label="Log in"
           onclick={onlogin}
         />{/if}
-      {#if !isOffline}<IconButton icon="calendar" label="Leave" onclick={onleave} />{/if}
+      {#if !isOffline}<IconButton
+          icon="calendar"
+          label="Leave"
+          indicator={$leaveBadge.action + ($isAdmin ? $leaveBadge.review : 0) > 0}
+          onclick={onleave}
+        />{/if}
       {#if $isAdmin}<IconButton
           icon="users"
           label="Team Status"

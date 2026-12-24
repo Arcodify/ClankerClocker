@@ -17,7 +17,7 @@
   import RequestForm from "./RequestForm.svelte";
   import LeaveDetail from "./LeaveDetail.svelte";
   import SubstitutePage from "./SubstitutePage.svelte";
-  import { isAdmin } from "../../lib/stores";
+  import { isAdmin, leaveBadge } from "../../lib/stores";
   import {
     errorText,
     formatBalance,
@@ -59,6 +59,10 @@
     try {
       me = await leaveGet<LeaveMe>(`/api/leave/me${month ? `?month=${month}` : ""}`);
       month = me.month;
+      const action = me.requests.filter(
+        (r) => r.status === "pending" && (r.evidence_requested || (r.document_required && !r.document_url)),
+      ).length;
+      leaveBadge.update((b) => ({ ...b, action }));
       error = "";
     } catch (err) {
       error = errorText(err);
@@ -143,7 +147,7 @@
     >
       {#snippet actions()}
         <IconButton icon="refresh" label="Refresh" onclick={load} disabled={loading} />
-        {#if $isAdmin}<IconButton icon="users" label="Team leave" onclick={onadmin} />{/if}
+        {#if $isAdmin}<IconButton icon="users" label="Team leave" indicator={$leaveBadge.review > 0} onclick={onadmin} />{/if}
       {/snippet}
     </PageHeader>
     <div class="page-body">

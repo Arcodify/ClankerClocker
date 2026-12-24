@@ -18,6 +18,7 @@
     type MenuItem,
   } from "../../globals/index.ts";
   import MonthCalendar from "../MonthCalendar.svelte";
+  import { leaveBadge } from "../../../lib/stores";
   import ReviewRequest from "./ReviewRequest.svelte";
   import Holidays from "./Holidays.svelte";
   import LeaveRules from "./LeaveRules.svelte";
@@ -66,6 +67,8 @@
     try {
       data = await leaveGet<AdminOverview>(`/api/leave/admin/overview${month ? `?month=${month}` : ""}`);
       month = data.month;
+      const review = data.pending.length + data.worked.length;
+      leaveBadge.update((b) => ({ ...b, review }));
       error = "";
     } catch (err) {
       error = errorText(err);

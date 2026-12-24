@@ -189,6 +189,19 @@ export interface EmployeeDetail extends EmployeeRow {
   requests: LeaveRequest[];
 }
 
+export interface LeaveNotificationItem {
+  id: string;
+  kind: "leave_approved" | "leave_rejected" | "leave_evidence" | "worked_decided" | "leave_new" | "worked_new";
+  title: string;
+  body: string;
+}
+
+export interface LeaveNotifications {
+  now: string;
+  items: LeaveNotificationItem[];
+  badge: { action: number; review: number };
+}
+
 export const leaveGet = <T>(path: string) => invoke<T>("leave_get", { path });
 
 export const leaveSend = <T = unknown>(method: "POST" | "PUT" | "DELETE", path: string, body?: unknown) =>
