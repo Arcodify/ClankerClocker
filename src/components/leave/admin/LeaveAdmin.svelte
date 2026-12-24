@@ -26,6 +26,7 @@
   import {
     errorText,
     formatDate,
+    formatHours,
     formatRange,
     formatWeekday,
     leaveGet,
@@ -204,6 +205,11 @@
                 <div class="worked-main">
                   <strong>{w.user_name} · {formatWeekday(w.worked_date)}</strong>
                   <span>{w.day_off || "Working day"} · {w.note}</span>
+                  {#if w.tracked_seconds}
+                    <span>{formatHours(w.tracked_seconds)} tracked that day</span>
+                  {:else}
+                    <span class="untracked">No tracked time that day</span>
+                  {/if}
                   <span>Expires {formatDate(w.deadline)}</span>
                 </div>
                 <div class="worked-actions">
@@ -313,6 +319,9 @@
   .worked-main span {
     color: var(--color-text-muted);
     overflow-wrap: anywhere;
+  }
+  .worked-main .untracked {
+    color: var(--color-danger-text);
   }
   .worked-actions {
     display: flex;

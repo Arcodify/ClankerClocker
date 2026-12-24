@@ -66,6 +66,8 @@ export interface WorkedDate {
   usable: boolean;
   revocable: boolean;
   day_off?: string;
+  /** Net tracked seconds on the worked date (admin views only). */
+  tracked_seconds?: number;
 }
 
 export interface Balance {

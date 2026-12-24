@@ -25,6 +25,7 @@
     formatBalance,
     formatDate,
     formatDays,
+    formatHours,
     formatRange,
     leaveGet,
     leaveSend,
@@ -243,7 +244,11 @@
 
           <Card title="Substitute worked dates" padding="none">
             {#each detail.worked as w (w.id)}
-              <ListRow secondary={w.status === "approved" ? `Use by ${formatDate(w.deadline)} · ${formatDays(w.remaining)} left` : w.note}>
+              <ListRow
+                secondary={`${w.tracked_seconds ? `${formatHours(w.tracked_seconds)} tracked` : "No tracked time"} · ${
+                  w.status === "approved" ? `use by ${formatDate(w.deadline)}, ${formatDays(w.remaining)} left` : w.note
+                }`}
+              >
                 {formatDate(w.worked_date, true)}
                 {#snippet trailing()}
                   <Badge size="sm" tone={statusTone(w.status)}>{statusLabel(w.status)}</Badge>

@@ -100,6 +100,12 @@ function viewRequest(req, ctx, allocation) {
     };
 }
 
+// Tracked net seconds on one date, so admins can check a worked-date claim
+// against the time actually clocked that day.
+function trackedOn(userId, date) {
+    return E.workByDay(userId, date, date)[date] || 0;
+}
+
 function monthDays(month) {
     const out = [];
     const end = E.monthEnd(month + "-01");
@@ -556,7 +562,13 @@ function adminOverview(e) {
 
     const worked = E.entitlements(E.loadWorked(""), all, config.rules, E.todayKey())
         .filter((w) => w.status === "pending" && users[w.user])
-        .map((w) => Object.assign(w, { user_name: users[w.user].name, day_off: E.dayOff(w.worked_date, ctxOf(w.user).profile.gender, holidays) }));
+        .map((w) =>
+            Object.assign(w, {
+                user_name: users[w.user].name,
+                day_off: E.dayOff(w.worked_date, ctxOf(w.user).profile.gender, holidays),
+                tracked_seconds: trackedOn(w.user, w.worked_date),
+            })
+        );
 
     const recent = all
         .filter((r) => users[r.user])
@@ -760,7 +772,7 @@ function adminEmployee(e) {
         settlements: s.summary.settlements,
         // Sec. 49(2): what would be paid out if employment ended today.
         final_payout: { general: s.summary.balance.general, sick: s.summary.balance.sick },
-        worked: s.worked,
+        worked: s.worked.map((w) => Object.assign(w, { tracked_seconds: trackedOn(uid, w.worked_date) })),
         requests: s.ctx.requests
             .slice()
             .reverse()
