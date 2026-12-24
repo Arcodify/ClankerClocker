@@ -16,7 +16,9 @@
         "title": "ClankerClocker",
         "width": 380,
         "height": 660,
-        "resizable": false,
+        "minWidth": 380,
+        "minHeight": 660,
+        "resizable": true,
         "decorations": true,
         "visible": false
       }

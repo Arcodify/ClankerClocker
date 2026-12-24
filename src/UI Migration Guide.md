@@ -51,7 +51,7 @@ If what you're building isn't in the gallery, read §8 (Extending the kit) befor
 
 | Fact | Consequence |
 | ---- | ----------- |
-| **Main window is 380 × 660, not resizable** (`src-tauri/tauri.conf.json`). | Every main-window screen must work at 380px, including **AdminView**. Design for that width, and use horizontal scroll for wide tables. |
+| **Main window opens at 380 × 660 and resizes larger only** (min 380 × 660, `src-tauri/tauri.conf.json`). | Every main-window screen must work at 380px, including **AdminView**, and still look right when the window is enlarged. Use horizontal scroll for wide tables. |
 | **Tasks window is 1000 × 660, min 720 × 480, resizable** (`commands.rs → open_tasks_window`). It loads `index.html?window=tasks` → `TasksApp.svelte`. | Three-pane layout (sidebar · list · detail). Test it at 720px wide. |
 | Legacy screens use **Svelte 4 syntax** (`export let`, `$:`, `on:click`, `createEventDispatcher`). `globals` uses **Svelte 5 runes** (`$props`, callback props like `onclick`, snippets). | See §3 for how to mix them safely. |
 | The legacy UI is **hard-coded dark** (`#0d0d0f` page, `#e8e8ec` text, Inter font) via `:global(body)` in `App.svelte` and `TasksApp.svelte`. | Phase 0 replaces this with tokens. |
