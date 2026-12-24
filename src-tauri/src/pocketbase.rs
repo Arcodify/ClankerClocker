@@ -180,6 +180,54 @@ impl PocketBase {
         Ok(())
     }
 
+    /// Calls a leave-module route (`/api/leave/...`, pb_hooks/leave_routes.pb.js).
+    /// Validation errors come back as PocketBase's `{ message }`, which is
+    /// returned as the error text so the UI can show it as-is.
+    pub async fn leave_call(
+        &self,
+        method: &str,
+        path: &str,
+        body: Option<Value>,
+        file: Option<(String, Vec<u8>)>,
+    ) -> Result<Value> {
+        if !path.starts_with("/api/leave/") || path.contains("..") {
+            return Err(anyhow!("Invalid leave path"));
+        }
+        let url = format!("{}{}", self.base_url, path);
+        let method = reqwest::Method::from_bytes(method.as_bytes())?;
+        let mut req = self.client.request(method, &url).bearer_auth(&self.token);
+        if let Some((name, bytes)) = file {
+            let mut form = reqwest::multipart::Form::new().part(
+                "document",
+                reqwest::multipart::Part::bytes(bytes).file_name(name),
+            );
+            if let Some(b) = body {
+                form = form.text("payload", b.to_string());
+            }
+            req = req.multipart(form);
+        } else if let Some(b) = body {
+            req = req.json(&b);
+        }
+        let resp = req.send().await?;
+        let status = resp.status();
+        let text = resp.text().await.unwrap_or_default();
+        if status == reqwest::StatusCode::UNAUTHORIZED {
+            return Err(anyhow!("AUTH_EXPIRED"));
+        }
+        if !status.is_success() {
+            let message = serde_json::from_str::<Value>(&text)
+                .ok()
+                .and_then(|v| v["message"].as_str().map(str::to_string))
+                .filter(|m| !m.is_empty())
+                .unwrap_or_else(|| format!("Request failed ({status})"));
+            return Err(anyhow!(message));
+        }
+        if text.is_empty() {
+            return Ok(Value::Null);
+        }
+        Ok(serde_json::from_str(&text)?)
+    }
+
     async fn get_record<T: for<'de> Deserialize<'de>>(
         &self,
         collection: &str,

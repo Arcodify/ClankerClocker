@@ -41,9 +41,10 @@
   } from "./globals/index.ts";
   import TaskPanel from "./TaskPanel.svelte";
 
-  let { onsettings, onadmin, onabout, onlogin } = $props<{
+  let { onsettings, onadmin, onleave, onabout, onlogin } = $props<{
     onsettings?: () => void;
     onadmin?: () => void;
+    onleave?: () => void;
     onabout?: () => void;
     onlogin?: () => void;
   }>();
@@ -396,6 +397,7 @@
           label="Log in"
           onclick={onlogin}
         />{/if}
+      {#if !isOffline}<IconButton icon="calendar" label="Leave" onclick={onleave} />{/if}
       {#if $isAdmin}<IconButton
           icon="users"
           label="Team Status"

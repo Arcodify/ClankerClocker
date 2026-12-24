@@ -288,6 +288,9 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::authenticate_pb,
+            commands::leave_get,
+            commands::leave_send,
+            commands::leave_upload,
             commands::get_settings,
             commands::get_session_state,
             commands::clock_in,

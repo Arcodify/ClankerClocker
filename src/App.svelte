@@ -39,6 +39,8 @@
   import About from "./components/About.svelte";
   import ApiKeys from "./components/ApiKeys.svelte";
   import AdminView from "./components/AdminView.svelte";
+  import LeaveApp from "./components/leave/LeaveApp.svelte";
+  import LeaveAdmin from "./components/leave/admin/LeaveAdmin.svelte";
   import {
     Banner,
     Button,
@@ -543,11 +545,16 @@
     <Dashboard
       onsettings={() => view.set("settings")}
       onadmin={() => view.set("admin")}
+      onleave={() => view.set("leave")}
       onabout={() => view.set("about")}
       onlogin={() => view.set("login")}
     />
   {:else if $view === "admin"}
     <AdminView onback={() => view.set("dashboard")} />
+  {:else if $view === "leave"}
+    <LeaveApp onback={() => view.set("dashboard")} onadmin={() => view.set("leaveAdmin")} />
+  {:else if $view === "leaveAdmin"}
+    <LeaveAdmin onback={() => view.set("leave")} />
   {:else if $view === "about"}
     <About onback={() => view.set("dashboard")} />
   {:else if $view === "apiKeys"}

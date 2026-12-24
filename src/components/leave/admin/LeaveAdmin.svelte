@@ -1,0 +1,321 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import {
+    Badge,
+    Button,
+    Card,
+    Dialog,
+    EmptyState,
+    IconButton,
+    ListRow,
+    Menu,
+    PageHeader,
+    PageShell,
+    Select,
+    Tabs,
+    Textarea,
+    toast,
+    type MenuItem,
+  } from "../../globals/index.ts";
+  import MonthCalendar from "../MonthCalendar.svelte";
+  import ReviewRequest from "./ReviewRequest.svelte";
+  import Holidays from "./Holidays.svelte";
+  import LeaveRules from "./LeaveRules.svelte";
+  import Employees from "./Employees.svelte";
+  import {
+    errorText,
+    formatDate,
+    formatDays,
+    formatRange,
+    formatWeekday,
+    leaveGet,
+    leaveSend,
+    shiftMonth,
+    statusLabel,
+    statusTone,
+    type AdminOverview,
+    type CellTone,
+    type LeaveRequest,
+    type WorkedDate,
+  } from "../../../lib/leave";
+
+  type Props = { onback: () => void };
+  let { onback }: Props = $props();
+
+  type Tab = "pending" | "calendar" | "all";
+  type Screen =
+    | { name: "main" }
+    | { name: "review"; id: string; from: "main" | "employees" }
+    | { name: "employees" }
+    | { name: "holidays" }
+    | { name: "rules" };
+
+  let screen = $state<Screen>({ name: "main" });
+  let tab = $state<Tab>("pending");
+  let data = $state<AdminOverview | null>(null);
+  let month = $state("");
+  let loading = $state(false);
+  let error = $state("");
+  let selected = $state("");
+  let statusFilter = $state("all");
+  let rejecting = $state<WorkedDate | null>(null);
+  let rejectNote = $state("");
+  let workedBusy = $state("");
+
+  async function load() {
+    loading = true;
+    try {
+      data = await leaveGet<AdminOverview>(`/api/leave/admin/overview${month ? `?month=${month}` : ""}`);
+      month = data.month;
+      error = "";
+    } catch (err) {
+      error = errorText(err);
+    } finally {
+      loading = false;
+    }
+  }
+  onMount(load);
+
+  function changeMonth(delta: number) {
+    month = shiftMonth(month, delta);
+    selected = "";
+    load();
+  }
+
+  async function decideWorked(w: WorkedDate, action: "approve" | "reject", note = "") {
+    workedBusy = w.id;
+    try {
+      await leaveSend("POST", `/api/leave/admin/worked/${w.id}/decide`, { action, note });
+      toast.success(action === "approve" ? "Worked date approved" : "Worked date rejected");
+      rejecting = null;
+      rejectNote = "";
+      await load();
+    } catch (err) {
+      toast.danger(errorText(err));
+    } finally {
+      workedBusy = "";
+    }
+  }
+
+  const pendingCount = $derived((data?.pending.length ?? 0) + (data?.worked.length ?? 0));
+  const tabs = $derived([
+    { id: "pending" as Tab, label: "Pending", count: pendingCount || undefined },
+    { id: "calendar" as Tab, label: "Calendar" },
+    { id: "all" as Tab, label: "All requests" },
+  ]);
+  const menuItems: MenuItem[] = [
+    { label: "Employees", icon: "users", onselect: () => (screen = { name: "employees" }) },
+    { label: "Holidays", icon: "calendar", onselect: () => (screen = { name: "holidays" }) },
+    { label: "Leave rules", icon: "sliders", onselect: () => (screen = { name: "rules" }) },
+  ];
+  const statusOptions = [
+    { value: "all", label: "All statuses" },
+    { value: "pending", label: "Pending" },
+    { value: "approved", label: "Approved" },
+    { value: "rejected", label: "Rejected" },
+  ];
+
+  const dayMap = $derived(new Map((data?.calendar ?? []).map((d) => [d.date, d])));
+  const selectedDay = $derived(selected ? dayMap.get(selected) ?? null : null);
+  const filtered = $derived((data?.requests ?? []).filter((r) => statusFilter === "all" || r.status === statusFilter));
+
+  function toneOf(date: string): CellTone {
+    const day = dayMap.get(date);
+    if (!day) return "";
+    if (day.items.some((i) => i.status === "pending")) return "warning";
+    if (day.items.length) return "success";
+    if (day.holiday) return "info";
+    if (day.saturday) return "muted";
+    return "";
+  }
+
+  function secondary(r: LeaveRequest) {
+    const unit = r.type === "mourning" ? "day" : "working day";
+    return `${r.label} · ${formatRange(r)} · ${formatDays(r.days, unit)}`;
+  }
+
+  function review(id: string, from: "main" | "employees" = "main") {
+    screen = { name: "review", id, from };
+  }
+</script>
+
+{#if screen.name === "review"}
+  {@const from = screen.from}
+  <ReviewRequest
+    id={screen.id}
+    onback={() => (screen = { name: from === "employees" ? "employees" : "main" })}
+    ondone={() => {
+      screen = { name: from === "employees" ? "employees" : "main" };
+      load();
+    }}
+  />
+{:else if screen.name === "employees"}
+  <Employees onback={() => (screen = { name: "main" })} onreview={(id) => review(id, "employees")} />
+{:else if screen.name === "holidays"}
+  <Holidays today={data?.today ?? new Date().toISOString().slice(0, 10)} onback={() => { screen = { name: "main" }; load(); }} />
+{:else if screen.name === "rules"}
+  <LeaveRules onback={() => { screen = { name: "main" }; load(); }} />
+{:else}
+  <div class="page">
+    <PageHeader title="Team leave" {onback} constrained>
+      {#snippet actions()}
+        <IconButton icon="refresh" label="Refresh" onclick={load} disabled={loading} />
+        <Menu items={menuItems} align="end">
+          {#snippet trigger(props)}<IconButton {...props} icon="more" label="More" />{/snippet}
+        </Menu>
+      {/snippet}
+    </PageHeader>
+    <div class="tabs"><Tabs {tabs} bind:value={tab} label="Leave views" /></div>
+    <div class="page-body">
+      <PageShell size="md" padding="md" gap="md">
+        {#if !data}
+          <EmptyState
+            icon={error ? "alert-circle" : "calendar"}
+            title={error ? "Couldn't load leave" : "Loading…"}
+            description={error || undefined}
+            loading={!error}
+          >
+            {#snippet action()}
+              {#if error}<Button size="sm" onclick={load}>Try again</Button>{/if}
+            {/snippet}
+          </EmptyState>
+        {:else if tab === "pending"}
+          <Card title="Leave requests" padding="none">
+            {#each data.pending as r (r.id)}
+              <ListRow secondary={secondary(r)} onclick={() => review(r.id)}>
+                {r.user_name}
+                {#snippet trailing()}
+                  {#if r.evidence_requested}<Badge size="sm" tone="danger">Evidence</Badge>{/if}
+                  {#if r.document_required && !r.document_url}<Badge size="sm" tone="warning">No note</Badge>{/if}
+                  <Badge size="sm" tone={r.kind === "right" ? "info" : "neutral"}>
+                    {r.kind === "right" ? "Right" : "Facility"}
+                  </Badge>
+                {/snippet}
+              </ListRow>
+            {:else}
+              <EmptyState size="sm" density="compact" icon="check-circle" title="No pending leave" />
+            {/each}
+          </Card>
+
+          <Card title="Substitute worked dates" padding="none">
+            {#each data.worked as w (w.id)}
+              <div class="worked">
+                <div class="worked-main">
+                  <strong>{w.user_name} · {formatWeekday(w.worked_date)}</strong>
+                  <span>{w.day_off || "Working day"} · {w.note}</span>
+                  <span>Expires {formatDate(w.deadline)}</span>
+                </div>
+                <div class="worked-actions">
+                  <Button size="sm" variant="ghost" disabled={workedBusy === w.id} onclick={() => (rejecting = w)}>
+                    Reject
+                  </Button>
+                  <Button size="sm" variant="primary" loading={workedBusy === w.id} onclick={() => decideWorked(w, "approve")}>
+                    Approve
+                  </Button>
+                </div>
+              </div>
+            {:else}
+              <EmptyState size="sm" density="compact" title="No worked dates to validate" />
+            {/each}
+          </Card>
+        {:else if tab === "calendar"}
+          <Card padding="sm">
+            <MonthCalendar
+              {month}
+              today={data.today}
+              {selected}
+              {loading}
+              {toneOf}
+              markOf={(d) => (dayMap.get(d)?.items.length ?? 0) > 1}
+              onmonth={changeMonth}
+              onselect={(d) => (selected = selected === d ? "" : d)}
+            />
+          </Card>
+          {#if selectedDay}
+            <Card title={formatWeekday(selectedDay.date)} subtitle={selectedDay.holiday?.name ?? (selectedDay.saturday ? "Weekly off" : undefined)} padding="none">
+              {#each selectedDay.items as item (item.id)}
+                <ListRow secondary={`${item.label}${item.half ? ` · ${item.half} half` : ""}`} onclick={() => review(item.id)}>
+                  {item.user_name}
+                  {#snippet trailing()}
+                    <Badge size="sm" tone={item.paid ? "success" : "danger"}>{item.paid ? "Paid" : "Unpaid"}</Badge>
+                    <Badge size="sm" tone={statusTone(item.status)}>{statusLabel(item.status)}</Badge>
+                  {/snippet}
+                </ListRow>
+              {:else}
+                <EmptyState size="sm" density="compact" title="Nobody on leave" />
+              {/each}
+            </Card>
+          {/if}
+        {:else}
+          <Select label="Status" options={statusOptions} bind:value={statusFilter} size="sm" />
+          <Card padding="none">
+            {#each filtered as r (r.id)}
+              <ListRow secondary={secondary(r)} onclick={() => review(r.id)}>
+                {r.user_name}
+                {#snippet trailing()}
+                  <Badge size="sm" tone={statusTone(r.status)}>{statusLabel(r.status)}</Badge>
+                {/snippet}
+              </ListRow>
+            {:else}
+              <EmptyState size="sm" density="compact" title="No requests" />
+            {/each}
+          </Card>
+        {/if}
+      </PageShell>
+    </div>
+  </div>
+{/if}
+
+<Dialog
+  open={!!rejecting}
+  title="Reject this worked date?"
+  confirmLabel="Reject"
+  danger
+  loading={!!rejecting && workedBusy === rejecting.id}
+  onconfirm={() => rejecting && decideWorked(rejecting, "reject", rejectNote)}
+  oncancel={() => (rejecting = null)}
+>
+  <Textarea label="Note to the employee" rows={2} bind:value={rejectNote} required />
+</Dialog>
+
+<style>
+  .page {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+  .tabs {
+    padding: 0 var(--space-4);
+  }
+  .page-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .worked {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border-top: 1px solid var(--color-border);
+  }
+  .worked:first-child {
+    border-top: 0;
+  }
+  .worked-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    font-size: var(--text-xs);
+  }
+  .worked-main span {
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+  }
+  .worked-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+</style>

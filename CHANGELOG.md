@@ -5,6 +5,17 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Leave.** Employees request General, Sick, Mourning and Substitute Leave
+  from the new calendar button on the dashboard, see their balances, a
+  monthly leave and attendance calendar, and extend or add documents to
+  their leave. Admins review requests (with the paid/unpaid result for each
+  date), validate substitute worked dates, and manage employees, holidays
+  and leave rules from Team leave. Rules run on the server
+  (`pb_hooks/leave_*.js`); deploy the new migration and hooks before
+  releasing.
+
 ### Changed
 
 - **UI refresh.** Every screen in the main and Tasks windows was rebuilt on

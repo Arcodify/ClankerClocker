@@ -103,6 +103,30 @@ Demo data: Arun has no tracked time on 24 November, so his November Check fails 
 - Deferred: Maternity and Paternity Leave (owner decision). Their rules stay in `architecture.md`, but the first release does not offer them.
 - Later scope: adoption leave, miscarriage before seven months, sick leave for family members, festival allowance on the payslip.
 
-## Out of scope for this setup
+## Implementation (leave, phase 1)
 
-No changes to `src/`, stores, Tauri commands, PocketBase collections, email sending, or production routing are included in this phase. Payroll calculations exist only in the prototype.
+Payroll and payslips are not built yet; they exist only in the prototype.
+
+| Layer | Files |
+| --- | --- |
+| PocketBase schema | `pb_migrations/1798070400_leave_module.js`: `employees`, `leave_config`, `holidays` (seeds May Day and International Women's Day), `leave_requests`, `substitute_worked` |
+| Rules engine | `pb_hooks/leave_engine.js`: holidays and days off, working-day planning, request validation, Sec. 49 ledger, date-level allocation, substitute entitlements |
+| API | `pb_hooks/leave_api.js`, routes in `pb_hooks/leave_routes.pb.js` under `/api/leave/*` |
+| Desktop proxy | `leave_get`, `leave_send`, `leave_upload` in `src-tauri/src/commands.rs` |
+| Screens | `src/components/leave/` (employee) and `src/components/leave/admin/` (team leave, review, employees, holidays, leave rules); client types in `src/lib/leave.ts` |
+
+- All rules run server-side. Collections have superuser-only write rules, so every write goes through the routes and is validated there. Employees can read only their own records; admins (`is_admin`) can read everything.
+- Dates are stored as `YYYY-MM-DD` text in Nepal time. A request stores the dates it booked; a holiday added later takes its date out of a working-day leave when balances are next computed.
+- Present Days come from `work_sessions`: a working day with tracked time, minus approved leave on that date. General Leave is credited when each month ends.
+- Balances before ClankerClocker tracked time are entered per employee as an opening balance (date, General days, Sick days) on the Employees screen. Without one, the ledger starts at the joining date.
+- The employee profile (joining date, last day, gender, married) is set by an admin. Until it exists, the account creation date is used as the joining date.
+- Approval stores the date-level allocation and the rule version on the request (`allocation`, `rule_version`).
+- Documents (doctor's notes) are stored on the request's `document` file field, up to 10 MB, PDF/JPG/PNG.
+
+### Deploying
+
+Copy `pb_migrations/1798070400_leave_module.js` to the server's `pb_migrations/` and `pb_hooks/leave_engine.js`, `leave_api.js` and `leave_routes.pb.js` to its `pb_hooks/`, then restart PocketBase. The migration runs on start.
+
+## Out of scope for this phase
+
+Payroll, payslips, leave payout payments, email sending, Maternity and Paternity Leave.

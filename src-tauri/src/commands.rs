@@ -2005,3 +2005,59 @@ fn update_tray(app: &tauri::AppHandle, status: &str) {
         }
     }
 }
+
+// ── Leave module ─────────────────────────────────────────────────────────
+// Thin proxies to the /api/leave/* routes; all rules run server-side in
+// pb_hooks/leave_engine.js.
+
+fn leave_client(state: &State<'_, AppState>) -> Result<PocketBase, String> {
+    let (pb_url, pb_token) = {
+        let cfg = state.config.lock();
+        (cfg.pb_url.clone(), cfg.pb_token.clone())
+    };
+    if pb_url.is_empty() || pb_token.is_empty() {
+        return Err("Not connected to PocketBase".into());
+    }
+    Ok(PocketBase::new(pb_url, pb_token))
+}
+
+#[tauri::command]
+pub async fn leave_get(
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<serde_json::Value, String> {
+    let pb = leave_client(&state)?;
+    pb.leave_call("GET", &path, None, None)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn leave_send(
+    state: State<'_, AppState>,
+    method: String,
+    path: String,
+    body: Option<serde_json::Value>,
+) -> Result<serde_json::Value, String> {
+    if !matches!(method.as_str(), "POST" | "PUT" | "DELETE") {
+        return Err("Invalid method".into());
+    }
+    let pb = leave_client(&state)?;
+    pb.leave_call(&method, &path, body, None)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn leave_upload(
+    state: State<'_, AppState>,
+    path: String,
+    body: Option<serde_json::Value>,
+    file_name: String,
+    file_bytes: Vec<u8>,
+) -> Result<serde_json::Value, String> {
+    let pb = leave_client(&state)?;
+    pb.leave_call("POST", &path, body, Some((file_name, file_bytes)))
+        .await
+        .map_err(|e| e.to_string())
+}

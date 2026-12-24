@@ -168,12 +168,8 @@ function me(e) {
     });
 }
 
-function createRequest(e) {
-    const uid = e.auth.id;
-    const b = body(e);
-    const files = uploaded(e);
-    const ctx = E.buildContext(uid, { workFrom: E.todayKey() });
-    const fields = E.validateNew(ctx, {
+function requestInput(b, hasDocument) {
+    return {
         type: b.type,
         from: b.from,
         days: b.days,
@@ -184,8 +180,29 @@ function createRequest(e) {
         relation: b.relation,
         religious: b.religious === true || b.religious === "true",
         entitlement: b.entitlement,
-        has_document: files.length > 0,
+        has_document: hasDocument,
+    };
+}
+
+// Validates a draft without saving, so the form can show the computed dates.
+// The doctor's-note check is reported, not enforced, here.
+function previewRequest(e) {
+    const b = body(e);
+    const ctx = E.buildContext(e.auth.id, { workFrom: E.todayKey() });
+    const fields = E.validateNew(ctx, requestInput(b, true));
+    return e.json(200, {
+        dates: fields.dates.split(","),
+        document_required: fields.document_required,
+        basis: fields.basis || "",
     });
+}
+
+function createRequest(e) {
+    const uid = e.auth.id;
+    const b = body(e);
+    const files = uploaded(e);
+    const ctx = E.buildContext(uid, { workFrom: E.todayKey() });
+    const fields = E.validateNew(ctx, requestInput(b, files.length > 0));
     const record = new Record($app.findCollectionByNameOrId("leave_requests"));
     record.set("user", uid);
     for (const key of Object.keys(fields)) record.set(key, fields[key]);
@@ -687,6 +704,7 @@ function saveEmployee(e) {
 
 module.exports = {
     me,
+    previewRequest,
     createRequest,
     uploadDocument,
     submitWorked,

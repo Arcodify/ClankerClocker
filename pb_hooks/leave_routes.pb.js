@@ -6,6 +6,7 @@
 const auth = $apis.requireAuth();
 
 routerAdd("GET", "/api/leave/me", (e) => require(`${__hooks}/leave_api.js`).me(e), auth);
+routerAdd("POST", "/api/leave/preview", (e) => require(`${__hooks}/leave_api.js`).previewRequest(e), auth);
 routerAdd("POST", "/api/leave/requests", (e) => require(`${__hooks}/leave_api.js`).createRequest(e), auth);
 routerAdd("POST", "/api/leave/requests/{id}/document", (e) => require(`${__hooks}/leave_api.js`).uploadDocument(e), auth);
 routerAdd("POST", "/api/leave/worked", (e) => require(`${__hooks}/leave_api.js`).submitWorked(e), auth);

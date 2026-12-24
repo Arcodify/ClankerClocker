@@ -90,7 +90,7 @@ Sick Leave and General Leave are the only accumulating balances. Each employee h
 - Configurable: standard paid hours (8) and present days per accrued day (20). Worked hours (7) and the tardiness grace belong to the payslip module.
 - It accumulates with a cap of **90 days**, settled at year end (see Accumulation and payout). The earlier 18-day figure is not used.
 - Approved General Leave dates consume the accrued balance in date order. Dates after the balance runs out are unpaid.
-- Prototype limitation: the prototype uses a single "accrual hours to date" figure per employee and spreads it evenly over the months since joining, crediting each month on its last day. Production credits each month's real accrual hours from tracked time.
+- The prototype spreads a single "accrual hours to date" figure evenly over the months since joining. The app credits each month's real Present Days from tracked time on the month's last day (or the last day of employment); the current month is credited when it ends.
 
 > **Deferred (owner decision):** Maternity and Paternity Leave are not in the first release. Their rules below are kept for a later phase; the app does not offer them yet.
 
