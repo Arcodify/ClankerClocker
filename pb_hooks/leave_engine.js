@@ -418,6 +418,8 @@ function runLedger(ctx, requests, forBalance) {
     for (let y = startYear; y <= lastYear; y++) {
         const date = `${y}-${endMmDd}`;
         if (!isKey(date) || date < ledgerStart(p)) continue;
+        // An opening balance is the balance after that day's settlement.
+        if (p.opening_date && date <= p.opening_date) continue;
         if (p.terminated_date && p.terminated_date <= date) break; // final settlement instead
         if (forBalance && date >= ctx.today) break; // excess can still be taken until year end
         events.push({ date, order: 2, kind: "settle" });
@@ -466,6 +468,8 @@ function summarize(ctx, extra) {
     return {
         allocation: alloc.allocation,
         settlements: alloc.settlements.filter((s) => s.past && (s.general > 0 || s.sick > 0)),
+        // Every year-end settlement, including this year's projection (payouts).
+        allSettlements: alloc.settlements,
         balance: { general: round1(Math.max(0, shown.balance.general)), sick: round1(Math.max(0, shown.balance.sick)) },
     };
 }
@@ -731,6 +735,7 @@ function validateNew(ctx, input) {
 }
 
 module.exports = {
+    ledgerStart,
     TYPES,
     TYPE_LABELS,
     MOURNING_RELATIONS,

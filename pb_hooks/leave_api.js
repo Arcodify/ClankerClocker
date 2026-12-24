@@ -759,16 +759,27 @@ function adminEmployee(e) {
     const s = employeeSummary(uid, users, config, E.loadHolidays(), E.loadRequests(uid));
     s.ctx.summary = s.summary;
     const p = s.ctx.profile;
+    const P = require(`${__hooks}/payroll.js`);
+    const emp = P.employeeOf(uid);
+    const PAYROLL_KEYS = ["legal_name", "designation", "department", "company_email", "personal_email", "phone", "notice_date", "employment_type", "status", "basic_salary", "rate", "rate_basis", "pan", "bank_name", "bank_account", "bank_branch"];
+    const payroll = {};
+    for (const k of PAYROLL_KEYS) payroll[k] = emp[k];
     return e.json(200, Object.assign(s.base, {
-        profile: {
-            join_date: p.has_profile ? p.join_date : "",
-            terminated_date: p.terminated_date,
-            gender: p.gender,
-            married: p.married,
-            opening_date: p.opening_date,
-            general_opening: p.general_opening,
-            sick_opening: p.sick_opening,
-        },
+        profile: Object.assign(
+            {
+                join_date: p.has_profile ? p.join_date : "",
+                terminated_date: p.terminated_date,
+                gender: p.gender,
+                married: p.married,
+                opening_date: p.opening_date,
+                general_opening: p.general_opening,
+                sick_opening: p.sick_opening,
+            },
+            payroll
+        ),
+        slips: P.slipsFor(uid),
+        employment_types: P.EMPLOYMENT_TYPES,
+        statuses: P.STATUSES,
         settlements: s.summary.settlements,
         // Sec. 49(2): what would be paid out if employment ended today.
         final_payout: { general: s.summary.balance.general, sick: s.summary.balance.sick },
@@ -817,6 +828,27 @@ function saveEmployee(e) {
     r.set("opening_date", opening);
     r.set("general_opening", opening ? general : 0);
     r.set("sick_opening", opening ? sick : 0);
+
+    // Payroll details (admin only).
+    const P = require(`${__hooks}/payroll.js`);
+    const str = (k, max) => String(b[k] == null ? "" : b[k]).trim().slice(0, max || 200);
+    const notice = dateOrEmpty(b.notice_date, "Notice period date");
+    const type = P.EMPLOYMENT_TYPES.indexOf(b.employment_type) >= 0 ? b.employment_type : "Full Time";
+    const status = P.STATUSES.indexOf(b.status) >= 0 ? b.status : "Active";
+    const salary = Number(b.basic_salary) || 0;
+    const rate = Number(b.rate) || 0;
+    if (salary < 0 || rate < 0) E.fail("Salary and rate can't be negative.");
+    for (const k of ["company_email", "personal_email"]) {
+        const v = str(k);
+        if (v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) E.fail("Enter valid email addresses.");
+    }
+    for (const k of ["legal_name", "designation", "department", "company_email", "personal_email", "phone", "pan", "bank_name", "bank_account", "bank_branch"]) r.set(k, str(k));
+    r.set("notice_date", notice);
+    r.set("employment_type", type);
+    r.set("status", status);
+    r.set("basic_salary", type === "Freelancer" ? 0 : salary);
+    r.set("rate", type === "Freelancer" ? rate : 0);
+    r.set("rate_basis", b.rate_basis === "day" ? "day" : "hour");
     $app.save(r);
     return e.json(200, { ok: true });
 }

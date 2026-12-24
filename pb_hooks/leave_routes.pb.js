@@ -26,3 +26,18 @@ routerAdd("POST", "/api/leave/admin/worked/{id}/decide", (e) => require(`${__hoo
 routerAdd("GET", "/api/leave/admin/employees", (e) => require(`${__hooks}/leave_api.js`).adminEmployees(e), auth);
 routerAdd("GET", "/api/leave/admin/employees/{id}", (e) => require(`${__hooks}/leave_api.js`).adminEmployee(e), auth);
 routerAdd("PUT", "/api/leave/admin/employees/{id}", (e) => require(`${__hooks}/leave_api.js`).saveEmployee(e), auth);
+
+// Payroll (admin only). Handlers live in payroll.js.
+routerAdd("GET", "/api/leave/payroll/config", (e) => require(`${__hooks}/payroll.js`).getConfig(e), auth);
+routerAdd("PUT", "/api/leave/payroll/config", (e) => require(`${__hooks}/payroll.js`).putConfig(e), auth);
+routerAdd("GET", "/api/leave/payroll/month", (e) => require(`${__hooks}/payroll.js`).monthOverview(e), auth);
+routerAdd("GET", "/api/leave/payroll/entry", (e) => require(`${__hooks}/payroll.js`).getEntry(e), auth);
+routerAdd("PUT", "/api/leave/payroll/entry", (e) => require(`${__hooks}/payroll.js`).saveEntry(e), auth);
+routerAdd("POST", "/api/leave/payroll/entry/pay", (e) => require(`${__hooks}/payroll.js`).payEntry(e), auth);
+routerAdd("GET", "/api/leave/payroll/payments/{id}", (e) => require(`${__hooks}/payroll.js`).getPayment(e), auth);
+routerAdd("POST", "/api/leave/payroll/payments/{id}/sent", (e) => require(`${__hooks}/payroll.js`).markPaymentSent(e), auth);
+routerAdd("GET", "/api/leave/payroll/payouts", (e) => require(`${__hooks}/payroll.js`).listPayouts(e), auth);
+routerAdd("POST", "/api/leave/payroll/payouts/pay", (e) => require(`${__hooks}/payroll.js`).payOnePayout(e), auth);
+routerAdd("POST", "/api/leave/payroll/payouts/pay-due", (e) => require(`${__hooks}/payroll.js`).payDuePayouts(e), auth);
+routerAdd("GET", "/api/leave/payroll/payouts/{id}", (e) => require(`${__hooks}/payroll.js`).getPayout(e), auth);
+routerAdd("POST", "/api/leave/payroll/payouts/{id}/sent", (e) => require(`${__hooks}/payroll.js`).markPayoutSent(e), auth);
