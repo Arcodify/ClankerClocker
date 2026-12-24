@@ -181,6 +181,23 @@ export interface EmployeeProfile {
   opening_date: string;
   general_opening: number;
   sick_opening: number;
+  // Payroll details (admin only)
+  legal_name?: string;
+  designation?: string;
+  department?: string;
+  company_email?: string;
+  personal_email?: string;
+  phone?: string;
+  notice_date?: string;
+  employment_type?: string;
+  status?: string;
+  basic_salary?: number;
+  rate?: number;
+  rate_basis?: string;
+  pan?: string;
+  bank_name?: string;
+  bank_account?: string;
+  bank_branch?: string;
 }
 
 export interface EmployeeDetail extends EmployeeRow {
@@ -189,6 +206,10 @@ export interface EmployeeDetail extends EmployeeRow {
   final_payout: { general: number; sick: number };
   worked: WorkedDate[];
   requests: LeaveRequest[];
+  slips?: {
+    payslips: { id: string; number: string; month: string; month_label: string; amount: number; paid_on: string; sent_at: string }[];
+    payouts: { id: string; kind: string; year: number; gross: number; paid_on?: string; sent_at?: string }[];
+  };
 }
 
 export interface LeaveNotificationItem {

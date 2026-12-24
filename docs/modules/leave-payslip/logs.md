@@ -13,6 +13,7 @@ Current version: **Prototype v0.18.0**
 - Rules engine decision: balances, date-level allocation and later payroll run server-side in PocketBase hooks.
 - General Leave is credited daily, 1/20 of a day per Present Day (owner decision), instead of at month end.
 - The leave year end is a setting (Leave rules → Leave year), default 31 December (owner decision: contracts use the calendar year).
+- Payroll, payslips and leave payouts built in the app (server-side in `pb_hooks/payroll.js`), following the prototype's rules.
 
 ## Prototype v0.17.1 — Pay leave payouts from the list
 

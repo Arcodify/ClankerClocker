@@ -35,9 +35,30 @@
     type EmployeeRow,
     type WorkedDate,
   } from "../../../lib/leave";
+  import { rupees } from "../../../lib/payroll";
 
   type Props = { onback: () => void; onreview: (id: string) => void };
   let { onback, onreview }: Props = $props();
+
+  // Payroll fields on the profile (admin only); numbers are edited as text.
+  const PAYROLL_BLANK = {
+    legal_name: "",
+    designation: "",
+    department: "",
+    company_email: "",
+    personal_email: "",
+    phone: "",
+    notice_date: "",
+    employment_type: "Full Time",
+    status: "Active",
+    basic_salary: "",
+    rate: "",
+    rate_basis: "hour",
+    pan: "",
+    bank_name: "",
+    bank_account: "",
+    bank_branch: "",
+  };
 
   let rows = $state<EmployeeRow[] | null>(null);
   let error = $state("");
@@ -55,6 +76,7 @@
     opening_date: "",
     general_opening: "0",
     sick_opening: "0",
+    ...PAYROLL_BLANK,
   });
   let revoking = $state<WorkedDate | null>(null);
   let revokeNote = $state("");
@@ -93,6 +115,22 @@
       opening_date: p.opening_date,
       general_opening: String(p.general_opening),
       sick_opening: String(p.sick_opening),
+      legal_name: p.legal_name ?? "",
+      designation: p.designation ?? "",
+      department: p.department ?? "",
+      company_email: p.company_email ?? "",
+      personal_email: p.personal_email ?? "",
+      phone: p.phone ?? "",
+      notice_date: p.notice_date ?? "",
+      employment_type: p.employment_type || "Full Time",
+      status: p.status || "Active",
+      basic_salary: p.basic_salary ? String(p.basic_salary) : "",
+      rate: p.rate ? String(p.rate) : "",
+      rate_basis: p.rate_basis || "hour",
+      pan: p.pan ?? "",
+      bank_name: p.bank_name ?? "",
+      bank_account: p.bank_account ?? "",
+      bank_branch: p.bank_branch ?? "",
     };
     editing = true;
   }
@@ -104,6 +142,8 @@
         ...form,
         general_opening: Number(form.general_opening),
         sick_opening: Number(form.sick_opening),
+        basic_salary: Number(form.basic_salary) || 0,
+        rate: Number(form.rate) || 0,
       });
       toast.success("Profile saved");
       await Promise.all([openEmployee(openId), loadList()]);
@@ -141,6 +181,13 @@
   const filtered = $derived(
     (rows ?? []).filter((r) => `${r.name} ${r.email}`.toLowerCase().includes(query.trim().toLowerCase())),
   );
+
+  const typeOptions = ["Full Time", "Part-Time", "Contract", "Temporary", "Internship", "Freelancer"].map((v) => ({ value: v, label: v }));
+  const statusOptions = ["Active", "On notice", "Inactive", "Terminated"].map((v) => ({ value: v, label: v }));
+  const basisOptions = [
+    { value: "hour", label: "Hour" },
+    { value: "day", label: "Day" },
+  ];
 
   const genderOptions = [
     { value: "", label: "Not set" },
@@ -196,6 +243,41 @@
             <div class="two">
               <TextField type="number" min="0" step="0.5" label="General days" bind:value={form.general_opening} disabled={!form.opening_date} />
               <TextField type="number" min="0" step="0.5" label="Sick days" bind:value={form.sick_opening} disabled={!form.opening_date} />
+            </div>
+          </div>
+        </Card>
+        <Card title="Employment and pay">
+          <div class="stack">
+            <TextField label="Legal name (as on citizenship)" bind:value={form.legal_name} hint="Printed on payslips. Needed before paying." />
+            <div class="two">
+              <TextField label="Designation" bind:value={form.designation} />
+              <TextField label="Department" bind:value={form.department} />
+            </div>
+            <div class="two">
+              <Select label="Employment type" options={typeOptions} bind:value={form.employment_type} />
+              <Select label="Status" options={statusOptions} bind:value={form.status} />
+            </div>
+            {#if form.employment_type === "Freelancer"}
+              <div class="two">
+                <TextField type="number" min="0" label="Rate (Rs.)" bind:value={form.rate} />
+                <Select label="Paid per" options={basisOptions} bind:value={form.rate_basis} />
+              </div>
+            {:else}
+              <TextField type="number" min="0" label="Basic salary per month (Rs.)" bind:value={form.basic_salary} />
+            {/if}
+            <TextField type="date" label="Notice period date" bind:value={form.notice_date} />
+          </div>
+        </Card>
+        <Card title="Contact and bank">
+          <div class="stack">
+            <TextField type="email" label="Personal email (payslips go here)" bind:value={form.personal_email} />
+            <TextField type="email" label="Company email" bind:value={form.company_email} />
+            <TextField type="tel" label="Phone" bind:value={form.phone} />
+            <TextField label="PAN" bind:value={form.pan} />
+            <TextField label="Bank name" bind:value={form.bank_name} />
+            <div class="two">
+              <TextField label="Account number" bind:value={form.bank_account} />
+              <TextField label="Branch" bind:value={form.bank_branch} />
             </div>
           </div>
         </Card>
@@ -260,6 +342,22 @@
             {:else}
               <EmptyState size="sm" density="compact" title="No worked dates" />
             {/each}
+          </Card>
+
+          <Card title="Payslips and payouts" padding="none">
+            {#each detail.slips?.payslips ?? [] as p (p.id)}
+              <ListRow secondary={`${formatDate(p.paid_on, true)} · ${rupees(p.amount)}${p.sent_at ? "" : " · not sent"}`}>
+                {p.month_label} #{p.number.split("-").pop()}
+              </ListRow>
+            {/each}
+            {#each detail.slips?.payouts ?? [] as p (p.id)}
+              <ListRow secondary={`${formatDate(p.paid_on ?? "", true)} · ${rupees(p.gross)}${p.sent_at ? "" : " · not sent"}`}>
+                Leave payout · {p.kind === "final" ? "final" : p.year}
+              </ListRow>
+            {/each}
+            {#if !(detail.slips?.payslips.length || detail.slips?.payouts.length)}
+              <EmptyState size="sm" density="compact" title="No payslips yet" />
+            {/if}
           </Card>
 
           <Card title="Leave requests" padding="none">

@@ -15,6 +15,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   and leave rules from Team leave. Rules run on the server
   (`pb_hooks/leave_*.js`); deploy the new migration and hooks before
   releasing.
+- **Leave notifications.** Employees are told when their leave or worked
+  dates are decided or evidence is requested; admins when new requests
+  arrive. Dots on the Leave buttons show what needs attention.
+- **Payroll and payslips.** Admins run each month's payroll from tracked time
+  and leave (Team leave → ⋯ → Payroll), record bank payments, and print
+  payslips to PDF. Leave payouts (Sec. 49) have their own screen.
 
 ### Changed
 

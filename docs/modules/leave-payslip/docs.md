@@ -1,6 +1,6 @@
 # Leave & Payslip module
 
-Status: leave is being implemented in the app (PocketBase collections and hooks, Svelte screens). Payroll and payslips follow in a second phase. Education/Exam Leave has been removed from scope; Maternity and Paternity Leave are deferred.
+Status: leave and payroll are implemented in the app (PocketBase collections and hooks, Svelte screens). Education/Exam Leave has been removed from scope; Maternity and Paternity Leave are deferred. Emailing payslips is not built: payslips are printed to PDF.
 
 ## Purpose
 
@@ -103,9 +103,7 @@ Demo data: Arun has no tracked time on 24 November, so his November Check fails 
 - Deferred: Maternity and Paternity Leave (owner decision). Their rules stay in `architecture.md`, but the first release does not offer them.
 - Later scope: adoption leave, miscarriage before seven months, sick leave for family members, festival allowance on the payslip.
 
-## Implementation (leave, phase 1)
-
-Payroll and payslips are not built yet; they exist only in the prototype.
+## Implementation
 
 | Layer | Files |
 | --- | --- |
@@ -113,7 +111,9 @@ Payroll and payslips are not built yet; they exist only in the prototype.
 | Rules engine | `pb_hooks/leave_engine.js`: holidays and days off, working-day planning, request validation, Sec. 49 ledger, date-level allocation, substitute entitlements |
 | API | `pb_hooks/leave_api.js`, routes in `pb_hooks/leave_routes.pb.js` under `/api/leave/*` |
 | Desktop proxy | `leave_get`, `leave_send`, `leave_upload` in `src-tauri/src/commands.rs` |
-| Screens | `src/components/leave/` (employee) and `src/components/leave/admin/` (team leave, review, employees, holidays, leave rules); client types in `src/lib/leave.ts` |
+| Screens | `src/components/leave/` (employee) and `src/components/leave/admin/` (team leave, review, employees, holidays, leave rules, payroll, payroll month entry, leave payouts); client types in `src/lib/leave.ts` and `src/lib/payroll.ts` |
+| Payroll schema | `pb_migrations/1798156800_payroll_module.js`: payroll fields on `employees` (now admin-only to read), `payroll_config`, `payroll_entries`, `payroll_payments`, `leave_payouts` |
+| Payroll engine and API | `pb_hooks/payroll.js`, routes under `/api/leave/payroll/*` |
 
 - All rules run server-side. Collections have superuser-only write rules, so every write goes through the routes and is validated there. Employees can read only their own records; admins (`is_admin`) can read everything.
 - Dates are stored as `YYYY-MM-DD` text in Nepal time. A request stores the dates it booked; a holiday added later takes its date out of a working-day leave when balances are next computed.
@@ -131,6 +131,17 @@ Payroll and payslips are not built yet; they exist only in the prototype.
 
 Copy `pb_migrations/1798070400_leave_module.js` to the server's `pb_migrations/` and `pb_hooks/leave_engine.js`, `leave_api.js` and `leave_routes.pb.js` to its `pb_hooks/`, then restart PocketBase. The migration runs on start.
 
+### Payroll
+
+Admins reach it from Team leave → ⋯ → Payroll and Leave payouts. The formulas are the ones in `architecture.md` → Payslip, and match the payroll sheet's worked example (Gross Payment 70,080).
+
+- A month is computed live from tracked time and the leave allocation until its first payment, which stores a snapshot (employee, inputs, rules, calculation) and freezes it. Frozen months are never recomputed.
+- Payment is blocked until the Check passes, NET PAY is not negative and the employee has a legal name. Each payment is its own payslip, `<ID>-PAY-<YYYY-MM>-<n>`.
+- The unpaid balance of a frozen month becomes next month's Prev Month, which is left out of next month's TDS base. Once carried, it can only be paid on the next month.
+- Leave pending at freeze time is paid as normal and settled on the next month as a Leave adjustment.
+- Leave payouts (Sec. 49) are paid on their own screen: year end (days above the caps on the leave year end) and final settlement (whole balance on the last day). Each is frozen when paid, `<ID>-LEAVE-<year>` or `-LEAVE-FINAL`.
+- The PDF button prints the payslip or payout slip from a hidden frame (Save as PDF) and marks it sent.
+
 ## Out of scope for this phase
 
-Payroll, payslips, leave payout payments, email sending, Maternity and Paternity Leave.
+Emailing payslips (it needs a server; the Microsoft Graph secret can't ship in the desktop app), and Maternity and Paternity Leave.

@@ -23,6 +23,9 @@
   import Holidays from "./Holidays.svelte";
   import LeaveRules from "./LeaveRules.svelte";
   import Employees from "./Employees.svelte";
+  import Payroll from "./Payroll.svelte";
+  import PayrollEntry from "./PayrollEntry.svelte";
+  import LeavePayouts from "./LeavePayouts.svelte";
   import {
     errorText,
     formatDate,
@@ -49,9 +52,14 @@
     | { name: "review"; id: string; from: "main" | "employees" }
     | { name: "employees" }
     | { name: "holidays" }
-    | { name: "rules" };
+    | { name: "rules" }
+    | { name: "payroll" }
+    | { name: "payrollEntry"; user: string; month: string }
+    | { name: "payouts"; year: number; from: "main" | "payroll" };
 
   let screen = $state<Screen>({ name: "main" });
+  // Remembered so returning from an employee's payslip keeps the month.
+  let payrollMonth = $state("");
   let tab = $state<Tab>("pending");
   let data = $state<AdminOverview | null>(null);
   let month = $state("");
@@ -110,6 +118,13 @@
     { label: "Employees", icon: "users", onselect: () => (screen = { name: "employees" }) },
     { label: "Holidays", icon: "calendar", onselect: () => (screen = { name: "holidays" }) },
     { label: "Leave rules", icon: "sliders", onselect: () => (screen = { name: "rules" }) },
+    "separator",
+    { label: "Payroll", icon: "layers", onselect: () => (screen = { name: "payroll" }) },
+    {
+      label: "Leave payouts",
+      icon: "download",
+      onselect: () => (screen = { name: "payouts", year: Number((data?.today ?? new Date().toISOString()).slice(0, 4)), from: "main" }),
+    },
   ];
   const statusOptions = [
     { value: "all", label: "All statuses" },
@@ -155,6 +170,24 @@
   <Employees onback={() => (screen = { name: "main" })} onreview={(id) => review(id, "employees")} />
 {:else if screen.name === "holidays"}
   <Holidays today={data?.today ?? new Date().toISOString().slice(0, 10)} onback={() => { screen = { name: "main" }; load(); }} />
+{:else if screen.name === "payroll"}
+  <Payroll
+    month={payrollMonth}
+    onmonth={(m) => (payrollMonth = m)}
+    onback={() => (screen = { name: "main" })}
+    onopen={(user, month) => (screen = { name: "payrollEntry", user, month })}
+    onpayouts={(year) => (screen = { name: "payouts", year, from: "payroll" })}
+  />
+{:else if screen.name === "payrollEntry"}
+  <PayrollEntry
+    user={screen.user}
+    month={screen.month}
+    today={data?.today ?? new Date().toISOString().slice(0, 10)}
+    onback={() => (screen = { name: "payroll" })}
+  />
+{:else if screen.name === "payouts"}
+  {@const back = screen.from}
+  <LeavePayouts year={screen.year} onback={() => (screen = { name: back === "payroll" ? "payroll" : "main" })} />
 {:else if screen.name === "rules"}
   <LeaveRules onback={() => { screen = { name: "main" }; load(); }} />
 {:else}
