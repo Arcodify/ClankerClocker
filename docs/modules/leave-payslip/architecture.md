@@ -10,7 +10,7 @@ Sources, in order of precedence:
 2. Employer decisions recorded in this file, where the Act leaves room (facilities, evidence, the substitute-leave consecutive-day cap).
 3. The Arcodify handbook extract (`docs/Arcodify Policy-part.md`). It is a work in progress and gives way to the Act.
 
-All dates use the Gregorian calendar. "Month" means a calendar month. The leave year ends on 31 December by default, because the employment contract uses the calendar year (owner decision). Sec. 50 makes the Nepali fiscal year the default unless the contract sets another, so the year-end date is configurable on the Leave rules screen. General Leave stays credited at month end (owner decision).
+All dates use the Gregorian calendar. "Month" means a calendar month. The leave year ends on 31 December by default, because the employment contract uses the calendar year (owner decision). Sec. 50 makes the Nepali fiscal year the default unless the contract sets another, so the year-end date is configurable on the Leave rules screen. General Leave is credited daily (owner decision).
 
 ## Rights and facilities (Sec. 51)
 
@@ -48,7 +48,7 @@ Sick Leave and General Leave are the only accumulating balances. Each employee h
 
 | Event | Effect on the balance |
 | --- | --- |
-| Credit | Adds the days earned (Sick: monthly credit; General: monthly accrual). Never clamped when earned. |
+| Credit | Adds the days earned (Sick: monthly credit; General: daily accrual per Present Day). Never clamped when earned. |
 | Use | Each allocated leave date takes one day, in date order, while at least one day remains. |
 | Year-end settlement | At the end of each leave year, any balance above the cap (Sick 45, General 90) is **paid out** at basic remuneration, and the balance drops to the cap. |
 | Separation or death | The whole remaining balance is paid out as a lump sum at the last basic remuneration (Sec. 49(2)). |
@@ -90,7 +90,7 @@ Sick Leave and General Leave are the only accumulating balances. Each employee h
 - Configurable: standard paid hours (8) and present days per accrued day (20). Worked hours (7) and the tardiness grace belong to the payslip module.
 - It accumulates with a cap of **90 days**, settled at year end (see Accumulation and payout). The earlier 18-day figure is not used.
 - Approved General Leave dates consume the accrued balance in date order. Dates after the balance runs out are unpaid.
-- The prototype spreads a single "accrual hours to date" figure evenly over the months since joining. The app credits each month's real Present Days from tracked time on the month's last day (or the last day of employment); the current month is credited when it ends.
+- **Credited daily** (owner decision): each Present Day adds 1/20 of a day (8 h of 160 h) on that date, so leave later in a month can use what was earned earlier in it. Days are credited once they are over; today's session is still in progress. (The prototype credited each month on its last day.)
 
 > **Deferred (owner decision):** Maternity and Paternity Leave are not in the first release. Their rules below are kept for a later phase; the app does not offer them yet.
 

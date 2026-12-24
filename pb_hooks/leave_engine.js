@@ -328,47 +328,48 @@ function presentDays(ctx, fromKey, toKey, leaveByDate) {
     return n;
 }
 
-// General Leave accrues per completed month: Present Days ÷ 20 (= hours ÷ 160).
+// General Leave accrues daily (owner decision): each Present Day credits
+// 1/20 of a day (= 8 h ÷ 160 h) on that date, so leave later in the month can
+// use what was earned earlier in it. Only days before today are credited;
+// today's session is still in progress.
 function generalCredits(ctx, leaveByDate) {
     const p = ctx.profile;
     const out = [];
     const start = p.opening_date ? addDays(p.opening_date, 1) : p.join_date;
-    let monthStart = start;
-    for (;;) {
-        let end = monthEnd(monthStart);
-        if (p.terminated_date && p.terminated_date < end) end = p.terminated_date;
-        if (end >= ctx.today) break; // current month credits at month end
-        if (monthStart > end) break;
-        const present = presentDays(ctx, monthStart, end, leaveByDate);
-        if (present > 0) {
-            out.push({ date: end, amount: present / ctx.rules.general.presentDaysPerDay, present });
-        }
-        if (p.terminated_date && end === p.terminated_date) break;
-        monthStart = addDays(monthEnd(monthStart), 1);
+    let stop = addDays(ctx.today, -1);
+    if (p.terminated_date && p.terminated_date < stop) stop = p.terminated_date;
+    const perDay = 1 / ctx.rules.general.presentDaysPerDay;
+    for (let d = start; d <= stop; d = addDays(d, 1)) {
+        const present = presentDays(ctx, d, d, leaveByDate);
+        if (present > 0) out.push({ date: d, amount: present * perDay, present });
     }
     return out;
 }
 
+// Daily General credits are 1/20 each; summing them in floating point can
+// land a hair under a whole day, so balance checks allow a tiny tolerance.
+const EPS = 1e-9;
+
 function decideUse(entry, bal, rules) {
     const req = entry.req;
-    const amt = entry.amount;
+    const amt = entry.amount - EPS;
     const chargeGeneral = (why) => {
         if (bal.general >= amt) {
-            bal.general -= amt;
+            bal.general -= entry.amount;
             return { paid: true, reason: `${why}; charged to General Leave` };
         }
         return { paid: false, reason: `${why}; General Leave balance exhausted` };
     };
     if (req.type === "general") {
         if (bal.general >= amt) {
-            bal.general -= amt;
+            bal.general -= entry.amount;
             return { paid: true, reason: "Paid from General Leave balance" };
         }
         return { paid: false, reason: "General Leave balance exhausted" };
     }
     if (req.type === "sick") {
         if (bal.sick >= amt) {
-            bal.sick -= amt;
+            bal.sick -= entry.amount;
             return entry.notAccepted
                 ? { paid: false, reason: "Evidence not accepted; sick balance used" }
                 : { paid: true, reason: "Paid from accumulated sick balance" };

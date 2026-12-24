@@ -117,7 +117,7 @@ Payroll and payslips are not built yet; they exist only in the prototype.
 
 - All rules run server-side. Collections have superuser-only write rules, so every write goes through the routes and is validated there. Employees can read only their own records; admins (`is_admin`) can read everything.
 - Dates are stored as `YYYY-MM-DD` text in Nepal time. A request stores the dates it booked; a holiday added later takes its date out of a working-day leave when balances are next computed.
-- Present Days come from `work_sessions`: a working day with tracked time, minus approved leave on that date. General Leave is credited when each month ends.
+- Present Days come from `work_sessions`: a working day with tracked time, minus approved leave on that date. General Leave is credited daily: each Present Day adds 1/20 of a day once the day is over.
 - Balances before ClankerClocker tracked time are entered per employee as an opening balance (date, General days, Sick days) on the Employees screen. Without one, the ledger starts at the joining date.
 - The employee profile (joining date, last day, gender, married) is set by an admin. Until it exists, the account creation date is used as the joining date.
 - Approval stores the date-level allocation and the rule version on the request (`allocation`, `rule_version`).

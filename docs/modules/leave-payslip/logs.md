@@ -11,6 +11,8 @@ Current version: **Prototype v0.18.0**
 - Education (Exam) Leave removed completely (owner decision): no leave type, exam-day screen, rule card or payslip line.
 - Maternity and Paternity Leave deferred (owner decision): not offered in the first release. Their rules stay in `architecture.md` for later.
 - Rules engine decision: balances, date-level allocation and later payroll run server-side in PocketBase hooks.
+- General Leave is credited daily, 1/20 of a day per Present Day (owner decision), instead of at month end.
+- The leave year end is a setting (Leave rules → Leave year), default 31 December (owner decision: contracts use the calendar year).
 
 ## Prototype v0.17.1 — Pay leave payouts from the list
 
