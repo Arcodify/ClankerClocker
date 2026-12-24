@@ -10,7 +10,7 @@ Sources, in order of precedence:
 2. Employer decisions recorded in this file, where the Act leaves room (facilities, evidence, the substitute-leave consecutive-day cap).
 3. The Arcodify handbook extract (`docs/Arcodify Policy-part.md`). It is a work in progress and gives way to the Act.
 
-All dates use the Gregorian calendar. "Month" means a calendar month and "year" means a calendar year (1 January – 31 December). Sec. 50 makes the Nepali fiscal year the default leave year unless law, a regulator or the employment contract sets another, so the calendar year must be written into the employment contract (see Open questions).
+All dates use the Gregorian calendar. "Month" means a calendar month. The leave year ends on 31 December by default, because the employment contract uses the calendar year (owner decision). Sec. 50 makes the Nepali fiscal year the default unless the contract sets another, so the year-end date is configurable on the Leave rules screen. General Leave stays credited at month end (owner decision).
 
 ## Rights and facilities (Sec. 51)
 
@@ -286,7 +286,7 @@ Leave payouts are **not** on the monthly payslip. Admins pay and send them from 
 
 ## Open questions
 
-- Leave year (Sec. 50), to be decided: the product settles on 31 December. That is lawful only if the employment contract says so; otherwise the default is the Nepali fiscal year (Shrawan–Ashadh, mid-July). Confirm the contract wording, or make the settlement date configurable.
+- Leave year (Sec. 50): decided. The employment contract uses the calendar year, so the default year end is 31 December. It is a setting (Leave rules → Leave year) so it can be moved to the fiscal year end if a contract says otherwise.
 
 Payslip module, still open:
 

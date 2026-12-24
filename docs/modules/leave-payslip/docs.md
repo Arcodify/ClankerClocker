@@ -98,7 +98,7 @@ Demo data: Arun has no tracked time on 24 November, so his November Check fails 
 
 ## Product decisions still required before implementation
 
-- Leave year (Sec. 50): calendar year in the employment contract, or a configurable settlement date. To be decided.
+- Leave year (Sec. 50): calendar year per the employment contract, default year end 31 December, configurable in Leave rules.
 - Payslip module open points: see Open questions in `architecture.md`.
 - Deferred: Maternity and Paternity Leave (owner decision). Their rules stay in `architecture.md`, but the first release does not offer them.
 - Later scope: adoption leave, miscarriage before seven months, sick leave for family members, festival allowance on the payslip.

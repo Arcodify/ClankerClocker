@@ -230,7 +230,7 @@
               density="compact"
               items={[
                 ...detail.settlements.map((s) => ({
-                  label: `End of ${s.year}`,
+                  label: `Year end ${formatDate(s.date, true)}`,
                   value: `General ${formatBalance(s.general)} · Sick ${formatBalance(s.sick)} days`,
                 })),
                 {

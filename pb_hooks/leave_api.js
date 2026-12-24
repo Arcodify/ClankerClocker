@@ -372,6 +372,12 @@ function putConfig(e) {
         }
     }
     if (next.general.presentDaysPerDay < 1) E.fail("Present days per General Leave day must be at least 1.");
+    const m = next.year.endMonth;
+    const d = next.year.endDay;
+    const monthDays = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    if (!Number.isInteger(m) || m < 1 || m > 12 || !Number.isInteger(d) || d < 1 || d > monthDays[m - 1]) {
+        E.fail("Choose a valid leave year end (month 1–12 and a day in that month; not 29 February).");
+    }
     let record = config.record;
     if (!record) record = new Record($app.findCollectionByNameOrId("leave_config"));
     record.set("rules", JSON.stringify(next));

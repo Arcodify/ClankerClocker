@@ -53,6 +53,13 @@
       fields: { windowDays: "Use within (days of the work)", maxConsecutive: "Max days in a row" },
     },
     {
+      id: "year",
+      title: "Leave year",
+      kind: "Sec. 50",
+      note: "Each year on this date, General and Sick days above the caps are paid out. Keep 31 December if the employment contract uses the calendar year.",
+      fields: { endMonth: "Year ends: month (1–12)", endDay: "Year ends: day" },
+    },
+    {
       id: "public",
       title: "Public Leave",
       kind: "Granted",

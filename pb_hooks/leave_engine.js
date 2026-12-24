@@ -37,6 +37,10 @@ const DEFAULT_RULES = {
     mourning: { statutoryDays: 13, otherPaidDays: 5, otherMaxDays: 13, backDays: 5 },
     substitute: { windowDays: 21, maxConsecutive: 3 },
     public: { baseline: 13, baselineWomen: 14 },
+    // Leave year end (Sec. 50): balances above the caps are paid out on this
+    // date each year. 31 December when the employment contract uses the
+    // calendar year; set it to the fiscal year end otherwise.
+    year: { endMonth: 12, endDay: 31 },
 };
 
 // ── dates ────────────────────────────────────────────────────────────────
@@ -409,8 +413,10 @@ function runLedger(ctx, requests, forBalance) {
     for (const e of entries) events.push({ date: e.date, order: 1, kind: "use", entry: e });
     const startYear = +ledgerStart(p).slice(0, 4);
     const lastYear = Math.max(+horizon.slice(0, 4), +ctx.today.slice(0, 4));
+    const endMmDd = `${String(rules.year.endMonth).padStart(2, "0")}-${String(rules.year.endDay).padStart(2, "0")}`;
     for (let y = startYear; y <= lastYear; y++) {
-        const date = `${y}-12-31`;
+        const date = `${y}-${endMmDd}`;
+        if (!isKey(date) || date < ledgerStart(p)) continue;
         if (p.terminated_date && p.terminated_date <= date) break; // final settlement instead
         if (forBalance && date >= ctx.today) break; // excess can still be taken until year end
         events.push({ date, order: 2, kind: "settle" });

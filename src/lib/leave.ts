@@ -102,6 +102,7 @@ export interface LeaveRules {
   mourning: { statutoryDays: number; otherPaidDays: number; otherMaxDays: number; backDays: number };
   substitute: { windowDays: number; maxConsecutive: number };
   public: { baseline: number; baselineWomen: number };
+  year: { endMonth: number; endDay: number };
 }
 
 export interface LeaveMe {
@@ -182,7 +183,7 @@ export interface EmployeeProfile {
 
 export interface EmployeeDetail extends EmployeeRow {
   profile: EmployeeProfile;
-  settlements: { year: number; general: number; sick: number }[];
+  settlements: { year: number; date: string; general: number; sick: number }[];
   final_payout: { general: number; sick: number };
   worked: WorkedDate[];
   requests: LeaveRequest[];
