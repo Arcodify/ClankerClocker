@@ -4,6 +4,7 @@
     Badge,
     Button,
     Card,
+    Checkbox,
     Dialog,
     EmptyState,
     IconButton,
@@ -12,7 +13,9 @@
     PageHeader,
     PageShell,
     Select,
+    SegmentedControl,
     Tabs,
+    TextField,
     Textarea,
     toast,
     type MenuItem,
@@ -46,12 +49,13 @@
   type Props = { onback: () => void };
   let { onback }: Props = $props();
 
-  type Tab = "pending" | "calendar" | "all";
+  type Tab = "calendar" | "all" | "substitute" | "holidays";
   type Screen =
     | { name: "main" }
     | { name: "review"; id: string; from: "main" | "employees" }
     | { name: "employees" }
     | { name: "holidays" }
+    | { name: "holidayList" }
     | { name: "rules" }
     | { name: "payroll" }
     | { name: "payrollEntry"; user: string; month: string }
@@ -60,7 +64,7 @@
   let screen = $state<Screen>({ name: "main" });
   // Remembered so returning from an employee's payslip keeps the month.
   let payrollMonth = $state("");
-  let tab = $state<Tab>("pending");
+  let tab = $state<Tab>("all");
   let data = $state<AdminOverview | null>(null);
   let month = $state("");
   let loading = $state(false);
@@ -70,6 +74,31 @@
   let rejecting = $state<WorkedDate | null>(null);
   let rejectNote = $state("");
   let workedBusy = $state("");
+  const initialMonth = (() => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const pad = (value: number) => String(value).padStart(2, "0");
+    return {
+      start: `${year}-${pad(month + 1)}-01`,
+      end: `${year}-${pad(month + 1)}-${pad(new Date(year, month + 1, 0).getDate())}`,
+    };
+  })();
+  let requestUserFilter = $state("all");
+  let requestDateStart = $state(initialMonth.start);
+  let requestDateEnd = $state(initialMonth.end);
+  let holidayMode = $state<"single" | "range">("single");
+  let holidayStart = $state("");
+  let holidayEnd = $state("");
+  let holidayName = $state("");
+  let holidayWomenOnly = $state(false);
+  let holidayReligionBased = $state(false);
+  let holidayReligion = $state("");
+  let holidayYear = $state(String(new Date().getFullYear()));
+  const holidayYearOptions = Array.from({ length: 11 }, (_, i) => {
+    const year = new Date().getFullYear() - 5 + i;
+    return { value: String(year), label: String(year) };
+  });
 
   async function load() {
     loading = true;
@@ -108,11 +137,12 @@
     }
   }
 
-  const pendingCount = $derived((data?.pending.length ?? 0) + (data?.worked.length ?? 0));
+  const substituteCount = $derived(data?.worked.length ?? 0);
   const tabs = $derived([
-    { id: "pending" as Tab, label: "Pending", count: pendingCount || undefined },
     { id: "calendar" as Tab, label: "Calendar" },
     { id: "all" as Tab, label: "All requests" },
+    { id: "substitute" as Tab, label: "Substitute", count: substituteCount || undefined },
+    { id: "holidays" as Tab, label: "Holidays" },
   ]);
   const menuItems: MenuItem[] = [
     { label: "Employees", icon: "users", onselect: () => (screen = { name: "employees" }) },
@@ -135,7 +165,21 @@
 
   const dayMap = $derived(new Map((data?.calendar ?? []).map((d) => [d.date, d])));
   const selectedDay = $derived(selected ? dayMap.get(selected) ?? null : null);
-  const filtered = $derived((data?.requests ?? []).filter((r) => statusFilter === "all" || r.status === statusFilter));
+  const requestUserOptions = $derived([
+    { value: "all", label: "All users" },
+    ...Array.from(
+      new Map((data?.requests ?? []).map((r) => [r.user, { value: r.user, label: r.user_name ?? r.user }])).values(),
+    ).sort((a, b) => a.label.localeCompare(b.label)),
+  ]);
+  const filtered = $derived(
+    (data?.requests ?? []).filter((r) => {
+      if (statusFilter !== "all" && r.status !== statusFilter) return false;
+      if (requestUserFilter !== "all" && r.user !== requestUserFilter) return false;
+      const start = requestDateStart <= requestDateEnd ? requestDateStart : requestDateEnd;
+      const end = requestDateStart <= requestDateEnd ? requestDateEnd : requestDateStart;
+      return r.dates.some((date) => date >= start && date <= end);
+    }),
+  );
 
   function toneOf(date: string): CellTone {
     const day = dayMap.get(date);
@@ -170,6 +214,15 @@
   <Employees onback={() => (screen = { name: "main" })} onreview={(id) => review(id, "employees")} />
 {:else if screen.name === "holidays"}
   <Holidays today={data?.today ?? new Date().toISOString().slice(0, 10)} onback={() => { screen = { name: "main" }; load(); }} />
+{:else if screen.name === "holidayList"}
+  <div class="page">
+    <PageHeader title="All holidays" onback={() => (screen = { name: "main" })} constrained />
+    <div class="page-body">
+      <PageShell size="md" padding="md" gap="md">
+        <Select label="Year" options={holidayYearOptions} bind:value={holidayYear} />
+      </PageShell>
+    </div>
+  </div>
 {:else if screen.name === "payroll"}
   <Payroll
     month={payrollMonth}
@@ -214,7 +267,8 @@
               {#if error}<Button size="sm" onclick={load}>Try again</Button>{/if}
             {/snippet}
           </EmptyState>
-        {:else if tab === "pending"}
+        {:else if tab === "substitute"}
+          <!--
           <Card title="Leave requests" padding="none">
             {#each data.pending as r (r.id)}
               <ListRow secondary={secondary(r)} onclick={() => review(r.id)}>
@@ -231,6 +285,7 @@
               <EmptyState size="sm" density="compact" icon="check-circle" title="No pending leave" />
             {/each}
           </Card>
+          -->
 
           <Card title="Substitute worked dates" padding="none">
             {#each data.worked as w (w.id)}
@@ -286,8 +341,54 @@
               {/each}
             </Card>
           {/if}
+        {:else if tab === "holidays"}
+          <Card title="Add holiday">
+            <div class="holiday-form">
+              <TextField label="Holiday name" bind:value={holidayName} placeholder="Holiday name" />
+              <SegmentedControl
+                label="Date type"
+                options={[{ value: "single", label: "Single day" }, { value: "range", label: "Date range" }]}
+                bind:value={holidayMode}
+                block
+              />
+              <div class="holiday-dates">
+                <TextField type="date" label={holidayMode === "single" ? "Date" : "Start date"} bind:value={holidayStart} />
+                {#if holidayMode === "range"}
+                  <TextField type="date" label="End date" bind:value={holidayEnd} />
+                {/if}
+              </div>
+              <p class="holiday-hint">Holidays can be added for working days only.</p>
+              <Checkbox label="Female only" bind:checked={holidayWomenOnly} />
+              <Checkbox label="Religion based" description="Limit this holiday to a specific religion." bind:checked={holidayReligionBased} />
+              {#if holidayReligionBased}
+                <Select
+                  label="Religion"
+                  options={[
+                    { value: "", label: "Select religion" },
+                    { value: "hindu", label: "Hinduism" },
+                    { value: "buddhist", label: "Buddhism" },
+                    { value: "christian", label: "Christianity" },
+                    { value: "muslim", label: "Islam" },
+                    { value: "kirat", label: "Kirat" },
+                    { value: "other", label: "Other" },
+                  ]}
+                  bind:value={holidayReligion}
+                />
+              {/if}
+              <Button variant="primary" block>Add holiday</Button>
+            </div>
+          </Card>
         {:else}
-          <Select label="Status" options={statusOptions} bind:value={statusFilter} size="sm" />
+          <div class="request-filters">
+            <div class="request-filter-row">
+              <Select label="User" options={requestUserOptions} bind:value={requestUserFilter} size="sm" />
+              <Select label="Status" options={statusOptions} bind:value={statusFilter} size="sm" />
+            </div>
+            <div class="request-date-range">
+              <TextField type="date" label="From" bind:value={requestDateStart} size="sm" />
+              <TextField type="date" label="To" bind:value={requestDateEnd} size="sm" />
+            </div>
+          </div>
           <Card padding="none">
             {#each filtered as r (r.id)}
               <ListRow secondary={secondary(r)} onclick={() => review(r.id)}>
@@ -303,6 +404,13 @@
         {/if}
       </PageShell>
     </div>
+    {#if tab === "holidays"}
+      <footer class="holidays-footer">
+        <div class="holidays-footer-inner">
+          <Button block onclick={() => (screen = { name: "holidayList" })}>All holidays</Button>
+        </div>
+      </footer>
+    {/if}
   </div>
 {/if}
 
@@ -332,6 +440,50 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+  }
+  .holidays-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: var(--z-sticky);
+    flex-shrink: 0;
+    border-top: 1px solid var(--color-border);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+  }
+  .holidays-footer-inner {
+    max-width: 40rem;
+    margin: 0 auto;
+    padding: var(--space-3) var(--space-4);
+  }
+  .holiday-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .holiday-dates {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+  .holiday-hint {
+    margin: calc(var(--space-2) * -1) 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+  }
+  .request-filters {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .request-filter-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+  .request-date-range {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
   }
   .worked {
     display: flex;

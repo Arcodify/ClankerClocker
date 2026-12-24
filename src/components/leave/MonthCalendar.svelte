@@ -135,6 +135,10 @@
     background: transparent;
     color: var(--color-text-subtle);
   }
+  .tone-holiday {
+    background: transparent;
+    color: var(--color-danger-text);
+  }
   .mark {
     position: absolute;
     left: 50%;

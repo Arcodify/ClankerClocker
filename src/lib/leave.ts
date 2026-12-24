@@ -8,7 +8,7 @@ export type LeaveType = "general" | "sick" | "mourning" | "substitute";
 export type LeaveStatus = "pending" | "approved" | "rejected";
 export type Half = "" | "first" | "second";
 
-export type CellTone = "success" | "warning" | "danger" | "info" | "muted" | "";
+export type CellTone = "success" | "warning" | "danger" | "info" | "muted" | "holiday" | "";
 
 export interface AllocationDay {
   date: string;

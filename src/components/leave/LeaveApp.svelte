@@ -6,12 +6,9 @@
     Card,
     EmptyState,
     IconButton,
-    LinkButton,
     ListRow,
     PageHeader,
     PageShell,
-    Stat,
-    StatGroup,
   } from "../globals/index.ts";
   import MonthCalendar from "./MonthCalendar.svelte";
   import RequestForm from "./RequestForm.svelte";
@@ -20,7 +17,6 @@
   import { isAdmin, leaveBadge } from "../../lib/stores";
   import {
     errorText,
-    formatBalance,
     formatDays,
     formatHours,
     formatRange,
@@ -42,9 +38,15 @@
 
   type Screen =
     | { name: "home" }
+    | { name: "request" }
     | { name: "list" }
     | { name: "detail"; id: string }
-    | { name: "form"; type: LeaveType; extendsReq?: LeaveRequest; entitlement?: WorkedDate }
+    | {
+        name: "form";
+        type: LeaveType;
+        extendsReq?: LeaveRequest;
+        entitlement?: WorkedDate;
+      }
     | { name: "substitute" };
 
   let screen = $state<Screen>({ name: "home" });
@@ -57,10 +59,14 @@
   async function load() {
     loading = true;
     try {
-      me = await leaveGet<LeaveMe>(`/api/leave/me${month ? `?month=${month}` : ""}`);
+      me = await leaveGet<LeaveMe>(
+        `/api/leave/me${month ? `?month=${month}` : ""}`,
+      );
       month = me.month;
       const action = me.requests.filter(
-        (r) => r.status === "pending" && (r.evidence_requested || (r.document_required && !r.document_url)),
+        (r) =>
+          r.status === "pending" &&
+          (r.evidence_requested || (r.document_required && !r.document_url)),
       ).length;
       leaveBadge.update((b) => ({ ...b, action }));
       error = "";
@@ -85,20 +91,28 @@
   }
 
   const detailReq = $derived(
-    screen.name === "detail" ? me?.requests.find((r) => r.id === (screen as { id: string }).id) ?? null : null,
+    screen.name === "detail"
+      ? (me?.requests.find((r) => r.id === (screen as { id: string }).id) ??
+          null)
+      : null,
   );
   const recent = $derived(me?.requests.slice(0, 3) ?? []);
-  const dayMap = $derived(new Map((me?.calendar ?? []).map((d) => [d.date, d])));
-  const selectedDay = $derived(selected ? dayMap.get(selected) ?? null : null);
+  const dayMap = $derived(
+    new Map((me?.calendar ?? []).map((d) => [d.date, d])),
+  );
+  const selectedDay = $derived(
+    selected ? (dayMap.get(selected) ?? null) : null,
+  );
 
   function toneOf(date: string): CellTone {
     const day = dayMap.get(date);
     if (!day) return "";
-    const active = day.leaves.filter((l) => l.status !== "rejected");
-    if (active.some((l) => l.status === "pending")) return "warning";
-    if (active.length) return "success";
-    if (day.leaves.length) return "danger";
-    if (day.holiday && day.off) return "info";
+    const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
+    if (day.holiday || weekday === 6) return "holiday";
+    if (day.leaves.some((l) => l.status === "pending")) return "warning";
+    if (day.leaves.some((l) => l.status === "approved")) return "success";
+    if (day.leaves.some((l) => l.status === "rejected")) return "danger";
+    if (day.leaves.length) return "muted";
     if (day.off) return "muted";
     return "";
   }
@@ -111,7 +125,9 @@
   }
 
   function secondary(r: LeaveRequest) {
-    return r.days === 0.5 ? formatRange(r) : `${formatRange(r)} · ${formatDays(r.days)}`;
+    return r.days === 0.5
+      ? formatRange(r)
+      : `${formatRange(r)} · ${formatDays(r.days)}`;
   }
 </script>
 
@@ -135,19 +151,36 @@
   <SubstitutePage
     {me}
     onback={() => (screen = { name: "home" })}
-    onuse={(w) => (screen = { name: "form", type: "substitute", entitlement: w })}
+    onuse={(w) =>
+      (screen = { name: "form", type: "substitute", entitlement: w })}
     onchanged={load}
   />
 {:else}
   <div class="page">
     <PageHeader
-      title={screen.name === "list" ? "All leaves" : "Leave"}
-      onback={screen.name === "list" ? () => (screen = { name: "home" }) : onback}
+      title={screen.name === "list"
+        ? "All leaves"
+        : screen.name === "request"
+          ? "Request leave"
+          : "Leave"}
+      onback={screen.name === "list" || screen.name === "request"
+        ? () => (screen = { name: "home" })
+        : onback}
       constrained
     >
       {#snippet actions()}
-        <IconButton icon="refresh" label="Refresh" onclick={load} disabled={loading} />
-        {#if $isAdmin}<IconButton icon="users" label="Team leave" indicator={$leaveBadge.review > 0} onclick={onadmin} />{/if}
+        <IconButton
+          icon="refresh"
+          label="Refresh"
+          onclick={load}
+          disabled={loading}
+        />
+        {#if $isAdmin}<IconButton
+            icon="users"
+            label="Team leave"
+            indicator={$leaveBadge.review > 0}
+            onclick={onadmin}
+          />{/if}
       {/snippet}
     </PageHeader>
     <div class="page-body">
@@ -160,17 +193,24 @@
             loading={!error}
           >
             {#snippet action()}
-              {#if error}<Button size="sm" onclick={load}>Try again</Button>{/if}
+              {#if error}<Button size="sm" onclick={load}>
+                  Try again
+                </Button>{/if}
             {/snippet}
           </EmptyState>
         {:else if screen.name === "list"}
           <Card padding="none">
             {#if me.requests.length}
               {#each me.requests as r (r.id)}
-                <ListRow secondary={secondary(r)} onclick={() => (screen = { name: "detail", id: r.id })}>
+                <ListRow
+                  secondary={secondary(r)}
+                  onclick={() => (screen = { name: "detail", id: r.id })}
+                >
                   {r.label}
                   {#snippet trailing()}
-                    <Badge size="sm" tone={statusTone(r.status)}>{statusLabel(r.status)}</Badge>
+                    <Badge size="sm" tone={statusTone(r.status)}>
+                      {statusLabel(r.status)}
+                    </Badge>
                   {/snippet}
                 </ListRow>
               {/each}
@@ -178,36 +218,31 @@
               <EmptyState size="sm" icon="calendar" title="No leave yet" />
             {/if}
           </Card>
+        {:else if screen.name === "request"}
+          <div class="request-actions">
+            <Button
+              variant="primary"
+              onclick={() => (screen = { name: "form", type: "general" })}
+            >
+              General Leave
+            </Button>
+            <Button
+              variant="primary"
+              onclick={() => (screen = { name: "form", type: "sick" })}
+            >
+              Sick Leave
+            </Button>
+            <span class="label">Other leave</span>
+            <Button
+              onclick={() => (screen = { name: "form", type: "mourning" })}
+            >
+              Mourning
+            </Button>
+            <Button onclick={() => (screen = { name: "substitute" })}>
+              Substitute
+            </Button>
+          </div>
         {:else}
-          <Card padding="sm" title="Days available">
-            <StatGroup layout="row">
-              <Stat size="sm" label="General" value={formatBalance(me.balance.general)} />
-              <Stat size="sm" label="Sick" value={formatBalance(me.balance.sick)} />
-              <Stat size="sm" label="Substitute" value={formatBalance(me.balance.substitute)} />
-            </StatGroup>
-          </Card>
-
-          <Card title="Leave activity" padding="none">
-            {#snippet actions()}
-              {#if me && me.requests.length > 3}
-                <LinkButton size="sm" onclick={() => (screen = { name: "list" })}>All leaves</LinkButton>
-              {/if}
-            {/snippet}
-            {#if recent.length}
-              {#each recent as r (r.id)}
-                <ListRow secondary={secondary(r)} onclick={() => (screen = { name: "detail", id: r.id })}>
-                  {r.label}
-                  {#snippet trailing()}
-                    {#if r.evidence_requested}<Badge size="sm" tone="danger">Evidence</Badge>{/if}
-                    <Badge size="sm" tone={statusTone(r.status)}>{statusLabel(r.status)}</Badge>
-                  {/snippet}
-                </ListRow>
-              {/each}
-            {:else}
-              <EmptyState size="sm" density="compact" title="No leave requested yet" />
-            {/if}
-          </Card>
-
           <Card padding="sm">
             <MonthCalendar
               {month}
@@ -222,33 +257,69 @@
             {#if selectedDay}
               <div class="day-detail" aria-live="polite">
                 <strong>{formatWeekday(selectedDay.date)}</strong>
-                {#if !selectedDay.leaves.length || selectedDay.off}<span>{dayText(selectedDay)}</span>{/if}
+                {#if !selectedDay.leaves.length || selectedDay.off}<span>
+                    {dayText(selectedDay)}
+                  </span>{/if}
                 {#each selectedDay.leaves as l (l.id)}
-                  <button type="button" class="day-leave" onclick={() => (screen = { name: "detail", id: l.id })}>
+                  <button
+                    type="button"
+                    class="day-leave"
+                    onclick={() => (screen = { name: "detail", id: l.id })}
+                  >
                     <span>{l.label}{l.half ? ` (${l.half} half)` : ""}</span>
-                    <Badge size="sm" tone={statusTone(l.status)}>{statusLabel(l.status)}</Badge>
+                    <Badge size="sm" tone={statusTone(l.status)}>
+                      {statusLabel(l.status)}
+                    </Badge>
                   </button>
                 {/each}
               </div>
             {/if}
           </Card>
 
-          <Card title="Request leave">
-            <div class="actions">
-              <div class="primary-actions">
-                <Button variant="primary" onclick={() => (screen = { name: "form", type: "general" })}>General Leave</Button>
-                <Button variant="primary" onclick={() => (screen = { name: "form", type: "sick" })}>Sick Leave</Button>
-              </div>
-              <span class="label">Other leave</span>
-              <div class="primary-actions">
-                <Button onclick={() => (screen = { name: "form", type: "mourning" })}>Mourning</Button>
-                <Button onclick={() => (screen = { name: "substitute" })}>Substitute</Button>
-              </div>
-            </div>
+          <!--
+          <Card padding="sm" title="Days available">
+            <StatGroup layout="row">
+              <Stat size="sm" label="General" value={formatBalance(me.balance.general)} />
+              <Stat size="sm" label="Sick" value={formatBalance(me.balance.sick)} />
+              <Stat size="sm" label="Substitute" value={formatBalance(me.balance.substitute)} />
+            </StatGroup>
           </Card>
+          -->
+
+          <!-- <Card title="Leave activity" padding="none">
+            {#if recent.length}
+              {#each recent as r (r.id)}
+                <ListRow secondary={secondary(r)} onclick={() => (screen = { name: "detail", id: r.id })}>
+                  {r.label}
+                  {#snippet trailing()}
+                    {#if r.evidence_requested}<Badge size="sm" tone="danger">Evidence</Badge>{/if}
+                    <Badge size="sm" tone={statusTone(r.status)}>{statusLabel(r.status)}</Badge>
+                  {/snippet}
+                </ListRow>
+              {/each}
+            {:else}
+              <EmptyState size="sm" density="compact" title="No leave requested yet" />
+            {/if}
+          </Card> -->
         {/if}
       </PageShell>
     </div>
+    {#if screen.name === "home"}
+      <footer class="leave-footer">
+        <div class="leave-footer-inner primary-actions">
+          <Button
+            variant="primary"
+            block
+            onclick={() => (screen = { name: "request" })}
+          >
+            Request Leaves
+          </Button>
+          <Button block onclick={() => (screen = { name: "list" })}>
+            My Leaves
+          </Button>
+        </div>
+      </footer>
+    {/if}
   </div>
 {/if}
 
@@ -264,7 +335,21 @@
     min-height: 0;
     overflow-y: auto;
   }
-  .actions {
+  .leave-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: var(--z-sticky);
+    flex-shrink: 0;
+    border-top: 1px solid var(--color-border);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+  }
+  .leave-footer-inner {
+    max-width: 40rem;
+    margin: 0 auto;
+    padding: var(--space-3) var(--space-4);
+  }
+  .request-actions {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
