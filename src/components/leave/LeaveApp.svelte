@@ -107,8 +107,7 @@
   }
 
   function secondary(r: LeaveRequest) {
-    const unit = r.type === "mourning" ? "day" : "working day";
-    return `${formatRange(r)} · ${formatDays(r.days, unit)}`;
+    return r.days === 0.5 ? formatRange(r) : `${formatRange(r)} · ${formatDays(r.days)}`;
   }
 </script>
 
@@ -165,7 +164,7 @@
             {#if me.requests.length}
               {#each me.requests as r (r.id)}
                 <ListRow secondary={secondary(r)} onclick={() => (screen = { name: "detail", id: r.id })}>
-                  {r.label}{r.extends ? " · extension" : ""}
+                  {r.label}
                   {#snippet trailing()}
                     <Badge size="sm" tone={statusTone(r.status)}>{statusLabel(r.status)}</Badge>
                   {/snippet}
@@ -176,11 +175,13 @@
             {/if}
           </Card>
         {:else}
-          <StatGroup layout="tiles" columns={3}>
-            <Stat size="sm" label="General" value={formatBalance(me.balance.general)} />
-            <Stat size="sm" label="Sick" value={formatBalance(me.balance.sick)} />
-            <Stat size="sm" label="Substitute" value={formatBalance(me.balance.substitute)} />
-          </StatGroup>
+          <Card padding="sm" title="Days available">
+            <StatGroup layout="row">
+              <Stat size="sm" label="General" value={formatBalance(me.balance.general)} />
+              <Stat size="sm" label="Sick" value={formatBalance(me.balance.sick)} />
+              <Stat size="sm" label="Substitute" value={formatBalance(me.balance.substitute)} />
+            </StatGroup>
+          </Card>
 
           <Card title="Leave activity" padding="none">
             {#snippet actions()}
@@ -191,7 +192,7 @@
             {#if recent.length}
               {#each recent as r (r.id)}
                 <ListRow secondary={secondary(r)} onclick={() => (screen = { name: "detail", id: r.id })}>
-                  {r.label}{r.extends ? " · extension" : ""}
+                  {r.label}
                   {#snippet trailing()}
                     {#if r.evidence_requested}<Badge size="sm" tone="danger">Evidence</Badge>{/if}
                     <Badge size="sm" tone={statusTone(r.status)}>{statusLabel(r.status)}</Badge>
@@ -217,7 +218,7 @@
             {#if selectedDay}
               <div class="day-detail" aria-live="polite">
                 <strong>{formatWeekday(selectedDay.date)}</strong>
-                <span>{dayText(selectedDay)}</span>
+                {#if !selectedDay.leaves.length || selectedDay.off}<span>{dayText(selectedDay)}</span>{/if}
                 {#each selectedDay.leaves as l (l.id)}
                   <button type="button" class="day-leave" onclick={() => (screen = { name: "detail", id: l.id })}>
                     <span>{l.label}{l.half ? ` (${l.half} half)` : ""}</span>

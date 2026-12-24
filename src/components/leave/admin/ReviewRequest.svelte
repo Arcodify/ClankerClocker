@@ -157,18 +157,17 @@
           {/if}
         </Card>
 
-        <Card
-          title="Pay allocation"
-          subtitle={`${formatDays(paidCount)} paid · ${formatDays(unpaidCount)} unpaid${pending ? " (provisional)" : ""}`}
-          padding="none"
-        >
+        <Card title="Pay allocation" padding="none">
+          <p class="alloc-summary">
+            {formatDays(paidCount)} paid · {formatDays(unpaidCount)} unpaid{pending ? " (provisional)" : ""}
+          </p>
           {#each req.allocation ?? [] as a (a.date)}
             <div class="alloc-row">
-              <div class="alloc-main">
+              <div class="alloc-head">
                 <strong>{formatWeekday(a.date)}{a.amount === 0.5 ? " · half" : ""}</strong>
-                <span>{a.reason}</span>
+                <Badge size="sm" tone={a.paid ? "success" : "danger"}>{a.paid ? "Paid" : "Unpaid"}</Badge>
               </div>
-              <Badge size="sm" tone={a.paid ? "success" : "danger"}>{a.paid ? "Paid" : "Unpaid"}</Badge>
+              <span class="alloc-reason">{a.reason}</span>
               {#if canMarkDates}
                 <Checkbox
                   label="Not accepted"
@@ -258,25 +257,27 @@
   .doc {
     margin-top: var(--space-2);
   }
+  .alloc-summary {
+    margin: 0;
+    padding: 0 var(--space-4) var(--space-2);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
   .alloc-row {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-    border-top: 1px solid var(--color-border);
-  }
-  .alloc-row:first-child {
-    border-top: 0;
-  }
-  .alloc-main {
-    flex: 1;
-    min-width: 0;
-    display: flex;
     flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-4);
+    border-top: 1px solid var(--color-border);
     font-size: var(--text-xs);
   }
-  .alloc-main span {
+  .alloc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  .alloc-reason {
     color: var(--color-text-muted);
   }
   .stack {

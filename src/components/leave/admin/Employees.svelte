@@ -185,8 +185,12 @@
             <Checkbox label="Married" description="Used for mourning eligibility." bind:checked={form.married} />
           </div>
         </Card>
-        <Card title="Opening balance" subtitle="Balances carried in from before ClankerClocker tracked time. Leave the date empty if the employee joined after tracking started.">
+        <Card title="Opening balance">
           <div class="stack">
+            <p class="note">
+              Days left on this date, from your leave records. Leave the date empty if they joined after
+              ClankerClocker started tracking.
+            </p>
             <TextField type="date" label="Balance as of" bind:value={form.opening_date} />
             <div class="two">
               <TextField type="number" min="0" step="0.5" label="General days" bind:value={form.general_opening} disabled={!form.opening_date} />
@@ -208,11 +212,13 @@
               Balances use the account creation date as the joining date until you add the profile.
             </Banner>
           {/if}
-          <StatGroup layout="tiles" columns={3}>
-            <Stat size="sm" label="General" value={formatBalance(detail.balance.general)} />
-            <Stat size="sm" label="Sick" value={formatBalance(detail.balance.sick)} />
-            <Stat size="sm" label="Substitute" value={formatBalance(detail.balance.substitute)} />
-          </StatGroup>
+          <Card padding="sm" title="Days available">
+            <StatGroup layout="row">
+              <Stat size="sm" label="General" value={formatBalance(detail.balance.general)} />
+              <Stat size="sm" label="Sick" value={formatBalance(detail.balance.sick)} />
+              <Stat size="sm" label="Substitute" value={formatBalance(detail.balance.substitute)} />
+            </StatGroup>
+          </Card>
 
           <Card title="Profile" padding="sm">
             {#snippet actions()}<Button size="sm" variant="ghost" onclick={startEdit}>Edit</Button>{/snippet}
@@ -282,14 +288,14 @@
           {:else}
             {#each filtered as r (r.user_id)}
               <ListRow
-                secondary={`General ${formatBalance(r.balance.general)} · Sick ${formatBalance(r.balance.sick)} · Substitute ${formatBalance(r.balance.substitute)}`}
+                secondary={`General ${formatBalance(r.balance.general)} · Sick ${formatBalance(r.balance.sick)}`}
                 onclick={() => openEmployee(r.user_id)}
               >
                 {r.name}
                 {#snippet trailing()}
                   {#if r.terminated_date}<Badge size="sm">Left</Badge>{/if}
                   {#if !r.has_profile}<Badge size="sm" tone="warning">No profile</Badge>{/if}
-                  {#if r.pending}<Badge size="sm" tone="warning">{r.pending} pending</Badge>{/if}
+                  {#if r.pending}<Badge size="sm" tone="warning" title={`${r.pending} pending`}>{r.pending}</Badge>{/if}
                 {/snippet}
               </ListRow>
             {:else}
@@ -331,6 +337,11 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
+  }
+  .note {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
   }
   .two {
     display: grid;

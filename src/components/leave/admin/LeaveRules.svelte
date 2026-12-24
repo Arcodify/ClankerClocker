@@ -116,9 +116,10 @@
         />
       {:else}
         {#each GROUPS as g (g.id)}
-          <Card title={g.title} subtitle={g.note}>
+          <Card title={g.title}>
             {#snippet titleExtra()}<Badge size="sm">{g.kind}</Badge>{/snippet}
             <div class="fields">
+              <p class="note">{g.note}</p>
               {#each Object.entries(g.fields) as [key, label] (key)}
                 <TextField type="number" min="0" size="sm" {label} bind:value={values[g.id][key]} />
               {/each}
@@ -142,6 +143,11 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+  }
+  .note {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
   }
   .fields {
     display: flex;

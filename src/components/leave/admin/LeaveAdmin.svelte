@@ -25,7 +25,6 @@
   import {
     errorText,
     formatDate,
-    formatDays,
     formatRange,
     formatWeekday,
     leaveGet,
@@ -130,8 +129,7 @@
   }
 
   function secondary(r: LeaveRequest) {
-    const unit = r.type === "mourning" ? "day" : "working day";
-    return `${r.label} · ${formatRange(r)} · ${formatDays(r.days, unit)}`;
+    return `${r.label} · ${formatRange(r)}`;
   }
 
   function review(id: string, from: "main" | "employees" = "main") {

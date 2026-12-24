@@ -89,8 +89,8 @@
   }
   .day {
     position: relative;
-    aspect-ratio: 1;
-    min-height: var(--control-h-sm);
+    width: 100%;
+    height: var(--space-10);
     border: 1px solid transparent;
     border-radius: var(--radius-md);
     background: var(--color-surface-sunken);

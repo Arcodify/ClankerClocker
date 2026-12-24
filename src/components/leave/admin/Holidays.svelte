@@ -127,7 +127,7 @@
         </Banner>
       {/if}
 
-      <Card title={`${year} days off`} subtitle="Saturdays are always the weekly day off." padding="none">
+      <Card title={`${year} days off`} padding="none">
         {#if !data}
           <EmptyState
             size="sm"
@@ -137,14 +137,14 @@
           />
         {:else if data.items.length}
           {#each data.items as h (h.id)}
-            <ListRow secondary={`${datesLabel(h)}${h.recurring ? " · every year" : ""}`}>
+            <ListRow
+              secondary={[datesLabel(h), h.kind === "closure" ? "closure" : "", h.women_only ? "women" : "", h.recurring ? "yearly" : ""]
+                .filter(Boolean)
+                .join(" · ")}
+            >
               {h.name}
               {#snippet trailing()}
                 {#if h.statutory}<Badge size="sm" tone="info">Statutory</Badge>{/if}
-                {#if h.women_only}<Badge size="sm">Women</Badge>{/if}
-                <Badge size="sm" tone={h.kind === "public" ? "primary" : "neutral"}>
-                  {h.kind === "public" ? "Public" : "Closure"}
-                </Badge>
                 {#if !h.statutory}
                   <IconButton icon="x" size="sm" label={`Remove ${h.name}`} onclick={() => (removing = h)} />
                 {/if}
@@ -154,6 +154,7 @@
         {:else}
           <EmptyState size="sm" density="compact" title="No holidays this year" />
         {/if}
+        <p class="note">Saturdays are always the weekly day off and aren't listed.</p>
       </Card>
 
       <Card title="Add a day off">
@@ -213,6 +214,12 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--space-2);
+  }
+  .note {
+    margin: 0;
+    padding: var(--space-2) var(--space-4) var(--space-3);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
   }
   .error {
     margin: 0;
