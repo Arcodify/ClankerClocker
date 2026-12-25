@@ -4,7 +4,6 @@
     Badge,
     Button,
     Card,
-    Checkbox,
     Dialog,
     EmptyState,
     IconButton,
@@ -13,7 +12,6 @@
     PageHeader,
     PageShell,
     Select,
-    SegmentedControl,
     Tabs,
     TextField,
     Textarea,
@@ -49,13 +47,12 @@
   type Props = { onback: () => void };
   let { onback }: Props = $props();
 
-  type Tab = "calendar" | "all" | "substitute" | "holidays";
+  type Tab = "calendar" | "all" | "substitute";
   type Screen =
     | { name: "main" }
     | { name: "review"; id: string; from: "main" | "employees" }
     | { name: "employees" }
     | { name: "holidays" }
-    | { name: "holidayList" }
     | { name: "rules" }
     | { name: "payroll" }
     | { name: "payrollEntry"; user: string; month: string }
@@ -87,19 +84,6 @@
   let requestUserFilter = $state("all");
   let requestDateStart = $state(initialMonth.start);
   let requestDateEnd = $state(initialMonth.end);
-  let holidayMode = $state<"single" | "range">("single");
-  let holidayStart = $state("");
-  let holidayEnd = $state("");
-  let holidayName = $state("");
-  let holidayWomenOnly = $state(false);
-  let holidayReligionBased = $state(false);
-  let holidayReligion = $state("");
-  let holidayYear = $state(String(new Date().getFullYear()));
-  const holidayYearOptions = Array.from({ length: 11 }, (_, i) => {
-    const year = new Date().getFullYear() - 5 + i;
-    return { value: String(year), label: String(year) };
-  });
-
   async function load() {
     loading = true;
     try {
@@ -142,7 +126,6 @@
     { id: "calendar" as Tab, label: "Calendar" },
     { id: "all" as Tab, label: "All requests" },
     { id: "substitute" as Tab, label: "Substitute", count: substituteCount || undefined },
-    { id: "holidays" as Tab, label: "Holidays" },
   ]);
   const menuItems: MenuItem[] = [
     { label: "Employees", icon: "users", onselect: () => (screen = { name: "employees" }) },
@@ -214,15 +197,6 @@
   <Employees onback={() => (screen = { name: "main" })} onreview={(id) => review(id, "employees")} />
 {:else if screen.name === "holidays"}
   <Holidays today={data?.today ?? new Date().toISOString().slice(0, 10)} onback={() => { screen = { name: "main" }; load(); }} />
-{:else if screen.name === "holidayList"}
-  <div class="page">
-    <PageHeader title="All holidays" onback={() => (screen = { name: "main" })} constrained />
-    <div class="page-body">
-      <PageShell size="md" padding="md" gap="md">
-        <Select label="Year" options={holidayYearOptions} bind:value={holidayYear} />
-      </PageShell>
-    </div>
-  </div>
 {:else if screen.name === "payroll"}
   <Payroll
     month={payrollMonth}
@@ -341,43 +315,6 @@
               {/each}
             </Card>
           {/if}
-        {:else if tab === "holidays"}
-          <Card title="Add holiday">
-            <div class="holiday-form">
-              <TextField label="Holiday name" bind:value={holidayName} placeholder="Holiday name" />
-              <SegmentedControl
-                label="Date type"
-                options={[{ value: "single", label: "Single day" }, { value: "range", label: "Date range" }]}
-                bind:value={holidayMode}
-                block
-              />
-              <div class="holiday-dates">
-                <TextField type="date" label={holidayMode === "single" ? "Date" : "Start date"} bind:value={holidayStart} />
-                {#if holidayMode === "range"}
-                  <TextField type="date" label="End date" bind:value={holidayEnd} />
-                {/if}
-              </div>
-              <p class="holiday-hint">Holidays can be added for working days only.</p>
-              <Checkbox label="Female only" bind:checked={holidayWomenOnly} />
-              <Checkbox label="Religion based" description="Limit this holiday to a specific religion." bind:checked={holidayReligionBased} />
-              {#if holidayReligionBased}
-                <Select
-                  label="Religion"
-                  options={[
-                    { value: "", label: "Select religion" },
-                    { value: "hindu", label: "Hinduism" },
-                    { value: "buddhist", label: "Buddhism" },
-                    { value: "christian", label: "Christianity" },
-                    { value: "muslim", label: "Islam" },
-                    { value: "kirat", label: "Kirat" },
-                    { value: "other", label: "Other" },
-                  ]}
-                  bind:value={holidayReligion}
-                />
-              {/if}
-              <Button variant="primary" block>Add holiday</Button>
-            </div>
-          </Card>
         {:else}
           <div class="request-filters">
             <div class="request-filter-row">
@@ -404,13 +341,6 @@
         {/if}
       </PageShell>
     </div>
-    {#if tab === "holidays"}
-      <footer class="holidays-footer">
-        <div class="holidays-footer-inner">
-          <Button block onclick={() => (screen = { name: "holidayList" })}>All holidays</Button>
-        </div>
-      </footer>
-    {/if}
   </div>
 {/if}
 
@@ -440,35 +370,6 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-  }
-  .holidays-footer {
-    position: sticky;
-    bottom: 0;
-    z-index: var(--z-sticky);
-    flex-shrink: 0;
-    border-top: 1px solid var(--color-border);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-sm);
-  }
-  .holidays-footer-inner {
-    max-width: 40rem;
-    margin: 0 auto;
-    padding: var(--space-3) var(--space-4);
-  }
-  .holiday-form {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-  }
-  .holiday-dates {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-    gap: var(--space-2);
-  }
-  .holiday-hint {
-    margin: calc(var(--space-2) * -1) 0 0;
-    color: var(--color-text-muted);
-    font-size: var(--text-xs);
   }
   .request-filters {
     display: flex;

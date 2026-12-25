@@ -13,6 +13,7 @@
     PageHeader,
     PageShell,
     SegmentedControl,
+    Select,
     TextField,
     toast,
   } from "../../globals/index.ts";
@@ -35,6 +36,9 @@
   let kind = $state<"public" | "closure">("public");
   let recurring = $state(false);
   let womenOnly = $state(false);
+  // UI only: holidays have no religion on the server yet, so these aren't sent.
+  let religionBased = $state(false);
+  let religion = $state("");
   let saving = $state(false);
   let formError = $state("");
   let removing = $state<Holiday | null>(null);
@@ -75,6 +79,8 @@
       days = "1";
       recurring = false;
       womenOnly = false;
+      religionBased = false;
+      religion = "";
       if (Number(start.slice(0, 4)) !== year) year = Number(start.slice(0, 4));
       await load();
     } catch (err) {
@@ -107,6 +113,15 @@
   const kindOptions = [
     { value: "public" as const, label: "Public holiday" },
     { value: "closure" as const, label: "Office closure" },
+  ];
+  const religionOptions = [
+    { value: "", label: "Select religion" },
+    { value: "hindu", label: "Hinduism" },
+    { value: "buddhist", label: "Buddhism" },
+    { value: "christian", label: "Christianity" },
+    { value: "muslim", label: "Islam" },
+    { value: "kirat", label: "Kirat" },
+    { value: "other", label: "Other" },
   ];
 </script>
 
@@ -168,6 +183,10 @@
           <Checkbox label="Repeats every year on the same date" bind:checked={recurring} />
           {#if kind === "public"}
             <Checkbox label="Women only" bind:checked={womenOnly} />
+            <Checkbox label="Religion based" description="Limit this holiday to a specific religion." bind:checked={religionBased} />
+            {#if religionBased}
+              <Select label="Religion" options={religionOptions} bind:value={religion} />
+            {/if}
           {/if}
           {#if formError}<p class="error" role="alert">{formError}</p>{/if}
           <Button variant="primary" block loading={saving} disabled={loading} onclick={add}>Add</Button>
