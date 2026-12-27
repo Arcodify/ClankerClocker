@@ -14,9 +14,9 @@
     "windows": [
       {
         "title": "ClankerClocker",
-        "width": 380,
+        "width": 500,
         "height": 660,
-        "minWidth": 380,
+        "minWidth": 400,
         "minHeight": 660,
         "resizable": true,
         "decorations": true,

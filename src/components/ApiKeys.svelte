@@ -1,10 +1,14 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { authToken, errorMessage } from "../lib/stores";
   import {
     Banner,
     Button,
     Card,
+    Dialog,
+    EmptyState,
+    ListRow,
     PageHeader,
     PageShell,
     Select,
@@ -31,6 +35,34 @@
     { value: "custom", label: "Custom" },
   ];
 
+  let keys = $state<string[]>([]);
+  let removing = $state("");
+  let removeBusy = $state(false);
+  const providerLabel = (name: string) => providerOptions.find((o) => o.value === name)?.label ?? name;
+
+  async function loadKeys() {
+    if (!$authToken) return;
+    try {
+      keys = await invoke<string[]>("list_api_keys");
+    } catch (e) {
+      errorMessage.set("Couldn't load API keys: " + String(e));
+    }
+  }
+  onMount(loadKeys);
+
+  async function removeKey() {
+    removeBusy = true;
+    try {
+      await invoke("remove_api_key", { key: removing });
+      removing = "";
+      await loadKeys();
+    } catch (e) {
+      errorMessage.set("API key removal failed: " + String(e));
+    } finally {
+      removeBusy = false;
+    }
+  }
+
   async function saveApiKey() {
     if (!canSave) return;
     saving = true;
@@ -39,6 +71,7 @@
       await invoke("add_api_key", { key: keyName, value: apiKey.trim() });
       apiKey = "";
       saved = true;
+      loadKeys();
       setTimeout(() => (saved = false), 1800);
     } catch (e) {
       errorMessage.set("API key save failed: " + String(e));
@@ -91,9 +124,32 @@
           </Button>
         </div>
       </Card>
+
+      <Card title="Saved keys" padding="none">
+        {#each keys as name (name)}
+          <ListRow>
+            {providerLabel(name)}
+            {#snippet trailing()}
+              <Button size="sm" variant="ghost" onclick={() => (removing = name)}>Remove</Button>
+            {/snippet}
+          </ListRow>
+        {:else}
+          <EmptyState size="sm" density="compact" title="No saved keys" />
+        {/each}
+      </Card>
     </PageShell>
   </div>
 </div>
+
+<Dialog
+  open={!!removing}
+  title={`Remove the ${providerLabel(removing)} key?`}
+  confirmLabel="Remove"
+  danger
+  loading={removeBusy}
+  onconfirm={removeKey}
+  oncancel={() => (removing = "")}
+/>
 
 <style>
   .api-keys {

@@ -18,13 +18,12 @@
     isAdmin,
     userName,
     errorMessage,
-    view,
     elapsedSeconds,
-    todayStats,
     activeTask,
     taskElapsedSeconds,
     leaveBadge,
   } from "./lib/stores";
+  import { ADMIN_ROUTES, reset, route } from "./lib/router";
   import { leaveGet, type LeaveNotifications } from "./lib/leave";
   import type {
     SessionState,
@@ -36,13 +35,7 @@
     TaskRecord,
   } from "./lib/types";
   import Login from "./components/Login.svelte";
-  import Dashboard from "./components/Dashboard.svelte";
-  import Settings from "./components/Settings.svelte";
-  import About from "./components/About.svelte";
-  import ApiKeys from "./components/ApiKeys.svelte";
-  import AdminView from "./components/AdminView.svelte";
-  import LeaveApp from "./components/leave/LeaveApp.svelte";
-  import LeaveAdmin from "./components/leave/admin/LeaveAdmin.svelte";
+  import Screens from "./components/Screens.svelte";
   import {
     Banner,
     Button,
@@ -415,7 +408,7 @@
 
         const authenticated = await refreshAuth();
         if (authenticated) {
-          view.set("dashboard");
+          reset({ name: "dashboard" });
           return true;
         }
       }
@@ -445,7 +438,7 @@
     });
     activeTask.set(null);
     elapsedSeconds.set(0);
-    view.set("login");
+    reset({ name: "login" });
     errorMessage.set("Your login expired. Please sign in again.");
   }
 
@@ -561,14 +554,6 @@
     return () => clearInterval(timer);
   });
 
-  function onLoginDone() {
-    view.set("dashboard");
-  }
-
-  function onSkip() {
-    view.set("dashboard");
-  }
-
   // Auto-dismiss error after 3.5s; a new message restarts the countdown.
   $effect(() => {
     if (!$errorMessage) return;
@@ -597,29 +582,13 @@
     {/key}
   {/if}
 
-  {#if $view === "login"}
-    <Login ondone={onLoginDone} onskip={onSkip} />
-  {:else if $view === "dashboard"}
-    <Dashboard
-      onsettings={() => view.set("settings")}
-      onadmin={() => view.set("admin")}
-      onleave={() => view.set("leave")}
-      onabout={() => view.set("about")}
-      onlogin={() => view.set("login")}
-    />
-  {:else if $view === "admin"}
-    <AdminView onback={() => view.set("dashboard")} />
-  {:else if $view === "leave"}
-    <LeaveApp onback={() => view.set("dashboard")} onadmin={() => view.set("leaveAdmin")} />
-  {:else if $view === "leaveAdmin"}
-    <LeaveAdmin onback={() => view.set("leave")} />
-  {:else if $view === "about"}
-    <About onback={() => view.set("dashboard")} />
-  {:else if $view === "apiKeys"}
-    <ApiKeys onback={() => view.set("settings")} />
-  {:else}
-    <Settings onback={() => view.set("dashboard")} />
-  {/if}
+  {#key $route}
+    {#if $route.name === "login"}
+      <Login ondone={() => reset({ name: "dashboard" })} onskip={() => reset({ name: "dashboard" })} />
+    {:else}
+      <Screens route={ADMIN_ROUTES.has($route.name) && !$isAdmin ? { name: "dashboard" } : $route} />
+    {/if}
+  {/key}
 
   {#if $errorMessage}
     <div class="error-pos">

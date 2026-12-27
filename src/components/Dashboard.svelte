@@ -25,12 +25,13 @@
     Button,
     Card,
     Dialog,
-    EmptyState,
     IconButton,
     LinkButton,
     Menu,
     MetaRow,
+    PageFooter,
     PageShell,
+    PropertyList,
     Stat,
     StatGroup,
     StatusDot,
@@ -41,14 +42,9 @@
     type MenuItem,
   } from "./globals/index.ts";
   import TaskPanel from "./TaskPanel.svelte";
-
-  let { onsettings, onadmin, onleave, onabout, onlogin } = $props<{
-    onsettings?: () => void;
-    onadmin?: () => void;
-    onleave?: () => void;
-    onabout?: () => void;
-    onlogin?: () => void;
-  }>();
+  import WorkCalendar from "./calendar/WorkCalendar.svelte";
+  import ActivityGraph from "./ActivityGraph.svelte";
+  import { go } from "../lib/router";
   let loading = $state(false);
   let showEarlyOutDialog = $state(false);
   let earlyOutDeficit = $state(0);
@@ -151,6 +147,29 @@
     activeSessionStartedAt
       ? new Date(activeSessionStartedAt).toLocaleString()
       : "another device",
+  );
+  // Work and break totals only: any warning, banner or pause hides the graph.
+  const showActivity = $derived(
+    $session.status === "active" &&
+      !isOffline &&
+      !isUnsyncedSession &&
+      !monitoringWarning &&
+      !updateDone &&
+      !updateInstalling,
+  );
+  const activitySummary = $derived.by(() => {
+    const keys = liveCounters?.keystrokes ?? $latestActivity?.keystrokes ?? 0;
+    const clicks = liveCounters?.mouse_clicks ?? $latestActivity?.mouse_clicks ?? 0;
+    const state =
+      liveCounters?.in_call || $latestActivity?.in_call
+        ? "In call"
+        : `Idle ${liveCounters?.idle_seconds ?? $latestActivity?.idle_seconds ?? 0}s`;
+    return `Keys ${formatCount(keys)} · Clicks ${formatCount(clicks)} · ${state}`;
+  });
+  const idlePercent = $derived(
+    $todayStats?.total_work_seconds
+      ? `${Math.round(($todayStats.total_net_loss_seconds / $todayStats.total_work_seconds) * 100)}%`
+      : null,
   );
   const breakItems = $derived<MenuItem[]>(
     breakConfigs.map((bc) => ({
@@ -392,22 +411,31 @@
         label={theme.current === "dark" ? "Switch to light theme" : "Switch to dark theme"}
         onclick={toggleTheme}
       />
-      <IconButton icon="info" label="About" onclick={onabout} />
+      <IconButton icon="info" label="About" onclick={() => go({ name: "about" })} />
       {#if isOffline}<IconButton
           icon="wifi-off"
           label="Log in"
-          onclick={onlogin}
+          onclick={() => go({ name: "login" })}
         />{/if}
       {#if !isOffline}<IconButton
           icon="calendar"
           label="Leave"
-          indicator={$leaveBadge.action + ($isAdmin ? $leaveBadge.review : 0) > 0}
-          onclick={onleave}
+          indicator={$leaveBadge.action > 0}
+          onclick={() => go({ name: "leave" })}
         />{/if}
       {#if $isAdmin}<IconButton
+          icon="check-circle"
+          label="Team leave"
+          indicator={$leaveBadge.review > 0}
+          onclick={() => go({ name: "teamLeave" })}
+        /><IconButton
           icon="users"
-          label="Team Status"
-          onclick={onadmin}
+          label="Team"
+          onclick={() => go({ name: "team" })}
+        />{:else if !isOffline}<IconButton
+          icon="user"
+          label="My profile"
+          onclick={() => go({ name: "myProfile" })}
         />{/if}
       {#if updateVersion}<IconButton
           icon="arrow-up"
@@ -416,7 +444,7 @@
           disabled={updateInstalling}
           onclick={installUpdate}
         />{/if}
-      <IconButton icon="sliders" label="Settings" onclick={onsettings} />
+      <IconButton icon="sliders" label="Settings" onclick={() => go({ name: "settings" })} />
     </div>
   </header>
 
@@ -433,6 +461,7 @@
   <div class="dashboard-body">
     <PageShell size="md" padding="md" gap="md">
       <Card padding="sm">
+        <div class="summary">
         <div class="timer-space">
           {#if $session.status === "on_break"}
             <Timer
@@ -444,7 +473,7 @@
               captionPosition="above"
               captionTone="muted"
               meta={`Since ${formatClock(sessionWorkSeconds)}`}
-              size="lg"
+              size="md"
             />
           {:else if $session.status === "active"}
             <Timer
@@ -453,7 +482,7 @@
               caption="This Session"
               captionPosition="above"
               captionTone="muted"
-              size="lg"
+              size="md"
             />
           {:else}
             <Timer
@@ -462,16 +491,30 @@
               caption="Not clocked in"
               captionPosition="above"
               captionTone="muted"
-              size="lg"
+              size="md"
             />
           {/if}
+        </div>
+          <div class="today">
+            <strong>Today</strong>
+            <PropertyList
+              density="compact"
+              labelWidth="4.5rem"
+              items={[
+                { label: "Worked", value: $todayStats ? formatDuration(displayedTotalTimeTodaySeconds) : null },
+                { label: "Break", value: $todayStats ? formatDuration(displayedTotalBreakTodaySeconds) : null },
+                { label: "Time Left", content: timeLeft },
+                { label: "Idle %", value: idlePercent },
+              ]}
+            />
+          </div>
         </div>
       </Card>
 
       {#if isUnsyncedSession}
         <Banner tone="warning">
           You're clocked in on this device only — your admin can't see it yet. <LinkButton
-            onclick={onsettings}
+            onclick={() => go({ name: "settings" })}
           >
             Log in
           </LinkButton> to sync it (your clocked-in time is kept, nothing is lost).
@@ -483,63 +526,9 @@
 
       {#if $session.status !== "idle"}<TaskPanel />{/if}
 
-      {#if $todayStats}
-        <Card title="Today" icon="calendar" padding="sm">
-          <StatGroup layout="grid" columns={3}>
-            <Stat
-              value={formatDuration(displayedTotalTimeTodaySeconds)}
-              label="Worked"
-              size="sm"
-            />
-            <Stat
-              value={formatDuration(displayedTotalBreakTodaySeconds)}
-              label="Break"
-              size="sm"
-            />
-            <Stat
-              value={deficitSeconds > 0 ? formatDuration(deficitSeconds) : "—"}
-              label="Time Left"
-              size="sm"
-              tone={deficitSeconds > 0 ? "danger" : "muted"}
-            />
-          </StatGroup>
-        </Card>
-      {/if}
+      <WorkCalendar />
 
-      {#if $session.status !== "idle" && (liveCounters !== null || $latestActivity)}
-        <Card title="Activity" icon="activity" padding="sm">
-          <StatGroup layout="row">
-            <Stat
-              value={formatCount(
-                liveCounters?.keystrokes ?? $latestActivity?.keystrokes ?? 0,
-              )}
-              label="Keys"
-              size="sm"
-            />
-            <Stat
-              value={formatCount(
-                liveCounters?.mouse_clicks ??
-                  $latestActivity?.mouse_clicks ??
-                  0,
-              )}
-              label="Clicks"
-              size="sm"
-            />
-            <Stat
-              value={liveCounters?.in_call || $latestActivity?.in_call
-                ? "In Call"
-                : `${liveCounters?.idle_seconds ?? $latestActivity?.idle_seconds ?? 0}s`}
-              label={liveCounters?.in_call || $latestActivity?.in_call
-                ? "Status"
-                : "Idle Sec"}
-              size="sm"
-              tone={liveCounters?.in_call || $latestActivity?.in_call
-                ? "info"
-                : "default"}
-            />
-          </StatGroup>
-        </Card>
-      {/if}
+      {#if showActivity}<ActivityGraph summary={activitySummary} />{/if}
 
       {#if $todayStats || $latestActivity || $networkFeed.length > 0}
         <div class="advanced-toggle">
@@ -598,21 +587,11 @@
           {/if}
         {/if}
       {/if}
-
-      {#if $session.status === "idle" && !$todayStats}<Card padding="sm">
-          <EmptyState
-            size="sm"
-            icon="clock"
-            title="No sessions today yet"
-            description="Clock in to start tracking."
-          />
-        </Card>{/if}
     </PageShell>
   </div>
 </div>
 
-<footer class="dashboard-footer">
-  <div class="dashboard-footer-inner">
+<PageFooter>
     {#if $session.status === "idle"}
       <Button
         variant="primary"
@@ -624,7 +603,6 @@
         Clock In
       </Button>
     {:else if $session.status === "active"}
-      <div class="action-grid">
         <Menu items={breakItems} placement="above" size="lg">
           {#snippet trigger(props)}<Button
               {...props}
@@ -645,14 +623,16 @@
         >
           Clock Out
         </Button>
-      </div>
     {:else}
       <Button variant="warning" icon="play" block onclick={endBreak}>
         End Break
       </Button>
     {/if}
-  </div>
-</footer>
+</PageFooter>
+
+{#snippet timeLeft()}
+  {#if deficitSeconds > 0}<span class="loss">{formatDuration(deficitSeconds)}</span>{:else}—{/if}
+{/snippet}
 
 <Dialog
   open={showEarlyOutDialog}
@@ -709,8 +689,7 @@
     background: var(--color-surface);
     flex-shrink: 0;
   }
-  .dashboard-header-inner,
-  .dashboard-footer-inner {
+  .dashboard-header-inner {
     box-sizing: border-box;
     width: 100%;
     max-width: 40rem;
@@ -751,39 +730,26 @@
   .dashboard-body :global(.shell) {
     min-height: 100%;
   }
+  .summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-3);
+  }
   .timer-space {
     display: flex;
     justify-content: center;
-    padding: var(--space-2) 0;
   }
-  .dashboard-footer {
-    position: sticky;
-    bottom: 0;
-    z-index: var(--z-sticky);
-    flex-shrink: 0;
-    border-top: 1px solid var(--color-border);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-sm);
+  .today {
+    padding-left: var(--space-3);
+    border-left: 1px solid var(--color-border);
+    font-size: var(--text-xs);
   }
-  .dashboard-footer-inner {
-    padding: var(--space-3) var(--space-4);
-  }
-  .action-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-2);
-  }
-  .action-grid :global(.menu-root) {
-    display: flex;
-    min-width: 0;
+  .loss {
+    color: var(--color-danger-text);
   }
   .advanced-toggle {
     display: flex;
     justify-content: flex-start;
-  }
-  @media (max-width: 22rem) {
-    .action-grid {
-      grid-template-columns: 1fr;
-    }
   }
 </style>

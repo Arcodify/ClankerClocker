@@ -23,6 +23,8 @@
     name: string;
     email?: string;
     status: Status;
+    /** Overrides the badge text for the status. */
+    statusLabel?: string;
     /** Shows the profile avatar; set false for compact live rows. */
     showAvatar?: boolean;
     /** Badges next to the name. */
@@ -39,6 +41,7 @@
     name,
     email,
     status,
+    statusLabel,
     showAvatar = true,
     badges,
     actions,
@@ -64,7 +67,7 @@
       <div class="name-row">
         <span class="name">{name}</span><Badge
           tone={STATUS_BADGE[status].tone}
-          size="sm">{STATUS_BADGE[status].label}</Badge
+          size="sm">{statusLabel ?? STATUS_BADGE[status].label}</Badge
         >{#if badges}{@render badges()}{/if}
       </div>
       {#if showAvatar}{#if activity}<span class="sub">

@@ -7,8 +7,8 @@
     isAdmin,
     userName,
     errorMessage,
-    view,
   } from "../lib/stores";
+  import { go, reset } from "../lib/router";
   import {
     Button,
     Card,
@@ -38,6 +38,12 @@
   let savingSchedule = $state(false);
   let savingPm = $state(false);
   let saveOk = $state(false);
+
+  const adminPages = [
+    { title: "Holidays", icon: "calendar", text: "Public holidays and office closures.", action: "Manage Holidays", route: "holidays" },
+    { title: "Payroll Rules", icon: "layers", text: "Hours, overtime, tax and tardiness grace.", action: "Manage Payroll Rules", route: "payrollRules" },
+    { title: "Leave Rules", icon: "sliders", text: "Accrual, caps and notice for each leave type.", action: "Manage Leave Rules", route: "leaveRules" },
+  ] as const;
 
   async function save() {
     if (!pbUrl || !pbEmail || !pbPassword) {
@@ -177,7 +183,7 @@
     userId.set("");
     isAdmin.set(false);
     userName.set("");
-    view.set("login");
+    reset({ name: "login" });
   }
 </script>
 
@@ -304,12 +310,25 @@
             variant="secondary"
             size="sm"
             iconEnd="chevron-right"
-            onclick={() => view.set("apiKeys")}
+            onclick={() => go({ name: "apiKeys" })}
           >
             Manage integrations
           </Button>
         </div>
       </Card>
+
+      {#if $isAdmin}
+        {#each adminPages as page (page.title)}
+          <Card title={page.title} icon={page.icon}>
+            <div class="integration-content">
+              <p>{page.text}</p>
+              <Button variant="secondary" size="sm" iconEnd="chevron-right" onclick={() => go({ name: page.route })}>
+                {page.action}
+              </Button>
+            </div>
+          </Card>
+        {/each}
+      {/if}
 
       <Card title="Diagnostics" icon="activity" padding="md">
         {#snippet titleExtra()}

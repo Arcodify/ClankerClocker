@@ -31,7 +31,6 @@ export const userId = writable<string>("");
 export const isAdmin = writable<boolean>(false);
 export const userName = writable<string>("");
 export const errorMessage = writable<string>("");
-export const view = writable<"login" | "dashboard" | "settings" | "about" | "admin" | "apiKeys" | "leave" | "leaveAdmin">("login");
 export const todayStats = writable<TodayStats | null>(null);
 export const teamStatus = writable<TeamMember[]>([]);
 export const elapsedSeconds = writable<number>(0);

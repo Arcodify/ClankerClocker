@@ -171,6 +171,22 @@ export interface EmployeeRow {
   terminated_date: string;
   balance: Balance;
   pending: number;
+  status?: string;
+}
+
+export interface EmergencyContact {
+  name: string;
+  phone: string;
+  relation: string;
+  primary: boolean;
+}
+
+/** A bank account other than the salary one (bank_* on the profile). */
+export interface OtherAccount {
+  type: "Personal" | "Office";
+  bank_name: string;
+  bank_account: string;
+  bank_branch: string;
 }
 
 export interface EmployeeProfile {
@@ -198,12 +214,15 @@ export interface EmployeeProfile {
   bank_name?: string;
   bank_account?: string;
   bank_branch?: string;
+  emergency_contacts?: EmergencyContact[];
+  other_accounts?: OtherAccount[];
 }
 
 export interface EmployeeDetail extends EmployeeRow {
   profile: EmployeeProfile;
   settlements: { year: number; date: string; general: number; sick: number }[];
   final_payout: { general: number; sick: number };
+  is_external_staff?: boolean;
   worked: WorkedDate[];
   requests: LeaveRequest[];
   slips?: {
@@ -308,6 +327,16 @@ export function statusTone(status: string): Tone {
 export function statusLabel(status: string): string {
   return status.charAt(0).toUpperCase() + status.slice(1);
 }
+
+const NPT_OFFSET_MS = (5 * 60 + 45) * 60 * 1000;
+
+/** YYYY-MM-DD in Nepal time, the zone attendance is recorded in. */
+export const nptDate = (at: number | string = Date.now()) =>
+  new Date(new Date(at).getTime() + NPT_OFFSET_MS).toISOString().slice(0, 10);
+
+/** HH:MM in Nepal time. */
+export const nptTime = (iso: string) =>
+  new Date(new Date(iso).getTime() + NPT_OFFSET_MS).toISOString().slice(11, 16);
 
 export function errorText(err: unknown): string {
   return String(err).replace(/^Error:\s*/, "");

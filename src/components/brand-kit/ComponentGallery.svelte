@@ -6,8 +6,8 @@
    */
   import {
     Avatar, AvatarStack, Badge, Banner, BarList, Button, Card, Checkbox, Chip, Count, DataTable, Dialog,
-    EmptyState, GroupHeader, Icon, IconButton, Kbd, LinkButton, ListRow, MemberCard, MetaRow, Menu,
-    PageHeader, PageShell, Pagination, PriorityIcon, ProgressBar, PropertyList, QuickAdd, SearchInput, SegmentedControl,
+    EmptyState, GroupHeader, Icon, IconButton, Kbd, LinkButton, ListRow, MemberCard, MetaRow, Menu, DateRangeFields, FilterPopover, presetLabel, type RangePreset,
+    Page, PageFooter, PageHeader, PageShell, Pagination, PriorityIcon, ProgressBar, PropertyList, QuickAdd, SearchInput, SegmentedControl,
     Select, SettingRow, ShortcutHints, Spinner, Stat, StatGroup, StatusDot, Switch, Tabs, TaskBar, TextField,
     Textarea, Timer, Toast, Toaster, TreeItem, TreeSection, toast, ICONS, type IconName, type MenuItem,
   } from "../globals";
@@ -43,6 +43,7 @@
     Toast: { name: "Toast + Toaster", file: "Toast.svelte · Toaster.svelte · toast-store.svelte.ts", props: "Mount <Toaster /> once; call toast(msg) · toast.success / .warning / .danger(msg, { title, duration })", replaces: ".error-toast NotificationBanner.svelte" },
     EmptyState: { name: "EmptyState + Spinner", file: "EmptyState.svelte · Spinner.svelte", props: "title · description · icon · loading · action · size: sm | md · bordered", replaces: ".placeholder .nodata .empty .idle-hint .hint" },
     Dialog: { name: "Dialog", file: "Dialog.svelte", props: "bind:open · title · description · children · footer · confirmLabel · cancelLabel · secondaryLabel · danger · loading · size · dismissible · onconfirm / onsecondary / oncancel", replaces: "components/Dialog.svelte" },
+    FilterPopover: { name: "FilterPopover · DateRangeFields", file: "FilterPopover.svelte · DateRangeFields.svelte", props: "FilterPopover: bind:open · summary · active · children — DateRangeFields: bind:preset · bind:from · bind:to · today · max · allowAll · onpick", replaces: "inline date and select filters" },
     Menu: { name: "Menu", file: "Menu.svelte", props: "items: MenuItem[] ({label,icon,hint,danger,disabled,onselect} | 'separator') · bind:open · align · heading · trigger snippet · optional children snippet", replaces: ".break-wrap .break-menu .overlay" },
     List: { name: "ListRow + GroupHeader", file: "ListRow.svelte · GroupHeader.svelte", props: "selected · tracking · density · indent · keyLabel · secondary · leading · trailing · onclick/ondblclick; header: label · count · density · bind:collapsed · state", replaces: ".row .row.child .row.selected .row.tracking .group-head" },
     Composites: { name: "MemberCard · TaskBar · QuickAdd", file: "MemberCard.svelte · TaskBar.svelte · QuickAdd.svelte", props: "MemberCard: name · email · status · badges · activity · stats · actions · onclick · TaskBar: name · keyLabel · timer · paused · actions · QuickAdd: bind:value · placeholder · prefix · suffix · busy · onsubmit", replaces: "AdminView member rows · .task-bar · footer.quick .quick-row" },
@@ -71,6 +72,9 @@
   let diag = $state(false);
   let agree = $state(true);
   let reason = $state("");
+  let rangePreset = $state<RangePreset>("today");
+  let rangeFrom = $state("2026-12-27");
+  let rangeTo = $state("2026-12-27");
   let page = $state(0);
   let dialogOpen = $state(false);
   let dangerOpen = $state(false);
@@ -224,6 +228,15 @@
       <LinkButton strong iconEnd="external">Open in Plane</LinkButton>
       <LinkButton tone="muted" icon="arrow-left">Back</LinkButton>
       <span class="small">Inline: <LinkButton>Log in</LinkButton> to sync.</span>
+    </div>
+  </article>
+
+  <article class="spec">
+    {@render spec("FilterPopover")}
+    <div class="demo narrow">
+      <FilterPopover summary={presetLabel(rangePreset, { from: rangeFrom, to: rangeTo })} active={rangePreset !== "today"}>
+        <DateRangeFields bind:preset={rangePreset} bind:from={rangeFrom} bind:to={rangeTo} today="2026-12-27" allowAll />
+      </FilterPopover>
     </div>
   </article>
 
@@ -508,6 +521,9 @@
   <article class="spec">
     {@render spec("PropertyList")}
     <div class="demo narrow">
+      <PropertyList density="compact" items={[{ label: "PAN", value: "123456789", secret: true }]} />
+      <div class="frame"><Page title="Page"><p>Body</p></Page></div>
+      <div class="frame"><PageFooter><Button>Secondary</Button><Button variant="primary">Primary</Button></PageFooter></div>
       <PropertyList
         items={[
           { label: "State", content: stateSel },
