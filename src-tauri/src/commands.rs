@@ -851,6 +851,38 @@ pub async fn add_api_key(
         .map_err(|e| e.to_string())
 }
 
+/// Provider names of the signed-in user's saved API keys. Values never leave
+/// the server record.
+#[tauri::command]
+pub async fn list_api_keys(state: State<'_, AppState>) -> Result<Vec<String>, String> {
+    let (pb_url, pb_token, user_id) = {
+        let cfg = state.config.lock();
+        (cfg.pb_url.clone(), cfg.pb_token.clone(), cfg.user_id.clone())
+    };
+    if pb_url.is_empty() || pb_token.is_empty() || user_id.is_empty() {
+        return Err("Not authenticated".into());
+    }
+    PocketBase::new(pb_url, pb_token)
+        .list_user_apis(&user_id)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn remove_api_key(state: State<'_, AppState>, key: String) -> Result<(), String> {
+    let (pb_url, pb_token, user_id) = {
+        let cfg = state.config.lock();
+        (cfg.pb_url.clone(), cfg.pb_token.clone(), cfg.user_id.clone())
+    };
+    if pb_url.is_empty() || pb_token.is_empty() || user_id.is_empty() {
+        return Err("Not authenticated".into());
+    }
+    PocketBase::new(pb_url, pb_token)
+        .remove_user_api(&user_id, &key)
+        .await
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub async fn start_break(
     app: tauri::AppHandle,

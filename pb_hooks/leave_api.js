@@ -46,6 +46,39 @@ function monthParam(e) {
     return /^\d{4}-\d{2}$/.test(m) ? m : E.todayKey().slice(0, 7);
 }
 
+// Repeatable profile rows stored as JSON text.
+function jsonList(record, key) {
+    try {
+        const list = JSON.parse((record && record.getString(key)) || "[]");
+        return Array.isArray(list) ? list : [];
+    } catch (_) {
+        return [];
+    }
+}
+
+const ACCOUNT_TYPES = ["Personal", "Office"];
+
+function cleanContacts(raw) {
+    const text = (v) => String(v == null ? "" : v).trim().slice(0, 200);
+    const list = (Array.isArray(raw) ? raw : [])
+        .slice(0, 10)
+        .map((c) => ({ name: text(c.name), phone: text(c.phone), relation: text(c.relation), primary: !!c.primary }))
+        .filter((c) => c.name || c.phone);
+    if (list.filter((c) => c.primary).length > 1) E.fail("Only one emergency contact can be primary.");
+    return list;
+}
+
+// Accounts besides the salary one, which stays in the bank_* fields.
+function cleanAccounts(raw) {
+    const text = (v) => String(v == null ? "" : v).trim().slice(0, 200);
+    const list = (Array.isArray(raw) ? raw : [])
+        .map((a) => ({ type: text(a.type), bank_name: text(a.bank_name), bank_account: text(a.bank_account), bank_branch: text(a.bank_branch) }))
+        .filter((a) => a.bank_name || a.bank_account);
+    if (list.some((a) => ACCOUNT_TYPES.indexOf(a.type) < 0)) E.fail("Choose Personal or Office for each extra account.");
+    if (new Set(list.map((a) => a.type)).size !== list.length) E.fail("Add at most one account of each type.");
+    return list;
+}
+
 function loadUsers() {
     const map = {};
     for (const u of $app.findRecordsByFilter("users", "verified = true", "name", 2000, 0)) {
@@ -723,6 +756,7 @@ function employeeSummary(uid, users, config, holidays, all) {
     const ctx = E.buildContext(uid, { config, holidays, requests: all.filter((r) => r.user === uid) });
     const summary = E.summarize(ctx);
     const worked = E.entitlements(E.loadWorked(uid), ctx.requests, config.rules, ctx.today);
+    const record = E.findProfileRecord(uid);
     return { ctx, summary, worked, base: {
         user_id: uid,
         name: users[uid].name,
@@ -730,6 +764,7 @@ function employeeSummary(uid, users, config, holidays, all) {
         has_profile: ctx.profile.has_profile,
         join_date: ctx.profile.join_date,
         terminated_date: ctx.profile.terminated_date,
+        status: (record && record.getString("status")) || "Active",
         balance: {
             general: summary.balance.general,
             sick: summary.balance.sick,
@@ -752,7 +787,15 @@ function adminEmployees(e) {
 
 function adminEmployee(e) {
     requireAdmin(e);
-    const uid = e.request.pathValue("id");
+    return e.json(200, employeeDetail(e.request.pathValue("id")));
+}
+
+// The signed-in user's own profile; never takes an id from the request.
+function meProfile(e) {
+    return e.json(200, employeeDetail(e.auth.id));
+}
+
+function employeeDetail(uid) {
     const users = loadUsers();
     if (!users[uid]) throw new NotFoundError("Employee not found.");
     const config = E.loadConfig();
@@ -764,7 +807,13 @@ function adminEmployee(e) {
     const PAYROLL_KEYS = ["legal_name", "designation", "department", "company_email", "personal_email", "phone", "notice_date", "employment_type", "status", "basic_salary", "rate", "rate_basis", "pan", "bank_name", "bank_account", "bank_branch"];
     const payroll = {};
     for (const k of PAYROLL_KEYS) payroll[k] = emp[k];
-    return e.json(200, Object.assign(s.base, {
+    const record = E.findProfileRecord(uid);
+    let external = false;
+    try {
+        external = $app.findRecordById("users", uid).getBool("is_external_staff");
+    } catch (_) {}
+    return Object.assign(s.base, {
+        is_external_staff: external,
         profile: Object.assign(
             {
                 join_date: p.has_profile ? p.join_date : "",
@@ -775,7 +824,11 @@ function adminEmployee(e) {
                 general_opening: p.general_opening,
                 sick_opening: p.sick_opening,
             },
-            payroll
+            payroll,
+            {
+                emergency_contacts: jsonList(record, "emergency_contacts"),
+                other_accounts: jsonList(record, "other_accounts"),
+            }
         ),
         slips: P.slipsFor(uid),
         employment_types: P.EMPLOYMENT_TYPES,
@@ -788,7 +841,7 @@ function adminEmployee(e) {
             .slice()
             .reverse()
             .map((r) => viewRequest(r, s.ctx, allocationFor(s.ctx, r))),
-    }));
+    });
 }
 
 function saveEmployee(e) {
@@ -849,6 +902,9 @@ function saveEmployee(e) {
     r.set("basic_salary", type === "Freelancer" ? 0 : salary);
     r.set("rate", type === "Freelancer" ? rate : 0);
     r.set("rate_basis", b.rate_basis === "day" ? "day" : "hour");
+    // Older clients don't send these; leave what is stored alone.
+    if (b.emergency_contacts !== undefined) r.set("emergency_contacts", JSON.stringify(cleanContacts(b.emergency_contacts)));
+    if (b.other_accounts !== undefined) r.set("other_accounts", JSON.stringify(cleanAccounts(b.other_accounts)));
     $app.save(r);
     return e.json(200, { ok: true });
 }
@@ -872,4 +928,5 @@ module.exports = {
     adminEmployees,
     adminEmployee,
     saveEmployee,
+    meProfile,
 };

@@ -488,6 +488,22 @@ impl PocketBase {
         .await
     }
 
+    pub async fn list_user_apis(&self, id: &str) -> Result<Vec<String>> {
+        let pm_api = self.get_user_record(id).await?.pm_api;
+        Ok(pm_api
+            .as_object()
+            .map(|keys| keys.keys().cloned().collect())
+            .unwrap_or_default())
+    }
+
+    pub async fn remove_user_api(&self, id: &str, key: &str) -> Result<()> {
+        let mut pm_api = self.get_user_record(id).await?.pm_api;
+        if let Some(keys) = pm_api.as_object_mut() {
+            keys.remove(key);
+        }
+        self.patch("users", id, json!({ "pm_api": pm_api })).await
+    }
+
     pub async fn update_company_settings(
         &self,
         id: &str,

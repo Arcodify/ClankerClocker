@@ -298,6 +298,8 @@ pub fn run() {
             commands::extend_session,
             commands::set_user_external_staff,
             commands::add_api_key,
+            commands::list_api_keys,
+            commands::remove_api_key,
             commands::start_break,
             commands::end_break,
             commands::get_today_stats,
