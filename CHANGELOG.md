@@ -32,7 +32,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Changed
 
 - **Navigation.** The dashboard now shows this session next to today's
-  totals, with a placeholder for a work calendar.
+  totals, with a day and week calendar showing holidays (in red), your leave, your
+  Plane tasks by start and due date, scheduled breaks, and the tasks and
+  breaks you tracked, over the company's open hours.
 - **Activity graph.** Keys, clicks and idle time through the day, with a
   strip showing when you were working or on break. Drag on the strip
   (or Ctrl + scroll on the graph) to zoom. "Merged" combines keys

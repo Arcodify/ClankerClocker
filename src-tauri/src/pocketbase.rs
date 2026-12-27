@@ -1231,6 +1231,64 @@ impl PocketBase {
         Ok(timeline)
     }
 
+    /// The tasks tracked and breaks taken in sessions that started in the
+    /// range, for the dashboard calendar.
+    pub async fn get_time_log(
+        &self,
+        from: &chrono::DateTime<chrono::Utc>,
+        to: &chrono::DateTime<chrono::Utc>,
+        user_id: &str,
+    ) -> Result<crate::session::TimeLog> {
+        let filter = format!(
+            "user_id='{user_id}'&&clock_in>='{}'&&clock_in<='{}'",
+            from.format("%Y-%m-%d %H:%M:%S"),
+            to.format("%Y-%m-%d %H:%M:%S"),
+        );
+        let data = self.get_list("work_sessions", &filter, "&perPage=500").await?;
+        let mut ids: Vec<String> = Vec::new();
+        let mut session_ends: HashMap<String, chrono::DateTime<chrono::Utc>> = HashMap::new();
+        for item in data["items"].as_array().cloned().unwrap_or_default() {
+            let Some(id) = item["id"].as_str() else { continue };
+            if let Some(end) = Self::parse_pb_datetime(item["clock_out"].as_str().unwrap_or("")) {
+                session_ends.insert(id.to_string(), end);
+            }
+            ids.push(id.to_string());
+        }
+
+        let mut log = crate::session::TimeLog::default();
+        // Batched to stay within URL limits.
+        for chunk in ids.chunks(10) {
+            let filter = chunk
+                .iter()
+                .map(|id| format!("session_id='{id}'"))
+                .collect::<Vec<_>>()
+                .join("||");
+            // Anything left open on a closed session ended with it.
+            let tasks = self.get_list("tasks", &filter, "&perPage=500").await?;
+            for item in tasks["items"].as_array().cloned().unwrap_or_default() {
+                if let Some(mut task) = Self::parse_task_record(&item) {
+                    task.ended_at = task.ended_at.or_else(|| session_ends.get(&task.session_id).copied());
+                    log.tasks.push(task);
+                }
+            }
+            let breaks = self.get_list("breaks", &filter, "&perPage=500").await?;
+            for b in breaks["items"].as_array().cloned().unwrap_or_default() {
+                let Some(start) = Self::parse_pb_datetime(b["start_time"].as_str().unwrap_or(""))
+                else {
+                    continue;
+                };
+                log.breaks.push(crate::session::LoggedBreak {
+                    start,
+                    end: Self::parse_pb_datetime(b["end_time"].as_str().unwrap_or("")).or_else(
+                        || session_ends.get(b["session_id"].as_str().unwrap_or("")).copied(),
+                    ),
+                    kind: b["type"].as_str().unwrap_or("").to_string(),
+                });
+            }
+        }
+        Ok(log)
+    }
+
     pub async fn get_session_network(&self, session_id: &str) -> Result<Vec<NetworkConnection>> {
         let filter = format!("session_id='{session_id}'");
         let data = self

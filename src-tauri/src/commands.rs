@@ -2002,6 +2002,27 @@ pub async fn get_activity_timeline(
         .map_err(|e| e.to_string())
 }
 
+/// The signed-in user's tracked tasks and breaks over a date range.
+#[tauri::command]
+pub async fn get_my_time_log(
+    state: State<'_, AppState>,
+    from_date: String,
+    to_date: String,
+) -> Result<crate::session::TimeLog, String> {
+    let (pb_url, pb_token, user_id) = {
+        let c = state.config.lock();
+        (c.pb_url.clone(), c.pb_token.clone(), c.user_id.clone())
+    };
+    if pb_url.is_empty() || pb_token.is_empty() {
+        return Err("Not connected to PocketBase".into());
+    }
+    let (from, to) = nepal_range_from_dates(&from_date, &to_date);
+    PocketBase::new(pb_url, pb_token)
+        .get_time_log(&from, &to, &user_id)
+        .await
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub async fn get_activity_report(
     state: State<'_, AppState>,

@@ -7,6 +7,8 @@ export { default as AvatarStack } from "./AvatarStack.svelte";
 export { default as Badge } from "./Badge.svelte";
 export { default as Banner } from "./Banner.svelte";
 export { default as BarList } from "./BarList.svelte";
+export { default as Calendar } from "./Calendar.svelte";
+export { addDays, toMinutes, viewDays, type CalendarBand, type CalendarEvent, type CalendarView } from "./calendar";
 export { default as Button } from "./Button.svelte";
 export { default as Card } from "./Card.svelte";
 export { default as Checkbox } from "./Checkbox.svelte";

@@ -421,3 +421,17 @@ pub struct ActivityTimeline {
     pub breaks: Vec<TimeSpan>,
     pub snapshots: Vec<ActivitySnapshot>,
 }
+
+#[derive(Debug, Clone, Serialize)]
+pub struct LoggedBreak {
+    pub start: chrono::DateTime<chrono::Utc>,
+    /// None while still running.
+    pub end: Option<chrono::DateTime<chrono::Utc>>,
+    pub kind: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct TimeLog {
+    pub tasks: Vec<TaskRecord>,
+    pub breaks: Vec<LoggedBreak>,
+}

@@ -304,3 +304,8 @@ export interface ActivityTimeline {
   breaks: TimeSpan[];
   snapshots: ActivitySnapshot[];
 }
+
+export interface TimeLog {
+  tasks: TaskRecord[];
+  breaks: (TimeSpan & { kind: string })[];
+}

@@ -343,6 +343,7 @@ pub fn run() {
             commands::get_network_report,
             commands::get_activity_report,
             commands::get_activity_timeline,
+            commands::get_my_time_log,
         ])
         .run(tauri::generate_context!())
         .expect("error running tauri application");
