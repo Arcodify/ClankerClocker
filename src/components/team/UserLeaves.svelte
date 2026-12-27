@@ -156,7 +156,10 @@
   />
 </Card>
 
-<ActivityGraph />
+<ActivityGraph
+  userId={detail.user_id}
+  from={selected || (month === nptDate().slice(0, 7) ? nptDate() : "")}
+/>
 
 <span class="range">{label}</span>
 <StatGroup layout="tiles" columns={4}>

@@ -1979,6 +1979,29 @@ pub async fn get_network_report(
         .map_err(|e| e.to_string())
 }
 
+/// One user's tracking over a date range. Without `user_id`, the signed-in
+/// user's.
+#[tauri::command]
+pub async fn get_activity_timeline(
+    state: State<'_, AppState>,
+    from_date: String,
+    to_date: String,
+    user_id: Option<String>,
+) -> Result<crate::session::ActivityTimeline, String> {
+    let (pb_url, pb_token, own_id) = {
+        let c = state.config.lock();
+        (c.pb_url.clone(), c.pb_token.clone(), c.user_id.clone())
+    };
+    if pb_url.is_empty() || pb_token.is_empty() {
+        return Err("Not connected to PocketBase".into());
+    }
+    let (from, to) = nepal_range_from_dates(&from_date, &to_date);
+    PocketBase::new(pb_url, pb_token)
+        .get_activity_timeline(&from, &to, &user_id.unwrap_or(own_id))
+        .await
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub async fn get_activity_report(
     state: State<'_, AppState>,

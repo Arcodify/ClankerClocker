@@ -21,7 +21,7 @@
     SearchInput: { name: "SearchInput", file: "SearchInput.svelte", props: "bind:value · shortcut: string[] · size · Esc clears then blurs · clear button", replaces: ".search .filter .nfilter" },
     Select: { name: "Select", file: "Select.svelte", props: "bind:value · options or <option> children · label · hint · error · size · active (non-default filter) · inline", replaces: "select .user-sel .add-sel .quick-proj select.on" },
     Textarea: { name: "Textarea", file: "Textarea.svelte", props: "bind:value · label · hint · error · rows · counter (+maxlength)", replaces: ".dialog-input" },
-    Switch: { name: "Switch + Checkbox", file: "Switch.svelte · Checkbox.svelte", props: "bind:checked · label · description · layout: row | inline · showState · size; Checkbox adds indeterminate", replaces: ".switch-row .diagnostics-switch .expand-toggle input[type=checkbox]" },
+    Switch: { name: "Switch + Checkbox", file: "Switch.svelte · Checkbox.svelte", props: "bind:checked · label · description · layout: row | inline · showState · size; Checkbox adds indeterminate and round", replaces: ".switch-row .diagnostics-switch .expand-toggle input[type=checkbox]" },
     SegmentedControl: { name: "SegmentedControl", file: "SegmentedControl.svelte", props: "options {value,label,icon?} · bind:value · label (a11y) · size · block · arrow-key nav", replaces: ".preset-btns .preset-btn" },
     PageHeader: { name: "PageHeader", file: "PageHeader.svelte", props: "title · subtitle · tag · onback · actions snippet · sticky", replaces: "header .back-btn .title-wrap .title .subtitle .version" },
     PageShell: { name: "PageShell", file: "PageShell.svelte", props: "size: sm | md | lg | full · padding: none | sm | md | lg · gap · align · justify", replaces: "screen-level page container, width and padding" },
@@ -297,6 +297,7 @@
         <Switch label="Expand sessions" layout="inline" size="sm" bind:checked={plane} />
         <Checkbox label="Include breaks in export" bind:checked={agree} />
         <Checkbox label="Partially selected" indeterminate />
+        <Checkbox round label="Merged" />
         <Checkbox label="Notify me before auto clock-out" description="A banner appears 10 minutes before." />
       </div>
     </div>

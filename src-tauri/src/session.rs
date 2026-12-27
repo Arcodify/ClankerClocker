@@ -407,3 +407,17 @@ pub struct AppNotification {
     /// "scheduled_clockout_warning", "scheduled_clockout", "info".
     pub kind: String,
 }
+
+#[derive(Debug, Clone, Serialize)]
+pub struct TimeSpan {
+    pub start: chrono::DateTime<chrono::Utc>,
+    /// None while still running.
+    pub end: Option<chrono::DateTime<chrono::Utc>>,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct ActivityTimeline {
+    pub sessions: Vec<TimeSpan>,
+    pub breaks: Vec<TimeSpan>,
+    pub snapshots: Vec<ActivitySnapshot>,
+}

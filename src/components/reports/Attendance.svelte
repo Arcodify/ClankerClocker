@@ -1,16 +1,17 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
-  import { Badge, Card, DataTable, EmptyState, Pagination, PropertyList, Switch } from "../globals/index.ts";
+  import { Badge, DataTable, EmptyState, Pagination, Switch } from "../globals/index.ts";
+  import ActivityGraph from "../ActivityGraph.svelte";
   import ExportBar from "./ExportBar.svelte";
   import { csv, download, hours } from "./export";
   import { formatDuration as duration } from "../../lib/stores";
   import { nptDate as date, nptTime as time } from "../../lib/leave";
   import type { SessionRecord, UserInfo } from "../../lib/types";
 
-  /** One user: a card per row. Everyone (`userId` empty, `table`): a table. */
-  type Props = { from: string; to: string; userId: string; table?: boolean };
-  let { from, to, userId, table = false }: Props = $props();
+  /** Everyone's when `userId` is empty; one user's also gets the graph. */
+  type Props = { from: string; to: string; userId: string };
+  let { from, to, userId }: Props = $props();
 
   type DailyRow = {
     user_id: string;
@@ -102,7 +103,7 @@
   const rowKey = (row: any) => ("session_id" in row ? row.session_id : `${row.user_id}-${row.date}`);
   const tone = (status: string) => (status === "active" ? "success" : status === "on_break" ? "warning" : "neutral");
 
-  const columns = $derived(
+  const allColumns = $derived(
     expanded
       ? [
           { key: "user_name", label: "User", sortable: true, sticky: true },
@@ -134,6 +135,13 @@
         ],
   );
 
+  // One person's table has no need to name them on every row.
+  const columns = $derived(
+    userId
+      ? allColumns.filter((c) => c.key !== "user_name" && c.key !== "user_email").map((c) => ({ ...c, sticky: c.key === "date" }))
+      : allColumns,
+  );
+
   function text(row: any, key: string): string {
     if (key === "clock_in" || key === "first_clock_in") return time(row[key]);
     if (key === "clock_out" || key === "last_clock_out") return row[key] ? time(row[key]) : "—";
@@ -162,6 +170,8 @@
   }
 </script>
 
+{#if userId}<ActivityGraph {userId} {from} {to} />{/if}
+
 <ExportBar disabled={!rows.length} oncsv={exportCsv} onjson={exportJson}>
   <span>{rows.length} {expanded ? "sessions" : "records"}</span>
 </ExportBar>
@@ -169,19 +179,10 @@
 
 {#if loading}
   <EmptyState loading title="Loading…" />
-{:else if table}
-  <DataTable dense rows={tableRows} {columns} {cell} {rowKey} />
+{:else if !rows.length}
+  <EmptyState title="No attendance in this range." />
 {:else}
-  {#each pageRows as row (rowKey(row))}
-    <Card padding="sm">
-      <PropertyList
-        density="compact"
-        items={columns.filter((c) => c.key !== "user_name" && c.key !== "user_email").map((c) => ({ label: c.label, value: text(row, c.key) }))}
-      />
-    </Card>
-  {:else}
-    <EmptyState title="No attendance in this range." />
-  {/each}
+  <DataTable dense rows={tableRows} {columns} {cell} {rowKey} />
 {/if}
 {#if pages > 1}<Pagination bind:page {pages} total={rows.length} pageSize={size} />{/if}
 
@@ -190,5 +191,11 @@
   {:else if column.key === "net_seconds"}<strong>{text(row, column.key)}</strong>
   {:else if column.key === "status"}<Badge tone={tone(row.status)} size="sm" dot>{row.status}</Badge>
   {:else if column.key === "early_clockout_reason"}<span title={row.early_clockout_reason || undefined}>{row.early_clockout_reason ? "Reason" : "—"}</span>
-  {:else}<span>{text(row, column.key)}</span>{/if}
+  {:else}<span class="nowrap">{text(row, column.key)}</span>{/if}
 {/snippet}
+
+<style>
+  .nowrap {
+    white-space: nowrap;
+  }
+</style>

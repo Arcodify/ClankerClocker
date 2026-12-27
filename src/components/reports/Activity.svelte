@@ -69,7 +69,7 @@
     <Stat value={`${activity.call_pct.toFixed(1)}%`} label="In Call" size="sm" />
     <Stat value={activity.total_snapshot_count.toLocaleString()} label="Snapshots" size="sm" />
   </StatGroup>
-  <ActivityGraph />
+  <ActivityGraph {userId} {from} {to} />
   <Card title={`App Usage (active time only) · ${activity.top_apps.length} total`}>
     <BarList items={bars(activity.top_apps)} />
   </Card>

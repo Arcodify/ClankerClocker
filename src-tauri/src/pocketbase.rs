@@ -1151,6 +1151,86 @@ impl PocketBase {
         Ok(snaps)
     }
 
+    /// Sessions that started in the range, with their breaks and activity
+    /// snapshots, for the activity graph.
+    pub async fn get_activity_timeline(
+        &self,
+        from: &chrono::DateTime<chrono::Utc>,
+        to: &chrono::DateTime<chrono::Utc>,
+        user_id: &str,
+    ) -> Result<crate::session::ActivityTimeline> {
+        let filter = format!(
+            "user_id='{user_id}'&&clock_in>='{}'&&clock_in<='{}'",
+            from.format("%Y-%m-%d %H:%M:%S"),
+            to.format("%Y-%m-%d %H:%M:%S"),
+        );
+        let data = self
+            .get_list("work_sessions", &filter, "&sort=clock_in&perPage=500")
+            .await?;
+        let mut timeline = crate::session::ActivityTimeline::default();
+        let mut ids: Vec<String> = Vec::new();
+        let mut session_ends: HashMap<String, chrono::DateTime<chrono::Utc>> = HashMap::new();
+        for item in data["items"].as_array().cloned().unwrap_or_default() {
+            let Some(id) = item["id"].as_str() else { continue };
+            let Some(start) = Self::parse_pb_datetime(item["clock_in"].as_str().unwrap_or(""))
+            else {
+                continue;
+            };
+            let end = Self::parse_pb_datetime(item["clock_out"].as_str().unwrap_or(""));
+            timeline.sessions.push(crate::session::TimeSpan { start, end });
+            if let Some(end) = end {
+                session_ends.insert(id.to_string(), end);
+            }
+            ids.push(id.to_string());
+        }
+
+        // Batched to stay within URL limits.
+        for chunk in ids.chunks(10) {
+            let filter = chunk
+                .iter()
+                .map(|id| format!("session_id='{id}'"))
+                .collect::<Vec<_>>()
+                .join("||");
+            let breaks = self
+                .get_list("breaks", &filter, "&sort=start_time&perPage=500")
+                .await?;
+            for b in breaks["items"].as_array().cloned().unwrap_or_default() {
+                if let Some(start) = Self::parse_pb_datetime(b["start_time"].as_str().unwrap_or(""))
+                {
+                    // An open break on a closed session ends with the session.
+                    let end = Self::parse_pb_datetime(b["end_time"].as_str().unwrap_or("")).or_else(
+                        || session_ends.get(b["session_id"].as_str().unwrap_or("")).copied(),
+                    );
+                    timeline.breaks.push(crate::session::TimeSpan { start, end });
+                }
+            }
+            let snapshots = self
+                .get_list("activity_snapshots", &filter, "&sort=timestamp&perPage=500")
+                .await?;
+            // The graph plots counts only; app and window names are left out
+            // to keep a long range small.
+            timeline.snapshots.extend(
+                snapshots["items"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|item| {
+                        Some(ActivitySnapshot {
+                            timestamp: Self::parse_pb_datetime(item["timestamp"].as_str()?)?,
+                            keystrokes: item["keystrokes"].as_u64().unwrap_or(0),
+                            mouse_clicks: item["mouse_clicks"].as_u64().unwrap_or(0),
+                            mouse_distance_px: 0.0,
+                            active_app: String::new(),
+                            active_window: String::new(),
+                            idle_seconds: item["idle_seconds"].as_u64().unwrap_or(0),
+                            in_call: item["in_call"].as_bool().unwrap_or(false),
+                        })
+                    }),
+            );
+        }
+        Ok(timeline)
+    }
+
     pub async fn get_session_network(&self, session_id: &str) -> Result<Vec<NetworkConnection>> {
         let filter = format!("session_id='{session_id}'");
         let data = self

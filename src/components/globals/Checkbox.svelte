@@ -7,6 +7,8 @@
     indeterminate?: boolean;
     label?: string;
     description?: string;
+    /** Circular box, for an on/off option in a legend or toolbar. */
+    round?: boolean;
   };
   const uid = $props.id();
   let {
@@ -14,6 +16,7 @@
     indeterminate = $bindable(false),
     label,
     description,
+    round = false,
     disabled,
     id = uid,
     class: className = "",
@@ -21,7 +24,7 @@
   }: Props = $props();
 </script>
 
-<label class="cb {className}" class:disabled for={id}>
+<label class="cb {className}" class:disabled class:round for={id}>
   <span class="box">
     <input {...rest} {id} type="checkbox" bind:checked bind:indeterminate {disabled} aria-describedby={description ? `${id}-desc` : undefined} />
     <span class="mark" aria-hidden="true">
@@ -46,6 +49,7 @@
     color: var(--color-on-primary); font-size: 12px;
     transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
   }
+  .round .mark { border-radius: var(--radius-full); }
   .cb:hover .mark { border-color: var(--neutral-400); }
   input:checked + .mark, input:indeterminate + .mark { background: var(--color-primary); border-color: var(--color-primary); }
   input:focus-visible + .mark { box-shadow: var(--shadow-focus); }

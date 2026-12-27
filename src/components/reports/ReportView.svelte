@@ -79,7 +79,7 @@
 
 {#key `${report}|${applied.from}|${applied.to}|${who}`}
   {#if report === "attendance"}
-    <Attendance from={applied.from} to={applied.to} userId={who} table={!userId} />
+    <Attendance from={applied.from} to={applied.to} userId={who} />
   {:else if report === "summary"}
     <Summary from={applied.from} to={applied.to} userId={who} table={!userId} />
   {:else if report === "activity"}

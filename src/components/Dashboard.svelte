@@ -157,14 +157,9 @@
       !updateDone &&
       !updateInstalling,
   );
-  const activitySummary = $derived.by(() => {
-    const keys = liveCounters?.keystrokes ?? $latestActivity?.keystrokes ?? 0;
-    const clicks = liveCounters?.mouse_clicks ?? $latestActivity?.mouse_clicks ?? 0;
-    const state =
-      liveCounters?.in_call || $latestActivity?.in_call
-        ? "In call"
-        : `Idle ${liveCounters?.idle_seconds ?? $latestActivity?.idle_seconds ?? 0}s`;
-    return `Keys ${formatCount(keys)} · Clicks ${formatCount(clicks)} · ${state}`;
+  const liveActivity = $derived({
+    idle: liveCounters?.idle_seconds ?? $latestActivity?.idle_seconds ?? 0,
+    inCall: !!(liveCounters?.in_call || $latestActivity?.in_call),
   });
   const idlePercent = $derived(
     $todayStats?.total_work_seconds
@@ -388,9 +383,6 @@
     const s = (abs % 60).toString().padStart(2, "0");
     return h > 0 ? `${sign}${h}:${m}:${s}` : `${sign}${m}:${s}`;
   }
-  function formatCount(value: number): string {
-    return value.toLocaleString();
-  }
 </script>
 
 <div class="dashboard">
@@ -528,7 +520,7 @@
 
       <WorkCalendar />
 
-      {#if showActivity}<ActivityGraph summary={activitySummary} />{/if}
+      {#if showActivity}<ActivityGraph live={liveActivity} />{/if}
 
       {#if $todayStats || $latestActivity || $networkFeed.length > 0}
         <div class="advanced-toggle">

@@ -32,7 +32,13 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Changed
 
 - **Navigation.** The dashboard now shows this session next to today's
-  totals, with placeholders for a work calendar and activity graph. The old
+  totals, with a placeholder for a work calendar.
+- **Activity graph.** Keys, clicks and idle time through the day, with a
+  strip showing when you were working or on break. Drag on the strip
+  (or Ctrl + scroll on the graph) to zoom. "Merged" combines keys
+  and clicks into one line. It appears on the dashboard, in a person's
+  Leaves tab and in the Attendance and Activity reports, where a date range
+  is plotted day by day. Attendance is always a downloadable table. The old
   admin panel is gone: its reports are under Team, for one person or the
   whole team, with a date range.
 - **Filters** open from a single Filters button. Date filters have presets
