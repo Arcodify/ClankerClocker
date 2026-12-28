@@ -46,7 +46,7 @@ Target designs and live examples are on the dev page **http://localhost:1420/bra
 - **Behaviour.** Every flow works exactly as before: clock in/out, breaks and overtime, tasks start/switch/end, admin tabs, filters, pagination and CSV/JSON export, settings save, diagnostics, updates, notifications, keyboard shortcuts.
 - **Logic and data.** `src/lib/*` (stores, types, `plane.ts`, `app-meta.ts`), Tauri `invoke` calls, polling and timers, and everything in `src-tauri/`. `svelte/store` stores are **not** legacy UI. Keep them, and read them with `$store` in runes mode.
 - **Copy.** User-facing text, unless the guide says to change it.
-- **Window setup.** The main window is **380 × 660, fixed**; the Tasks window is **1000 × 660, min 720 × 480**. Design for these sizes; don't change them.
+- **Window setup.** The main window opens at **380 × 660** and can be resized larger, never smaller (min 380 × 660); the Tasks window is **1000 × 660, min 720 × 480**. Design for these sizes; don't change them.
 
 If a behaviour change looks necessary, stop and ask (§7).
 
@@ -99,7 +99,7 @@ grep -nE "#[0-9a-fA-F]{3,8}\b|rgba?\(|font-size:\s*[0-9.]+px" <your files>
 
 4. **Run `npm run tauri dev`** and walk through every flow of the screen:
    - **light and dark**: toggle with `document.documentElement.dataset.theme` in devtools
-   - **window size**: main window at 380 wide; Tasks window at 1000 and at 720 wide
+   - **window size**: main window at 380 wide and enlarged; Tasks window at 1000 and at 720 wide
    - **keyboard**: Tab through; focus rings are visible; Esc closes menus and dialogs; the Tasks shortcuts (↑ ↓ Enter O N Ctrl+K) work
    - **text overflow**: long names truncate; scroll areas scroll
 5. **Visual parity**: the screen matches `/brand-kit` (spacing, type, colour, status mapping).

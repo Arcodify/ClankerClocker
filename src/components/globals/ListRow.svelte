@@ -78,7 +78,9 @@
   .trail { margin-left: auto; }
   .key { flex-shrink: 0; font-family: var(--font-mono); font-size: var(--text-3xs); color: var(--color-text-subtle); min-width: 64px; }
   .title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--font-weight-medium); }
-  .secondary { min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-subtle); font-size: var(--text-2xs); }
+  /* Secondary only takes the space left after the title (basis 0), so names
+     stay whole and the secondary text truncates first. */
+  .secondary { min-width: 0; flex: 1 1 0%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-subtle); font-size: var(--text-2xs); }
   .compact { min-height: 36px; gap: var(--space-2); padding-left: calc(var(--space-3) + var(--indent) * var(--space-4)); padding-right: var(--space-3); }
   .compact .key { min-width: 56px; font-size: 0.8em; }
   .compact .title { font-weight: var(--font-weight-regular); color: var(--color-text); }

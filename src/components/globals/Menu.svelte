@@ -59,7 +59,13 @@
     if (refocus)
       root?.querySelector<HTMLElement>("[aria-haspopup=menu]")?.focus();
   }
+  // A panel with form content: leave Tab and arrow keys to the fields, and
+  // close once focus moves outside.
+  function focusout(e: FocusEvent) {
+    if (children && e.relatedTarget && !root?.contains(e.relatedTarget as Node)) open = false;
+  }
   function keydown(e: KeyboardEvent) {
+    if (children && e.key !== "Escape" && (e.target as Element).getAttribute("role") !== "menuitem") return;
     const els = itemEls();
     const i = els.indexOf(document.activeElement as HTMLButtonElement);
     if (e.key === "Escape") {
@@ -85,7 +91,7 @@
   }
 </script>
 
-<div class="menu-root {size} {className}" bind:this={root}>
+<div class="menu-root {size} {className}" bind:this={root} onfocusout={focusout}>
   {@render trigger({
     onclick: () => (open = !open),
     "aria-haspopup": "menu",

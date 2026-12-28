@@ -18,12 +18,13 @@
     isAdmin,
     userName,
     errorMessage,
-    view,
     elapsedSeconds,
-    todayStats,
     activeTask,
     taskElapsedSeconds,
+    leaveBadge,
   } from "./lib/stores";
+  import { ADMIN_ROUTES, reset, route } from "./lib/router";
+  import { leaveGet, type LeaveNotifications } from "./lib/leave";
   import type {
     SessionState,
     ActivitySnapshot,
@@ -34,11 +35,7 @@
     TaskRecord,
   } from "./lib/types";
   import Login from "./components/Login.svelte";
-  import Dashboard from "./components/Dashboard.svelte";
-  import Settings from "./components/Settings.svelte";
-  import About from "./components/About.svelte";
-  import ApiKeys from "./components/ApiKeys.svelte";
-  import AdminView from "./components/AdminView.svelte";
+  import Screens from "./components/Screens.svelte";
   import {
     Banner,
     Button,
@@ -411,7 +408,7 @@
 
         const authenticated = await refreshAuth();
         if (authenticated) {
-          view.set("dashboard");
+          reset({ name: "dashboard" });
           return true;
         }
       }
@@ -441,7 +438,7 @@
     });
     activeTask.set(null);
     elapsedSeconds.set(0);
-    view.set("login");
+    reset({ name: "login" });
     errorMessage.set("Your login expired. Please sign in again.");
   }
 
@@ -501,13 +498,61 @@
     }
   });
 
-  function onLoginDone() {
-    view.set("dashboard");
+  // Leave notifications: poll the server for decisions on my leave (and, for
+  // admins, new requests) once a minute while signed in. The last-seen time
+  // is kept per user so a restart doesn't replay old events; a first run
+  // starts quiet.
+  const LEAVE_POLL_MS = 60_000;
+  const seenLeaveEvents = new Set<string>();
+
+  // "Leave approved (2) · Leave rejected" for several updates at once.
+  function summarizeTitles(titles: string[]) {
+    const counts = new Map<string, number>();
+    for (const t of titles) counts.set(t, (counts.get(t) ?? 0) + 1);
+    return [...counts].map(([t, n]) => (n > 1 ? `${t} (${n})` : t)).join(" · ");
   }
 
-  function onSkip() {
-    view.set("dashboard");
+  async function pollLeave(uid: string) {
+    const key = `cc-leave-since:${uid}`;
+    let since = "";
+    try {
+      since = localStorage.getItem(key) ?? "";
+    } catch (_) {}
+    let res: LeaveNotifications;
+    try {
+      res = await leaveGet<LeaveNotifications>(
+        `/api/leave/notifications${since ? `?since=${encodeURIComponent(since)}` : ""}`,
+      );
+    } catch (_) {
+      return; // offline or leave module not deployed: try again next tick
+    }
+    try {
+      localStorage.setItem(key, res.now);
+    } catch (_) {}
+    leaveBadge.set(res.badge);
+    const fresh = res.items.filter((i) => !seenLeaveEvents.has(i.id));
+    fresh.forEach((i) => seenLeaveEvents.add(i.id));
+    if (!fresh.length) return;
+    const last = fresh[fresh.length - 1];
+    const warn = fresh.some((i) => i.kind === "leave_rejected" || i.kind === "leave_evidence");
+    showNotificationBanner({
+      kind: warn ? "leave_warning" : "leave",
+      title: fresh.length === 1 ? last.title : `${fresh.length} leave updates`,
+      body: fresh.length === 1 ? last.body : summarizeTitles(fresh.map((i) => i.title)),
+    });
+    for (const i of fresh.slice(-3)) notifySystem(i.title, i.body);
   }
+
+  $effect(() => {
+    const uid = $userId;
+    if (!$authToken || !uid) {
+      leaveBadge.set({ action: 0, review: 0 });
+      return;
+    }
+    pollLeave(uid);
+    const timer = setInterval(() => pollLeave(uid), LEAVE_POLL_MS);
+    return () => clearInterval(timer);
+  });
 
   // Auto-dismiss error after 3.5s; a new message restarts the countdown.
   $effect(() => {
@@ -537,24 +582,13 @@
     {/key}
   {/if}
 
-  {#if $view === "login"}
-    <Login ondone={onLoginDone} onskip={onSkip} />
-  {:else if $view === "dashboard"}
-    <Dashboard
-      onsettings={() => view.set("settings")}
-      onadmin={() => view.set("admin")}
-      onabout={() => view.set("about")}
-      onlogin={() => view.set("login")}
-    />
-  {:else if $view === "admin"}
-    <AdminView onback={() => view.set("dashboard")} />
-  {:else if $view === "about"}
-    <About onback={() => view.set("dashboard")} />
-  {:else if $view === "apiKeys"}
-    <ApiKeys onback={() => view.set("settings")} />
-  {:else}
-    <Settings onback={() => view.set("dashboard")} />
-  {/if}
+  {#key $route}
+    {#if $route.name === "login"}
+      <Login ondone={() => reset({ name: "dashboard" })} onskip={() => reset({ name: "dashboard" })} />
+    {:else}
+      <Screens route={ADMIN_ROUTES.has($route.name) && !$isAdmin ? { name: "dashboard" } : $route} />
+    {/if}
+  {/key}
 
   {#if $errorMessage}
     <div class="error-pos">

@@ -1,6 +1,6 @@
 [package]
 name = "clankerclocker"
-version = "1.2.9"
+version = "1.2.11"
 description = "ClankerClocker - Employee Time & Activity Tracker"
 authors = ["scelester"]
 edition = "2021"
@@ -19,8 +19,7 @@ tauri-plugin-updater = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["full"] }
-reqwest = { version = "0.12", features = ["json", "rustls-tls"], default-features = false }
-sysinfo = "0.34"
+reqwest = { version = "0.12", features = ["json", "multipart", "rustls-tls"], default-features = false }
 rusqlite = { version = "0.32", features = ["bundled"] }
 chrono = { version = "0.4", features = ["serde"] }
 uuid = { version = "1", features = ["v4"] }

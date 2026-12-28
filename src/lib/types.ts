@@ -293,3 +293,19 @@ export interface ActivityReport {
   session_count: number;
   total_snapshot_count: number;
 }
+
+export interface TimeSpan {
+  start: string;
+  end: string | null;
+}
+
+export interface ActivityTimeline {
+  sessions: TimeSpan[];
+  breaks: TimeSpan[];
+  snapshots: ActivitySnapshot[];
+}
+
+export interface TimeLog {
+  tasks: TaskRecord[];
+  breaks: (TimeSpan & { kind: string })[];
+}

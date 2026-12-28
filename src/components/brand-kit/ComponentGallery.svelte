@@ -6,8 +6,8 @@
    */
   import {
     Avatar, AvatarStack, Badge, Banner, BarList, Button, Card, Checkbox, Chip, Count, DataTable, Dialog,
-    EmptyState, GroupHeader, Icon, IconButton, Kbd, LinkButton, ListRow, MemberCard, MetaRow, Menu,
-    PageHeader, PageShell, Pagination, PriorityIcon, ProgressBar, PropertyList, QuickAdd, SearchInput, SegmentedControl,
+    EmptyState, GroupHeader, Icon, IconButton, Kbd, LinkButton, ListRow, MemberCard, MetaRow, Menu, Calendar, DateRangeFields, FilterPopover, presetLabel, type RangePreset,
+    Page, PageFooter, PageHeader, PageShell, Pagination, PriorityIcon, ProgressBar, PropertyList, QuickAdd, SearchInput, SegmentedControl,
     Select, SettingRow, ShortcutHints, Spinner, Stat, StatGroup, StatusDot, Switch, Tabs, TaskBar, TextField,
     Textarea, Timer, Toast, Toaster, TreeItem, TreeSection, toast, ICONS, type IconName, type MenuItem,
   } from "../globals";
@@ -21,7 +21,7 @@
     SearchInput: { name: "SearchInput", file: "SearchInput.svelte", props: "bind:value · shortcut: string[] · size · Esc clears then blurs · clear button", replaces: ".search .filter .nfilter" },
     Select: { name: "Select", file: "Select.svelte", props: "bind:value · options or <option> children · label · hint · error · size · active (non-default filter) · inline", replaces: "select .user-sel .add-sel .quick-proj select.on" },
     Textarea: { name: "Textarea", file: "Textarea.svelte", props: "bind:value · label · hint · error · rows · counter (+maxlength)", replaces: ".dialog-input" },
-    Switch: { name: "Switch + Checkbox", file: "Switch.svelte · Checkbox.svelte", props: "bind:checked · label · description · layout: row | inline · showState · size; Checkbox adds indeterminate", replaces: ".switch-row .diagnostics-switch .expand-toggle input[type=checkbox]" },
+    Switch: { name: "Switch + Checkbox", file: "Switch.svelte · Checkbox.svelte", props: "bind:checked · label · description · layout: row | inline · showState · size; Checkbox adds indeterminate and round", replaces: ".switch-row .diagnostics-switch .expand-toggle input[type=checkbox]" },
     SegmentedControl: { name: "SegmentedControl", file: "SegmentedControl.svelte", props: "options {value,label,icon?} · bind:value · label (a11y) · size · block · arrow-key nav", replaces: ".preset-btns .preset-btn" },
     PageHeader: { name: "PageHeader", file: "PageHeader.svelte", props: "title · subtitle · tag · onback · actions snippet · sticky", replaces: "header .back-btn .title-wrap .title .subtitle .version" },
     PageShell: { name: "PageShell", file: "PageShell.svelte", props: "size: sm | md | lg | full · padding: none | sm | md | lg · gap · align · justify", replaces: "screen-level page container, width and padding" },
@@ -43,6 +43,8 @@
     Toast: { name: "Toast + Toaster", file: "Toast.svelte · Toaster.svelte · toast-store.svelte.ts", props: "Mount <Toaster /> once; call toast(msg) · toast.success / .warning / .danger(msg, { title, duration })", replaces: ".error-toast NotificationBanner.svelte" },
     EmptyState: { name: "EmptyState + Spinner", file: "EmptyState.svelte · Spinner.svelte", props: "title · description · icon · loading · action · size: sm | md · bordered", replaces: ".placeholder .nodata .empty .idle-hint .hint" },
     Dialog: { name: "Dialog", file: "Dialog.svelte", props: "bind:open · title · description · children · footer · confirmLabel · cancelLabel · secondaryLabel · danger · loading · size · dismissible · onconfirm / onsecondary / oncancel", replaces: "components/Dialog.svelte" },
+    Calendar: { name: "Calendar", file: "Calendar.svelte · calendar.ts", props: "events ({id,title,start,end,allDay?,fullWidth?,tone?}) · bind:view day | week · bind:date · bands · startHour · endHour · redDays · utcOffsetMinutes · onrange(from, to) · onselect(event)", replaces: "new" },
+    FilterPopover: { name: "FilterPopover · DateRangeFields", file: "FilterPopover.svelte · DateRangeFields.svelte", props: "FilterPopover: bind:open · summary · active · children — DateRangeFields: bind:preset · bind:from · bind:to · today · max · allowAll · onpick", replaces: "inline date and select filters" },
     Menu: { name: "Menu", file: "Menu.svelte", props: "items: MenuItem[] ({label,icon,hint,danger,disabled,onselect} | 'separator') · bind:open · align · heading · trigger snippet · optional children snippet", replaces: ".break-wrap .break-menu .overlay" },
     List: { name: "ListRow + GroupHeader", file: "ListRow.svelte · GroupHeader.svelte", props: "selected · tracking · density · indent · keyLabel · secondary · leading · trailing · onclick/ondblclick; header: label · count · density · bind:collapsed · state", replaces: ".row .row.child .row.selected .row.tracking .group-head" },
     Composites: { name: "MemberCard · TaskBar · QuickAdd", file: "MemberCard.svelte · TaskBar.svelte · QuickAdd.svelte", props: "MemberCard: name · email · status · badges · activity · stats · actions · onclick · TaskBar: name · keyLabel · timer · paused · actions · QuickAdd: bind:value · placeholder · prefix · suffix · busy · onsubmit", replaces: "AdminView member rows · .task-bar · footer.quick .quick-row" },
@@ -71,6 +73,9 @@
   let diag = $state(false);
   let agree = $state(true);
   let reason = $state("");
+  let rangePreset = $state<RangePreset>("today");
+  let rangeFrom = $state("2026-12-27");
+  let rangeTo = $state("2026-12-27");
   let page = $state(0);
   let dialogOpen = $state(false);
   let dangerOpen = $state(false);
@@ -227,6 +232,32 @@
     </div>
   </article>
 
+  <article class="spec">
+    {@render spec("Calendar")}
+    <div class="demo">
+      <Calendar
+        view="week"
+        date="2026-12-27"
+        utcOffsetMinutes={0}
+        events={[
+          { id: "1", title: "Holiday", start: "2026-12-29", end: "2026-12-29", allDay: true, tone: "info" },
+          { id: "2", title: "Working", start: "2026-12-28T09:00:00Z", end: "2026-12-28T12:30:00Z" },
+          { id: "3", title: "Lunch break", start: "2026-12-28T12:30:00Z", end: "2026-12-28T13:15:00Z", tone: "warning", fullWidth: true },
+          { id: "4", title: "Design review", start: "2026-12-28T11:00:00Z", end: "2026-12-28T12:00:00Z", tone: "info" },
+        ]}
+      />
+    </div>
+  </article>
+
+  <article class="spec">
+    {@render spec("FilterPopover")}
+    <div class="demo narrow">
+      <FilterPopover summary={presetLabel(rangePreset, { from: rangeFrom, to: rangeTo })} active={rangePreset !== "today"}>
+        <DateRangeFields bind:preset={rangePreset} bind:from={rangeFrom} bind:to={rangeTo} today="2026-12-27" allowAll />
+      </FilterPopover>
+    </div>
+  </article>
+
   <!-- ═════════ Inputs ═════════ -->
   <h3 class="group-title">Inputs & forms</h3>
 
@@ -284,6 +315,7 @@
         <Switch label="Expand sessions" layout="inline" size="sm" bind:checked={plane} />
         <Checkbox label="Include breaks in export" bind:checked={agree} />
         <Checkbox label="Partially selected" indeterminate />
+        <Checkbox round label="Merged" />
         <Checkbox label="Notify me before auto clock-out" description="A banner appears 10 minutes before." />
       </div>
     </div>
@@ -508,6 +540,9 @@
   <article class="spec">
     {@render spec("PropertyList")}
     <div class="demo narrow">
+      <PropertyList density="compact" items={[{ label: "PAN", value: "123456789", secret: true }]} />
+      <div class="frame"><Page title="Page"><p>Body</p></Page></div>
+      <div class="frame"><PageFooter><Button>Secondary</Button><Button variant="primary">Primary</Button></PageFooter></div>
       <PropertyList
         items={[
           { label: "State", content: stateSel },

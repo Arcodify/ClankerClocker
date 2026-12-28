@@ -50,7 +50,7 @@ pub fn run() {
     diagnostics::init_logger();
 
     tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             let _ = app
                 .get_webview_window("main")
                 .expect("no main window")
@@ -288,6 +288,9 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::authenticate_pb,
+            commands::leave_get,
+            commands::leave_send,
+            commands::leave_upload,
             commands::get_settings,
             commands::get_session_state,
             commands::clock_in,
@@ -295,6 +298,8 @@ pub fn run() {
             commands::extend_session,
             commands::set_user_external_staff,
             commands::add_api_key,
+            commands::list_api_keys,
+            commands::remove_api_key,
             commands::start_break,
             commands::end_break,
             commands::get_today_stats,
@@ -337,6 +342,8 @@ pub fn run() {
             commands::get_time_summary,
             commands::get_network_report,
             commands::get_activity_report,
+            commands::get_activity_timeline,
+            commands::get_my_time_log,
         ])
         .run(tauri::generate_context!())
         .expect("error running tauri application");

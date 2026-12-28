@@ -31,12 +31,16 @@ export const userId = writable<string>("");
 export const isAdmin = writable<boolean>(false);
 export const userName = writable<string>("");
 export const errorMessage = writable<string>("");
-export const view = writable<"login" | "dashboard" | "settings" | "about" | "admin" | "apiKeys">("login");
 export const todayStats = writable<TodayStats | null>(null);
 export const teamStatus = writable<TeamMember[]>([]);
 export const elapsedSeconds = writable<number>(0);
 
 export const activeTask = writable<TaskRecord | null>(null);
+
+/** Leave items needing attention: `action` for the employee (evidence or a
+ *  doctor's note to upload), `review` for admins (pending requests and
+ *  worked dates). Drives the dots on the Leave buttons. */
+export const leaveBadge = writable<{ action: number; review: number }>({ action: 0, review: 0 });
 export const taskElapsedSeconds = writable<number>(0);
 
 export const formattedElapsed = derived(elapsedSeconds, ($s) => {

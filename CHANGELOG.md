@@ -5,11 +5,50 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Leave.** Employees request General, Sick, Mourning and Substitute Leave
+  from the calendar button on the dashboard, see a monthly leave calendar,
+  extend approved Sick Leave and add documents to their requests. Admins
+  review requests (with the paid/unpaid result for each date) and validate
+  substitute worked dates from Team leave; holiday, payroll and leave rules
+  are in Settings. Revoke, Delete and Reschedule buttons are shown but not
+  available yet. Rules run on the server
+  (`pb_hooks/leave_*.js`); deploy the new migration and hooks before
+  releasing.
+- **Leave notifications.** Employees are told when their leave or worked
+  dates are decided or evidence is requested; admins when new requests
+  arrive. Dots on the Leave buttons show what needs attention.
+- **Payroll and payslips.** Admins run each month's payroll from tracked time
+  and leave (Team leave → ⋯ → Manage Payrolls), record bank payments, and
+  print payslips to PDF. Leave payout screens are not included yet.
+- **My profile and Team.** Employees see their profile, payslips and leave
+  requests from the new profile button. Admins get a Team screen with one
+  page per person (Leaves, Profile, Activity), now including emergency
+  contacts and other bank accounts. Deploy the employee contacts migration
+  with the hooks.
+- **Saved API keys** can be listed and removed.
+
 ### Changed
 
+- **Navigation.** The dashboard now shows this session next to today's
+  totals, with a day and week calendar showing holidays (in red), your leave, your
+  Plane tasks by start and due date, scheduled breaks, and the tasks and
+  breaks you tracked, over the company's open hours.
+- **Activity graph.** Keys, clicks and idle time through the day, with a
+  strip showing when you were working or on break. Drag on the strip
+  (or Ctrl + scroll on the graph) to zoom. "Merged" combines keys
+  and clicks into one line. It appears on the dashboard, in a person's
+  Leaves tab and in the Attendance and Activity reports, where a date range
+  is plotted day by day. Attendance is always a downloadable table. The old
+  admin panel is gone: its reports are under Team, for one person or the
+  whole team, with a date range.
+- **Filters** open from a single Filters button. Date filters have presets
+  (today, yesterday, this and last week, month and quarter) and a Custom
+  option with start and end dates. Weeks start on Sunday.
 - **UI refresh.** Every screen in the main and Tasks windows was rebuilt on
   the new Arcodify design system (shared components and design tokens), and
-  the old hand-styled UI was removed. Behaviour is unchanged. The Jost font
+  the old hand-styled UI was removed. The Jost font
   now ships with the app, so it also renders correctly offline.
 - **Light and dark themes.** The app follows the OS colour scheme by
   default. A sun/moon button in the dashboard header switches between light

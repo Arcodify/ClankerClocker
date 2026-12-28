@@ -851,6 +851,38 @@ pub async fn add_api_key(
         .map_err(|e| e.to_string())
 }
 
+/// Provider names of the signed-in user's saved API keys. Values never leave
+/// the server record.
+#[tauri::command]
+pub async fn list_api_keys(state: State<'_, AppState>) -> Result<Vec<String>, String> {
+    let (pb_url, pb_token, user_id) = {
+        let cfg = state.config.lock();
+        (cfg.pb_url.clone(), cfg.pb_token.clone(), cfg.user_id.clone())
+    };
+    if pb_url.is_empty() || pb_token.is_empty() || user_id.is_empty() {
+        return Err("Not authenticated".into());
+    }
+    PocketBase::new(pb_url, pb_token)
+        .list_user_apis(&user_id)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn remove_api_key(state: State<'_, AppState>, key: String) -> Result<(), String> {
+    let (pb_url, pb_token, user_id) = {
+        let cfg = state.config.lock();
+        (cfg.pb_url.clone(), cfg.pb_token.clone(), cfg.user_id.clone())
+    };
+    if pb_url.is_empty() || pb_token.is_empty() || user_id.is_empty() {
+        return Err("Not authenticated".into());
+    }
+    PocketBase::new(pb_url, pb_token)
+        .remove_user_api(&user_id, &key)
+        .await
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub async fn start_break(
     app: tauri::AppHandle,
@@ -1011,6 +1043,12 @@ pub async fn get_team_status(state: State<'_, AppState>) -> Result<Vec<TeamMembe
         .await
         .unwrap_or(cached_required_seconds);
     let mut members = pb.get_team_status().await.map_err(|e| e.to_string())?;
+    // A failed users-record read counts as verified in get_team_status, and a
+    // client token can't read other users' records, so filter server side.
+    if let Ok(users) = pb.get_all_users().await {
+        let verified: HashSet<String> = users.into_iter().map(|u| u.id).collect();
+        members.retain(|m| verified.contains(&m.user_id));
+    }
     for member in &mut members {
         member.today_time_loss_seconds = calculate_time_loss(
             required_seconds,
@@ -1865,10 +1903,13 @@ pub async fn get_time_summary(
         .get_sessions_in_range(&from, &to, &Utc::now(), user_id.as_deref())
         .await
         .map_err(|e| e.to_string())?;
+    // Admins only; for anyone else nothing is filtered or exempted.
+    let users = pb.get_all_users().await.ok();
+    // Unverified accounts must not show up anywhere.
+    let verified: Option<HashSet<String>> =
+        users.as_ref().map(|u| u.iter().map(|u| u.id.clone()).collect());
     // External staff have no required hours, so no time loss.
-    let external_ids: HashSet<String> = pb
-        .get_all_users()
-        .await
+    let external_ids: HashSet<String> = users
         .unwrap_or_default()
         .into_iter()
         .filter(|u| u.is_external_staff)
@@ -1880,7 +1921,10 @@ pub async fn get_time_summary(
     let mut user_days: HashMap<String, HashSet<String>> = HashMap::new();
     let mut day_net: HashMap<(String, String), i64> = HashMap::new();
 
-    for s in &sessions {
+    for s in sessions
+        .iter()
+        .filter(|s| verified.as_ref().map_or(true, |v| v.contains(&s.user_id)))
+    {
         let e = by_user
             .entry(s.user_id.clone())
             .or_insert_with(|| UserSummary {
@@ -1913,12 +1957,15 @@ pub async fn get_time_summary(
     }
     for (uid, summary) in by_user.iter_mut() {
         summary.days_present = user_days.get(uid).map(|d| d.len() as u32).unwrap_or(0);
-        if required_seconds > 0 && !external_ids.contains(uid) {
-            summary.total_time_loss_seconds = day_net
-                .iter()
-                .filter(|((id, _), _)| id == uid)
-                .map(|(_, net)| (required_seconds - net).max(0))
-                .sum();
+    }
+    if required_seconds > 0 {
+        for ((uid, _), net) in &day_net {
+            if external_ids.contains(uid) {
+                continue;
+            }
+            if let Some(summary) = by_user.get_mut(uid) {
+                summary.total_time_loss_seconds += (required_seconds - net).max(0);
+            }
         }
     }
     let mut result: Vec<UserSummary> = by_user.into_values().collect();
@@ -1943,6 +1990,50 @@ pub async fn get_network_report(
     let (from, to) = nepal_range_from_dates(&from_date, &to_date);
     PocketBase::new(pb_url, pb_token)
         .get_network_in_range(&from, &to, user_id.as_deref())
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// One user's tracking over a date range. Without `user_id`, the signed-in
+/// user's.
+#[tauri::command]
+pub async fn get_activity_timeline(
+    state: State<'_, AppState>,
+    from_date: String,
+    to_date: String,
+    user_id: Option<String>,
+) -> Result<crate::session::ActivityTimeline, String> {
+    let (pb_url, pb_token, own_id) = {
+        let c = state.config.lock();
+        (c.pb_url.clone(), c.pb_token.clone(), c.user_id.clone())
+    };
+    if pb_url.is_empty() || pb_token.is_empty() {
+        return Err("Not connected to PocketBase".into());
+    }
+    let (from, to) = nepal_range_from_dates(&from_date, &to_date);
+    PocketBase::new(pb_url, pb_token)
+        .get_activity_timeline(&from, &to, &user_id.unwrap_or(own_id))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// The signed-in user's tracked tasks and breaks over a date range.
+#[tauri::command]
+pub async fn get_my_time_log(
+    state: State<'_, AppState>,
+    from_date: String,
+    to_date: String,
+) -> Result<crate::session::TimeLog, String> {
+    let (pb_url, pb_token, user_id) = {
+        let c = state.config.lock();
+        (c.pb_url.clone(), c.pb_token.clone(), c.user_id.clone())
+    };
+    if pb_url.is_empty() || pb_token.is_empty() {
+        return Err("Not connected to PocketBase".into());
+    }
+    let (from, to) = nepal_range_from_dates(&from_date, &to_date);
+    PocketBase::new(pb_url, pb_token)
+        .get_time_log(&from, &to, &user_id)
         .await
         .map_err(|e| e.to_string())
 }
@@ -2004,4 +2095,60 @@ fn update_tray(app: &tauri::AppHandle, status: &str) {
             let _ = tray.set_icon(Some(icon));
         }
     }
+}
+
+// ── Leave module ─────────────────────────────────────────────────────────
+// Thin proxies to the /api/leave/* routes; all rules run server-side in
+// pb_hooks/leave_engine.js.
+
+fn leave_client(state: &State<'_, AppState>) -> Result<PocketBase, String> {
+    let (pb_url, pb_token) = {
+        let cfg = state.config.lock();
+        (cfg.pb_url.clone(), cfg.pb_token.clone())
+    };
+    if pb_url.is_empty() || pb_token.is_empty() {
+        return Err("Not connected to PocketBase".into());
+    }
+    Ok(PocketBase::new(pb_url, pb_token))
+}
+
+#[tauri::command]
+pub async fn leave_get(
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<serde_json::Value, String> {
+    let pb = leave_client(&state)?;
+    pb.leave_call("GET", &path, None, None)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn leave_send(
+    state: State<'_, AppState>,
+    method: String,
+    path: String,
+    body: Option<serde_json::Value>,
+) -> Result<serde_json::Value, String> {
+    if !matches!(method.as_str(), "POST" | "PUT" | "DELETE") {
+        return Err("Invalid method".into());
+    }
+    let pb = leave_client(&state)?;
+    pb.leave_call(&method, &path, body, None)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn leave_upload(
+    state: State<'_, AppState>,
+    path: String,
+    body: Option<serde_json::Value>,
+    file_name: String,
+    file_bytes: Vec<u8>,
+) -> Result<serde_json::Value, String> {
+    let pb = leave_client(&state)?;
+    pb.leave_call("POST", &path, body, Some((file_name, file_bytes)))
+        .await
+        .map_err(|e| e.to_string())
 }
