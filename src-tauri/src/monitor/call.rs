@@ -24,20 +24,66 @@ pub fn mic_active() -> bool {
 // ── Linux: PipeWire/PulseAudio recording streams ────────────────────────────
 // `pactl` talks to PipeWire's pulse-compat layer (already required — see the
 // pipewire-alsa fix for notification audio) or a real PulseAudio daemon.
-// Any active source-output is something actively recording from an input
-// device right now.
+// A source-output is something recording right now. Ones reading a
+// `.monitor` source capture what the speakers play (visualizers like cava,
+// screen recorders' system audio), not the mic, so they don't count.
 
 #[cfg(target_os = "linux")]
 fn linux_mic_active() -> bool {
     use std::process::Command;
 
-    Command::new("pactl")
-        .args(["list", "short", "source-outputs"])
-        .output()
-        .ok()
-        .filter(|o| o.status.success())
-        .map(|o| !o.stdout.iter().all(u8::is_ascii_whitespace))
-        .unwrap_or(false)
+    let pactl = |what: &str| {
+        Command::new("pactl")
+            .args(["list", "short", what])
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+    };
+    let Some(outputs) = pactl("source-outputs") else { return false };
+    let sources = pactl("sources").unwrap_or_default();
+    recording_from_mic(&outputs, &sources)
+}
+
+/// `outputs` / `sources` are `pactl list short` lines: id, then source id
+/// (outputs) or name (sources), tab separated.
+#[cfg(target_os = "linux")]
+fn recording_from_mic(outputs: &str, sources: &str) -> bool {
+    let monitors: std::collections::HashSet<&str> = sources
+        .lines()
+        .filter_map(|l| {
+            let mut cols = l.split('\t');
+            let id = cols.next()?;
+            cols.next()?.ends_with(".monitor").then_some(id)
+        })
+        .collect();
+    outputs
+        .lines()
+        .filter_map(|l| l.split('\t').nth(1))
+        .any(|source| !monitors.contains(source))
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::recording_from_mic;
+
+    const SOURCES: &str = "56\talsa_output.pci.analog-stereo.monitor\tPipeWire\ts32le 2ch 48000Hz\tSUSPENDED\n\
+                           57\talsa_input.pci.analog-stereo\tPipeWire\ts32le 2ch 48000Hz\tRUNNING\n";
+
+    #[test]
+    fn speaker_monitor_is_not_a_call() {
+        assert!(!recording_from_mic("316\t56\t-\tPipeWire\ts16le 2ch 48000Hz\n", SOURCES));
+    }
+
+    #[test]
+    fn mic_capture_is_a_call() {
+        assert!(recording_from_mic("317\t57\t-\tPipeWire\ts16le 1ch 48000Hz\n", SOURCES));
+    }
+
+    #[test]
+    fn nothing_recording() {
+        assert!(!recording_from_mic("", SOURCES));
+    }
 }
 
 // ── macOS: CoreAudio "is running somewhere" ──────────────────────────────────
