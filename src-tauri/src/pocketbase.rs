@@ -1321,67 +1321,23 @@ impl PocketBase {
     }
 
     pub async fn get_all_users(&self) -> Result<Vec<crate::session::UserInfo>> {
-        // The users collection list rule restricts non-superadmin tokens to their own
-        // record. Derive the full user list from work_sessions instead, which has
-        // permissive read rules for authenticated admins.
-        let data = self
-            .get_list(
-                "work_sessions",
-                "",
-                "&sort=-clock_in&perPage=500&fields=user_id,user_name,user_email",
-            )
-            .await?;
-        let items = data["items"].as_array().cloned().unwrap_or_default();
-        let mut seen = std::collections::HashSet::new();
-        let candidates: Vec<crate::session::UserInfo> = items
-            .iter()
-            .filter_map(|item| {
-                let id = item["user_id"].as_str().unwrap_or("").to_string();
-                if id.is_empty() || !seen.insert(id.clone()) {
-                    return None;
-                }
-                let email = item["user_email"].as_str().unwrap_or("").to_string();
-                let raw_name = item["user_name"].as_str().unwrap_or("").trim().to_string();
-                let name = if raw_name.is_empty() {
-                    email.split('@').next().unwrap_or("").to_string()
-                } else {
-                    raw_name
-                };
+        // A client token can only read its own users record, so the verified
+        // filter runs server side (pb_hooks, admins only).
+        let data = self.leave_call("GET", "/api/leave/admin/users", None, None).await?;
+        Ok(data
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|u| {
                 Some(crate::session::UserInfo {
-                    id,
-                    name,
-                    email,
+                    id: u["id"].as_str()?.to_string(),
+                    name: u["name"].as_str().unwrap_or("").to_string(),
+                    email: u["email"].as_str().unwrap_or("").to_string(),
                     is_admin: false,
-                    is_external_staff: false,
+                    is_external_staff: u["is_external_staff"].as_bool().unwrap_or(false),
                 })
             })
-            .collect();
-
-        // An unverified email account must not show up anywhere in the app.
-        // A user record we couldn't fetch is kept rather than hidden, since
-        // we can't positively confirm they're unverified.
-        let mut tasks = tokio::task::JoinSet::new();
-        for user in candidates {
-            let pb = self.clone();
-            tasks.spawn(async move {
-                let verified = pb
-                    .get_user_record(&user.id)
-                    .await
-                    .map(|r| r.verified)
-                    .unwrap_or(true);
-                (user, verified)
-            });
-        }
-        let mut users: Vec<crate::session::UserInfo> = Vec::new();
-        while let Some(result) = tasks.join_next().await {
-            if let Ok((user, verified)) = result {
-                if verified {
-                    users.push(user);
-                }
-            }
-        }
-        users.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
-        Ok(users)
+            .collect())
     }
 
     pub async fn get_sessions_in_range(

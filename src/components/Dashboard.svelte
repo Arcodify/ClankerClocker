@@ -1,3 +1,9 @@
+<script lang="ts" module>
+
+  // Once per app run: the dashboard remounts on every navigation.
+  let availableUpdate: ReturnType<typeof checkUpdate> | null = null;
+</script>
+
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
@@ -181,19 +187,22 @@
     }
   });
 
-  onMount(async () => {
-    await refreshTodayStats();
-    await loadBreakConfigs();
+  onMount(() => {
+    // Set up before any await, so leaving mid-load can't leak them.
+    let destroyed = false;
     statsInterval = setInterval(refreshTodayStats, 30_000);
-    unlisten = await listen<LiveCounters>(
-      "live-counters",
-      (e) => (liveCounters = e.payload),
-    );
-    checkUpdate()
-      .then((update) => {
-        if (update) updateVersion = update.version;
-      })
-      .catch(() => {});
+    listen<LiveCounters>("live-counters", (e) => (liveCounters = e.payload)).then((off) => {
+      if (destroyed) off();
+      else unlisten = off;
+    });
+    refreshTodayStats().then(loadBreakConfigs);
+    availableUpdate ??= checkUpdate().catch(() => null);
+    availableUpdate.then((update) => {
+      if (!destroyed && update) updateVersion = update.version;
+    });
+    return () => {
+      destroyed = true;
+    };
   });
 
   onDestroy(() => {

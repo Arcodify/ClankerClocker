@@ -774,6 +774,20 @@ function employeeSummary(uid, users, config, holidays, all) {
     } };
 }
 
+// Verified accounts only, for user pickers. Runs with server rights, so it
+// sees every user record, unlike a client token.
+function adminUsers(e) {
+    requireAdmin(e);
+    const users = $app.findRecordsByFilter("users", "verified = true", "name", 2000, 0).map((u) => ({
+        id: u.id,
+        name: u.getString("name") || u.getString("email").split("@")[0],
+        email: u.getString("email"),
+        is_external_staff: u.getBool("is_external_staff"),
+    }));
+    users.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+    return e.json(200, users);
+}
+
 function adminEmployees(e) {
     requireAdmin(e);
     const users = loadUsers();
@@ -925,6 +939,7 @@ module.exports = {
     adminRequest,
     decideRequest,
     decideWorked,
+    adminUsers,
     adminEmployees,
     adminEmployee,
     saveEmployee,

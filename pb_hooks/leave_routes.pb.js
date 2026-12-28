@@ -24,6 +24,7 @@ routerAdd("GET", "/api/leave/admin/overview", (e) => require(`${__hooks}/leave_a
 routerAdd("GET", "/api/leave/admin/requests/{id}", (e) => require(`${__hooks}/leave_api.js`).adminRequest(e), auth);
 routerAdd("POST", "/api/leave/admin/requests/{id}/decide", (e) => require(`${__hooks}/leave_api.js`).decideRequest(e), auth);
 routerAdd("POST", "/api/leave/admin/worked/{id}/decide", (e) => require(`${__hooks}/leave_api.js`).decideWorked(e), auth);
+routerAdd("GET", "/api/leave/admin/users", (e) => require(`${__hooks}/leave_api.js`).adminUsers(e), auth);
 routerAdd("GET", "/api/leave/admin/employees", (e) => require(`${__hooks}/leave_api.js`).adminEmployees(e), auth);
 routerAdd("GET", "/api/leave/admin/employees/{id}", (e) => require(`${__hooks}/leave_api.js`).adminEmployee(e), auth);
 routerAdd("PUT", "/api/leave/admin/employees/{id}", (e) => require(`${__hooks}/leave_api.js`).saveEmployee(e), auth);

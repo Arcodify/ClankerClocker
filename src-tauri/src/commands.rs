@@ -1043,6 +1043,12 @@ pub async fn get_team_status(state: State<'_, AppState>) -> Result<Vec<TeamMembe
         .await
         .unwrap_or(cached_required_seconds);
     let mut members = pb.get_team_status().await.map_err(|e| e.to_string())?;
+    // A failed users-record read counts as verified in get_team_status, and a
+    // client token can't read other users' records, so filter server side.
+    if let Ok(users) = pb.get_all_users().await {
+        let verified: HashSet<String> = users.into_iter().map(|u| u.id).collect();
+        members.retain(|m| verified.contains(&m.user_id));
+    }
     for member in &mut members {
         member.today_time_loss_seconds = calculate_time_loss(
             required_seconds,
@@ -1897,10 +1903,13 @@ pub async fn get_time_summary(
         .get_sessions_in_range(&from, &to, &Utc::now(), user_id.as_deref())
         .await
         .map_err(|e| e.to_string())?;
+    // Admins only; for anyone else nothing is filtered or exempted.
+    let users = pb.get_all_users().await.ok();
+    // Unverified accounts must not show up anywhere.
+    let verified: Option<HashSet<String>> =
+        users.as_ref().map(|u| u.iter().map(|u| u.id.clone()).collect());
     // External staff have no required hours, so no time loss.
-    let external_ids: HashSet<String> = pb
-        .get_all_users()
-        .await
+    let external_ids: HashSet<String> = users
         .unwrap_or_default()
         .into_iter()
         .filter(|u| u.is_external_staff)
@@ -1912,7 +1921,10 @@ pub async fn get_time_summary(
     let mut user_days: HashMap<String, HashSet<String>> = HashMap::new();
     let mut day_net: HashMap<(String, String), i64> = HashMap::new();
 
-    for s in &sessions {
+    for s in sessions
+        .iter()
+        .filter(|s| verified.as_ref().map_or(true, |v| v.contains(&s.user_id)))
+    {
         let e = by_user
             .entry(s.user_id.clone())
             .or_insert_with(|| UserSummary {
@@ -1945,12 +1957,15 @@ pub async fn get_time_summary(
     }
     for (uid, summary) in by_user.iter_mut() {
         summary.days_present = user_days.get(uid).map(|d| d.len() as u32).unwrap_or(0);
-        if required_seconds > 0 && !external_ids.contains(uid) {
-            summary.total_time_loss_seconds = day_net
-                .iter()
-                .filter(|((id, _), _)| id == uid)
-                .map(|(_, net)| (required_seconds - net).max(0))
-                .sum();
+    }
+    if required_seconds > 0 {
+        for ((uid, _), net) in &day_net {
+            if external_ids.contains(uid) {
+                continue;
+            }
+            if let Some(summary) = by_user.get_mut(uid) {
+                summary.total_time_loss_seconds += (required_seconds - net).max(0);
+            }
         }
     }
     let mut result: Vec<UserSummary> = by_user.into_values().collect();
