@@ -1,11 +1,12 @@
 <script lang="ts">
+  import type { Role } from "../lib/types";
   import { onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import {
     settings,
     authToken,
     userId,
-    isAdmin,
+    role,
     userName,
     errorMessage,
   } from "../lib/stores";
@@ -52,18 +53,18 @@
         user_id: string;
         user_name: string;
         user_email: string;
-        is_admin: boolean;
+        role: Role;
       }>("authenticate_pb", { pbUrl, pbEmail, pbPassword });
       settings.update((s) => ({
         ...s,
         pb_url: pbUrl,
         pb_email: pbEmail,
-        is_admin: result.is_admin,
+        role: result.role,
       }));
       authToken.set(result.token);
       userId.set(result.user_id);
       userName.set(result.user_name || result.user_email);
-      isAdmin.set(result.is_admin);
+      role.set(result.role);
       ondone?.();
     } catch (e) {
       errorMessage.set("Connection failed: " + String(e));

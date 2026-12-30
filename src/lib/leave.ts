@@ -189,11 +189,12 @@ export interface OtherAccount {
   bank_branch: string;
 }
 
+/** Pay, bank and personal fields are left out of what a manager receives. */
 export interface EmployeeProfile {
   join_date: string;
   terminated_date: string;
-  gender: string;
-  married: boolean;
+  gender?: string;
+  married?: boolean;
   opening_date: string;
   general_opening: number;
   sick_opening: number;
@@ -223,6 +224,7 @@ export interface EmployeeDetail extends EmployeeRow {
   settlements: { year: number; date: string; general: number; sick: number }[];
   final_payout: { general: number; sick: number };
   is_external_staff?: boolean;
+  role?: import("./types").Role;
   worked: WorkedDate[];
   requests: LeaveRequest[];
   slips?: {

@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import { Badge, Button, Card, Dialog, EmptyState, Page, Textarea, toast } from "../../globals/index.ts";
   import LoadState from "../LoadState.svelte";
+  import { isAdmin, userId } from "../../../lib/stores";
   import {
     errorText,
     formatDate,
@@ -78,7 +79,9 @@
             </span>
           </div>
           <div class="worked-actions">
-            {#if w.status === "pending"}
+            {#if !$isAdmin && w.user === $userId}
+              <Badge size="sm" tone={statusTone(w.status)}>{statusLabel(w.status)}</Badge>
+            {:else if w.status === "pending"}
               <Button size="sm" variant="ghost" disabled={busy === w.id} onclick={() => (confirming = { item: w, action: "reject" })}>
                 Reject
               </Button>

@@ -16,10 +16,12 @@
     requests: LeaveRequest[];
     /** Adds the user and status filters and names each row. */
     team?: boolean;
+    /** Everyone to offer in the user filter, with or without requests. */
+    people?: { id: string; name: string }[];
     filters: Filters;
     onfilter: (patch: Filters) => void;
   };
-  let { requests, team = false, filters, onfilter }: Props = $props();
+  let { requests, team = false, people = [], filters, onfilter }: Props = $props();
 
   const initial = () => ({ from: filters.from ?? "", to: filters.to ?? "", user: filters.user ?? "all", status: filters.status ?? "pending" });
   let from = $state(initial().from);
@@ -39,7 +41,10 @@
   const userOptions = $derived([
     { value: "all", label: "All users" },
     ...Array.from(
-      new Map(requests.map((r) => [r.user, { value: r.user, label: r.user_name ?? r.user }])).values(),
+      new Map([
+        ...requests.map((r) => [r.user, { value: r.user, label: r.user_name ?? r.user }] as const),
+        ...people.map((p) => [p.id, { value: p.id, label: p.name }] as const),
+      ]).values(),
     ).sort((a, b) => a.label.localeCompare(b.label)),
   ]);
   const shown = $derived(

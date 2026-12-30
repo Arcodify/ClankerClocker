@@ -1,10 +1,12 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
-  import { Button, Card, Checkbox, IconButton, Page, Select, Switch, TextField, toast } from "../globals/index.ts";
+  import { Button, Card, Checkbox, Dialog, IconButton, Page, Select, Switch, TextField, toast } from "../globals/index.ts";
   import LoadState from "../leave/LoadState.svelte";
   import {
     errorText,
+    formatDate,
+    nptDate,
     leaveGet,
     leaveSend,
     type EmergencyContact,
@@ -17,6 +19,7 @@
 
   // Payroll fields on the profile (admin only); numbers are edited as text.
   const BLANK = {
+    role: "user",
     join_date: "",
     terminated_date: "",
     gender: "",
@@ -55,10 +58,11 @@
       const found = await leaveGet<EmployeeDetail>(`/api/leave/admin/employees/${user}`);
       const p = found.profile;
       form = {
+        role: found.role ?? "user",
         join_date: p.join_date || found.join_date,
         terminated_date: p.terminated_date,
-        gender: p.gender,
-        married: p.married,
+        gender: p.gender ?? "",
+        married: !!p.married,
         opening_date: p.opening_date,
         general_opening: String(p.general_opening),
         sick_opening: String(p.sick_opening),
@@ -89,6 +93,31 @@
     }
   }
   onMount(load);
+
+  let confirming = $state<"terminate" | "restore" | null>(null);
+  let lastDay = $state(nptDate());
+  let changing = $state(false);
+
+  // Saved at once; only these two fields change, so other edits stay.
+  async function setTermination(date: string) {
+    changing = true;
+    try {
+      const saved = await leaveSend<{ terminated_date: string; status: string }>(
+        "POST",
+        `/api/leave/admin/employees/${user}/termination`,
+        { date },
+      );
+      form.terminated_date = saved.terminated_date;
+      form.status = saved.status;
+      if (!date) form.notice_date = "";
+      confirming = null;
+      toast.success(date ? "Termination saved" : "Termination removed");
+    } catch (err) {
+      toast.danger(errorText(err));
+    } finally {
+      changing = false;
+    }
+  }
 
   async function save() {
     saving = true;
@@ -122,8 +151,16 @@
     if (unusedType) accounts = [...accounts, { type: unusedType, bank_name: "", bank_account: "", bank_branch: "" }];
   };
 
+  const roleOptions = [
+    { value: "user", label: "User" },
+    { value: "manager", label: "Manager" },
+    { value: "admin", label: "Admin" },
+  ];
   const typeOptions = ["Full Time", "Part-Time", "Contract", "Temporary", "Internship", "Freelancer"].map((v) => ({ value: v, label: v }));
-  const statusOptions = ["Active", "On notice", "Inactive", "Terminated"].map((v) => ({ value: v, label: v }));
+  // "Terminated" is set by the Terminate action; it stays listed for records that already have it.
+  const statusOptions = $derived(
+    ["Active", "On notice", "Inactive", ...(form.status === "Terminated" ? ["Terminated"] : [])].map((v) => ({ value: v, label: v })),
+  );
   const basisOptions = [
     { value: "hour", label: "Hour" },
     { value: "day", label: "Day" },
@@ -145,13 +182,18 @@
   {:else}
     <Card>
       <div class="stack">
-        <div class="two">
-          <TextField type="date" label="Joining date" bind:value={form.join_date} required />
-          <TextField type="date" label="Last day" bind:value={form.terminated_date} />
-        </div>
+        <TextField type="date" label="Joining date" bind:value={form.join_date} required />
         <Select label="Gender" hint="Used for women-only holidays and mourning eligibility." options={genderOptions} bind:value={form.gender} />
         <Checkbox label="Married" description="Used for mourning eligibility." bind:checked={form.married} />
       </div>
+    </Card>
+    <Card title="Access">
+      <Select
+        label="Role"
+        hint="Managers see the team and review leave, but not pay or bank details."
+        options={roleOptions}
+        bind:value={form.role}
+      />
     </Card>
     <Card title="Opening balance">
       <div class="stack">
@@ -187,6 +229,16 @@
         {/if}
         <TextField type="date" label="Notice period date" bind:value={form.notice_date} />
         <Switch label="External staff" description="Works outside the company schedule." bind:checked={external} />
+      </div>
+    </Card>
+    <Card title="Employment status">
+      <div class="stack">
+        {#if form.terminated_date}
+          <p class="note">{form.status} · last day {formatDate(form.terminated_date, true)}</p>
+          <Button onclick={() => (confirming = "restore")}>Remove termination</Button>
+        {:else}
+          <Button variant="danger-outline" onclick={() => (confirming = "terminate")}>Terminate</Button>
+        {/if}
       </div>
     </Card>
     <Card title="Contact">
@@ -245,6 +297,21 @@
     <Button variant="primary" block loading={saving} onclick={save}>Save profile</Button>
   {/if}
 </Page>
+
+<Dialog
+  open={confirming !== null}
+  title={confirming === "restore" ? "Remove termination?" : "Terminate employment?"}
+  description={confirming === "restore" ? "The last day is cleared and the status returns to Active." : "Leave and pay stop accruing after the last day."}
+  confirmLabel={confirming === "restore" ? "Remove" : "Terminate"}
+  danger={confirming === "terminate"}
+  loading={changing}
+  oncancel={() => (confirming = null)}
+  onconfirm={() => setTermination(confirming === "terminate" ? lastDay : "")}
+>
+  {#if confirming === "terminate"}
+    <TextField type="date" label="Last day" bind:value={lastDay} required />
+  {/if}
+</Dialog>
 
 <style>
   .stack,

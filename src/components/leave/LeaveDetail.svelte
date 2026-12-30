@@ -15,7 +15,7 @@
   } from "../globals/index.ts";
   import DocumentPicker from "./DocumentPicker.svelte";
   import LoadState from "./LoadState.svelte";
-  import { isAdmin, settings, userId } from "../../lib/stores";
+  import { isAdmin, isStaff, settings, userId } from "../../lib/stores";
   import {
     errorText,
     formatBalance,
@@ -49,7 +49,7 @@
 
   async function load() {
     try {
-      const found = $isAdmin
+      const found = $isStaff
         ? await leaveGet<LeaveRequest>(`/api/leave/admin/requests/${id}`)
         : (await fetchMe()).requests.find((r) => r.id === id);
       if (!found) throw new Error("Leave not found.");
@@ -67,14 +67,16 @@
   const pending = $derived(req?.status === "pending");
   const approved = $derived(req?.status === "approved");
   const isRight = $derived(req?.kind === "right");
-  const canDecide = $derived($isAdmin && pending);
+  // Managers review other people's leave, never their own.
+  const reviewer = $derived($isAdmin || ($isStaff && !owner));
+  const canDecide = $derived(reviewer && pending);
   const canMarkDates = $derived(canDecide && (req?.type === "sick" || req?.type === "mourning"));
   const reschedulable = $derived(req?.type === "general" || (req?.type === "mourning" && req?.basis === "other"));
   const canExtend = $derived(owner && approved && req?.type === "sick" && req.can_extend);
   const needsDocument = $derived(
     !!req && owner && req.status !== "rejected" && (req.evidence_requested || (req.document_required && !req.document_url)),
   );
-  const hasActions = $derived(!!req && ($isAdmin ? pending || approved : owner && (pending || canExtend)));
+  const hasActions = $derived(!!req && (reviewer ? pending || approved : owner && (pending || canExtend)));
   const paidCount = $derived(req?.allocation?.filter((a) => a.paid).reduce((n, a) => n + a.amount, 0) ?? 0);
   const unpaidCount = $derived(req?.allocation?.filter((a) => !a.paid).reduce((n, a) => n + a.amount, 0) ?? 0);
 
@@ -82,7 +84,7 @@
     if (!req) return [];
     const unit = req.type === "mourning" ? "day" : "working day";
     const out: { label: string; value: string }[] = [];
-    if ($isAdmin) out.push({ label: "Employee", value: req.user_name ?? "" });
+    if ($isStaff) out.push({ label: "Employee", value: req.user_name ?? "" });
     out.push({ label: "Dates", value: formatRange(req) }, { label: "Days", value: formatDays(req.days, unit) });
     if (req.skipped.length) out.push({ label: "Days off", value: `${req.skipped.map((d) => formatDate(d)).join(", ")} (not charged)` });
     if (req.worked_date) out.push({ label: "Worked date", value: formatDate(req.worked_date, true) });
@@ -154,7 +156,7 @@
   }
 </script>
 
-<Page title={req?.label ?? "Leave"} subtitle={$isAdmin ? req?.user_name : undefined} onback={back} footer={hasActions ? actionButtons : undefined}>
+<Page title={req?.label ?? "Leave"} subtitle={$isStaff ? req?.user_name : undefined} onback={back} footer={hasActions ? actionButtons : undefined}>
   {#if !req}
     <LoadState {error} failed="Couldn't load the request" onretry={load} />
   {:else}
@@ -172,7 +174,7 @@
       </Banner>
     {/if}
     {#if req.admin_note}
-      <Banner tone={req.status === "rejected" ? "danger" : "info"} title={$isAdmin ? "Admin note" : "Note from your employer"}>
+      <Banner tone={req.status === "rejected" ? "danger" : "info"} title={$isStaff ? "Admin note" : "Note from your employer"}>
         {req.admin_note}
       </Banner>
     {/if}
@@ -193,18 +195,20 @@
       </Card>
     {/if}
 
-    {#if $isAdmin}
-      <Card title="Pay allocation" padding="none">
-        <p class="alloc-summary">
-          {formatDays(paidCount)} paid · {formatDays(unpaidCount)} unpaid{pending ? " (provisional)" : ""}
-        </p>
+    {#if $isAdmin || canMarkDates}
+      <Card title={$isAdmin ? "Pay allocation" : "Dates"} padding="none">
+        {#if $isAdmin}
+          <p class="alloc-summary">
+            {formatDays(paidCount)} paid · {formatDays(unpaidCount)} unpaid{pending ? " (provisional)" : ""}
+          </p>
+        {/if}
         {#each req.allocation ?? [] as a (a.date)}
           <div class="alloc-row">
             <div class="alloc-head">
               <strong>{formatWeekday(a.date)}{a.amount === 0.5 ? " · half" : ""}</strong>
-              <Badge size="sm" tone={a.paid ? "success" : "danger"}>{a.paid ? "Paid" : "Unpaid"}</Badge>
+              {#if $isAdmin}<Badge size="sm" tone={a.paid ? "success" : "danger"}>{a.paid ? "Paid" : "Unpaid"}</Badge>{/if}
             </div>
-            <span class="alloc-reason">{a.reason}</span>
+            {#if $isAdmin}<span class="alloc-reason">{a.reason}</span>{/if}
             {#if canMarkDates}
               <Checkbox
                 label="Not accepted"
@@ -267,7 +271,7 @@
     {/if}
     <Button variant="primary" loading={busy === "approve"} onclick={() => decide("approve")}>Approve</Button>
   {:else}
-    {#if $isAdmin && approved}
+    {#if reviewer && approved}
       {#if !isRight}
         <Button variant="danger-outline" onclick={() => unavailable("Revoking leave")}>Revoke</Button>
       {/if}

@@ -19,7 +19,7 @@
     errorMessage,
     authToken,
     userId,
-    isAdmin,
+    isStaff,
     userName,
     todayStats,
     leaveBadge,
@@ -424,7 +424,7 @@
           indicator={$leaveBadge.action > 0}
           onclick={() => go({ name: "leave" })}
         />{/if}
-      {#if $isAdmin}<IconButton
+      {#if $isStaff}<IconButton
           icon="check-circle"
           label="Team leave"
           indicator={$leaveBadge.review > 0}

@@ -1,23 +1,29 @@
 <script lang="ts">
   import { Badge, Banner, Button, Card, EmptyState, ListRow, PropertyList, Stat, StatGroup } from "../globals/index.ts";
   import LeaveList from "../leave/LeaveList.svelte";
-  import { isAdmin } from "../../lib/stores";
+  import { isAdmin, isStaff } from "../../lib/stores";
   import { formatBalance, formatDate, type EmployeeDetail } from "../../lib/leave";
   import { rupees } from "../../lib/payroll";
   import { go } from "../../lib/router";
 
-  /** `self`: the signed-in user looking at their own profile without admin rights. */
+  /** `self`: the signed-in user looking at their own profile. */
   type Props = { detail: EmployeeDetail; self?: boolean };
   let { detail, self = false }: Props = $props();
 
   const p = $derived(detail.profile);
+  // Pay, bank and personal details: admins, or the person themselves.
+  const showPrivate = $derived($isAdmin || self);
   const dateOr = (value: string | undefined, other: string) => (value ? formatDate(value, true) : other);
 
   const profileItems = $derived([
     { label: "Joined", value: dateOr(p.join_date, "Not set") },
     { label: "Last day", value: dateOr(p.terminated_date, "—") },
-    { label: "Gender", value: p.gender ? p.gender.charAt(0).toUpperCase() + p.gender.slice(1) : "Not set" },
-    { label: "Married", value: p.married ? "Yes" : "No" },
+    ...(showPrivate
+      ? [
+          { label: "Gender", value: p.gender ? p.gender.charAt(0).toUpperCase() + p.gender.slice(1) : "Not set" },
+          { label: "Married", value: p.married ? "Yes" : "No" },
+        ]
+      : []),
     {
       label: "Opening balance",
       value: p.opening_date
@@ -60,13 +66,13 @@
 
 {#if !detail.has_profile}
   <Banner tone="warning" title="Profile not set up">
-    Balances use the account creation date as the joining date until {self ? "an admin adds" : "you add"} the profile.
+    Balances use the account creation date as the joining date until {self || !$isAdmin ? "an admin adds" : "you add"} the profile.
   </Banner>
 {/if}
 
 <Card padding="sm" title="Days available">
   <StatGroup layout="row">
-    {#if $isAdmin}
+    {#if $isAdmin || ($isStaff && !self)}
       <Stat size="sm" label="General" value={formatBalance(detail.balance.general)} />
       <Stat size="sm" label="Sick" value={formatBalance(detail.balance.sick)} />
     {/if}
@@ -81,9 +87,11 @@
   <PropertyList items={profileItems} density="compact" />
 </Card>
 
+{#if showPrivate}
 <Card title="Sensitive" icon="key" padding="sm">
   <PropertyList items={sensitiveItems} density="compact" />
 </Card>
+{/if}
 
 <Card title="Contact" padding="sm">
   <PropertyList
@@ -96,6 +104,7 @@
   />
 </Card>
 
+{#if showPrivate}
 <Card title="Emergency contacts" padding="none">
   {#each p.emergency_contacts ?? [] as c, i (i)}
     <ListRow secondary={[c.relation, c.phone].filter(Boolean).join(" · ")}>
@@ -108,6 +117,7 @@
     <EmptyState size="sm" density="compact" title="No emergency contacts" />
   {/each}
 </Card>
+{/if}
 
 <Card title="Substitute worked dates" padding="none">
   <ListRow
@@ -117,6 +127,7 @@
   </ListRow>
 </Card>
 
+{#if showPrivate}
 <Card title="Payslips" padding="none">
   {#each detail.slips?.payslips ?? [] as s (s.id)}
     <ListRow secondary={`${formatDate(s.paid_on, true)} · ${rupees(s.amount)}${s.sent_at ? "" : " · not sent"}`}>
@@ -126,6 +137,7 @@
     <EmptyState size="sm" density="compact" title="No payslips yet" />
   {/each}
 </Card>
+{/if}
 
 <Card title="Leave requests" padding="none">
   {#snippet actions()}

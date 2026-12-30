@@ -1,5 +1,5 @@
 import { writable, derived } from "svelte/store";
-import type { SessionState, ActivitySnapshot, NetworkConnection, AppSettings, TodayStats, TeamMember, TaskRecord } from "./types";
+import type { SessionState, ActivitySnapshot, NetworkConnection, AppSettings, TodayStats, TeamMember, TaskRecord, Role } from "./types";
 
 export const session = writable<SessionState>({
   status: "idle",
@@ -17,7 +17,7 @@ export const settings = writable<AppSettings>({
   pb_url: "",
   pb_email: "",
   pb_password: "",
-  is_admin: false,
+  role: "user",
   clock_in_time: "09:00",
   clock_out_time: "18:00",
   auto_clock_out_enabled: true,
@@ -28,7 +28,10 @@ export const settings = writable<AppSettings>({
 });
 export const authToken = writable<string>("");
 export const userId = writable<string>("");
-export const isAdmin = writable<boolean>(false);
+export const role = writable<Role>("user");
+export const isAdmin = derived(role, ($r) => $r === "admin");
+/** Admin or manager: team views and leave review. */
+export const isStaff = derived(role, ($r) => $r !== "user");
 export const userName = writable<string>("");
 export const errorMessage = writable<string>("");
 export const todayStats = writable<TodayStats | null>(null);

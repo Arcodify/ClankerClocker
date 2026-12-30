@@ -224,7 +224,9 @@ pub struct AppConfig {
     pub user_id: String,
     pub user_name: String,
     pub user_email: String,
-    pub is_admin: bool,
+    /// "admin", "manager" or "user".
+    #[serde(default)]
+    pub role: String,
     /// External staff work outside the company schedule: no scheduled
     /// auto-clockout, no clock-in reminder, and no required daily hours.
     #[serde(default)]
@@ -249,7 +251,7 @@ impl Default for AppConfig {
             user_id: String::new(),
             user_name: String::new(),
             user_email: String::new(),
-            is_admin: false,
+            role: "user".into(),
             is_external_staff: false,
             clock_in_time: "09:00".into(),
             clock_out_time: "18:00".into(),
@@ -263,6 +265,10 @@ impl Default for AppConfig {
 }
 
 impl AppConfig {
+    pub fn is_admin(&self) -> bool {
+        self.role == "admin"
+    }
+
     /// Scheduled work seconds per day (clock_in_time → clock_out_time in NPT),
     /// independent of who is currently logged in. 0 when the schedule is
     /// unparsable. Callers must apply any per-employee external-staff

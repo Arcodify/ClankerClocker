@@ -4,7 +4,7 @@ use crate::pm::plane::{
     NewIssue, Plane, PlaneCycle, PlaneIssue, PlaneLabel, PlaneMember, PlaneModule, PlaneProject,
     PlaneState, PlaneUser,
 };
-use crate::pocketbase::PocketBase;
+use crate::pocketbase::{resolve_role, PocketBase};
 use crate::session::{
     ActivityCounters, ActivityReport, ActivitySnapshot, AppNotification, BreakConfig,
     NetworkConnection, NetworkReport, SessionRecord, SessionState, SessionStatus, TaskRecord,
@@ -379,7 +379,9 @@ pub async fn authenticate_pb(
         cfg.user_id = auth.record.id.clone();
         cfg.user_name = auth.record.name.clone();
         cfg.user_email = auth.record.email.clone();
-        cfg.is_admin = auth.record.is_admin;
+        cfg.role = resolve_role(&auth.record.role, auth.record.is_admin)
+            .unwrap_or("user")
+            .into();
         cfg.pm_api = auth.record.pm_api.clone();
         cfg.is_external_staff = auth.record.is_external_staff;
         cfg.token_saved_at = Utc::now().to_rfc3339();
@@ -436,7 +438,7 @@ pub async fn authenticate_pb(
         "user_id": auth.record.id,
         "user_name": auth.record.name,
         "user_email": auth.record.email,
-        "is_admin": auth.record.is_admin,
+        "role": cfg_save.role,
         "is_external_staff": auth.record.is_external_staff,
         "token_saved_at": token_saved_at,
     }))
@@ -452,7 +454,7 @@ pub fn get_settings(state: State<'_, AppState>) -> Result<serde_json::Value, Str
         "user_id": cfg.user_id,
         "user_name": cfg.user_name,
         "user_email": cfg.user_email,
-        "is_admin": cfg.is_admin,
+        "role": cfg.role,
         "is_external_staff": cfg.is_external_staff,
         "clock_in_time": cfg.clock_in_time,
         "clock_out_time": cfg.clock_out_time,
@@ -807,7 +809,7 @@ pub async fn set_user_external_staff(
 ) -> Result<(), String> {
     let (pb_url, pb_token, is_admin) = {
         let cfg = state.config.lock();
-        (cfg.pb_url.clone(), cfg.pb_token.clone(), cfg.is_admin)
+        (cfg.pb_url.clone(), cfg.pb_token.clone(), cfg.is_admin())
     };
     if !is_admin {
         return Err("Admin access required".into());
@@ -1204,7 +1206,7 @@ pub async fn save_work_schedule(
         cfg.clock_in_time = clock_in_time.clone();
         cfg.clock_out_time = clock_out_time.clone();
         cfg.auto_clock_out_enabled = auto_clock_out_enabled;
-        (cfg.pb_url.clone(), cfg.pb_token.clone(), cfg.is_admin)
+        (cfg.pb_url.clone(), cfg.pb_token.clone(), cfg.is_admin())
     };
 
     // If admin, update company-level policy in PocketBase
@@ -1246,12 +1248,12 @@ pub async fn save_pm_settings(
 ) -> Result<serde_json::Value, String> {
     let (pb_url, pb_token, is_admin) = {
         let mut cfg = state.config.lock();
-        if !cfg.is_admin {
+        if !cfg.is_admin() {
             return Err("Admin access required".into());
         }
         cfg.pm_enabled = enabled;
         cfg.pm_config = json!({ "workspace_slug": workspace_slug, "base_url": base_url });
-        (cfg.pb_url.clone(), cfg.pb_token.clone(), cfg.is_admin)
+        (cfg.pb_url.clone(), cfg.pb_token.clone(), cfg.is_admin())
     };
 
     if is_admin && !pb_url.is_empty() && !pb_token.is_empty() {
@@ -1717,10 +1719,11 @@ pub async fn refresh_auth_state(state: State<'_, AppState>) -> Result<serde_json
         if !user.email.trim().is_empty() {
             cfg.user_email = user.email.trim().to_string();
         }
-        // Only elevate to admin — never revoke via refresh since GET /users/:id
-        // may not return is_admin depending on PocketBase collection rules.
-        // Admin can only be cleared by signing out.
-        cfg.is_admin = cfg.is_admin || user.is_admin;
+        // A record with no role and no is_admin keeps the saved role, since
+        // older collection rules may not return either.
+        if let Some(role) = resolve_role(&user.role, user.is_admin) {
+            cfg.role = role.into();
+        }
         cfg.is_external_staff = user.is_external_staff;
     }
 
@@ -1750,7 +1753,7 @@ pub async fn refresh_auth_state(state: State<'_, AppState>) -> Result<serde_json
         "token": cfg_save.pb_token,
         "user_name": cfg_save.user_name,
         "user_email": cfg_save.user_email,
-        "is_admin": cfg_save.is_admin,
+        "role": cfg_save.role,
         "is_external_staff": cfg_save.is_external_staff,
         "clock_in_time": cfg_save.clock_in_time,
         "clock_out_time": cfg_save.clock_out_time,
@@ -1770,7 +1773,7 @@ fn clear_saved_auth(state: &AppState) -> Result<(), String> {
         cfg.user_id = String::new();
         cfg.user_name = String::new();
         cfg.user_email = String::new();
-        cfg.is_admin = false;
+        cfg.role = "user".into();
         cfg.is_external_staff = false;
         cfg.token_saved_at = String::new();
     }

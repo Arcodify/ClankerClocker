@@ -1,11 +1,11 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
-  import { Badge, Button, MemberCard, Page, SearchInput } from "../globals/index.ts";
+  import { Badge, Button, IconButton, MemberCard, Page, SearchInput } from "../globals/index.ts";
   import LoadState from "../leave/LoadState.svelte";
   import ReportMenu from "../reports/ReportMenu.svelte";
   import { TEAM_VIEWS } from "./views";
-  import { formatDuration as duration, teamStatus } from "../../lib/stores";
+  import { formatDuration as duration, isAdmin, teamStatus } from "../../lib/stores";
   import { errorText, leaveGet, nptDate, type EmployeeRow } from "../../lib/leave";
   import type { TeamMember, UserSummary } from "../../lib/types";
   import { back, go, keep, type Route } from "../../lib/router";
@@ -87,6 +87,7 @@
 
 <Page title="Team" onback={back}>
   {#snippet actions()}
+    {#if $isAdmin}<IconButton icon="plus" label="Add user" onclick={() => go({ name: "newUser" })} />{/if}
     <ReportMenu options={TEAM_VIEWS} value="live" onchange={(id) => id !== "live" && go({ name: "teamReport", report: id })} />
   {/snippet}
 

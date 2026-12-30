@@ -7,6 +7,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- **User management.** Admins add accounts from the Team screen, and
+  terminate or remove a termination from a person's Edit profile.
+- **Roles.** Users are now Admin, Manager or User, set by an admin under a
+  person's Edit profile. Managers see the team and reports and review other
+  people's leave, but no pay, bank, tax or emergency contact details. Deploy
+  the `1798329600_user_roles.js` migration and the hooks before releasing.
 - **Leave.** Employees request General, Sick, Mourning and Substitute Leave
   from the calendar button on the dashboard, see a monthly leave calendar,
   extend approved Sick Leave and add documents to their requests. Admins

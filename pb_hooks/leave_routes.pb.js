@@ -25,9 +25,11 @@ routerAdd("GET", "/api/leave/admin/requests/{id}", (e) => require(`${__hooks}/le
 routerAdd("POST", "/api/leave/admin/requests/{id}/decide", (e) => require(`${__hooks}/leave_api.js`).decideRequest(e), auth);
 routerAdd("POST", "/api/leave/admin/worked/{id}/decide", (e) => require(`${__hooks}/leave_api.js`).decideWorked(e), auth);
 routerAdd("GET", "/api/leave/admin/users", (e) => require(`${__hooks}/leave_api.js`).adminUsers(e), auth);
+routerAdd("POST", "/api/leave/admin/users", (e) => require(`${__hooks}/leave_api.js`).createUser(e), auth);
 routerAdd("GET", "/api/leave/admin/employees", (e) => require(`${__hooks}/leave_api.js`).adminEmployees(e), auth);
 routerAdd("GET", "/api/leave/admin/employees/{id}", (e) => require(`${__hooks}/leave_api.js`).adminEmployee(e), auth);
 routerAdd("PUT", "/api/leave/admin/employees/{id}", (e) => require(`${__hooks}/leave_api.js`).saveEmployee(e), auth);
+routerAdd("POST", "/api/leave/admin/employees/{id}/termination", (e) => require(`${__hooks}/leave_api.js`).setTermination(e), auth);
 
 // Payroll (admin only). Handlers live in payroll.js.
 routerAdd("GET", "/api/leave/payroll/config", (e) => require(`${__hooks}/payroll.js`).getConfig(e), auth);

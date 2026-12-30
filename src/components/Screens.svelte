@@ -23,6 +23,7 @@
   import TeamReport from "./team/TeamReport.svelte";
   import UserHub from "./team/UserHub.svelte";
   import EditProfile from "./profile/EditProfile.svelte";
+  import NewUser from "./profile/NewUser.svelte";
   import MyProfile from "./profile/MyProfile.svelte";
 
   let { route }: { route: Route } = $props();
@@ -78,6 +79,8 @@
   <UserHub {route} />
 {:else if route.name === "editProfile"}
   <EditProfile user={route.user} />
+{:else if route.name === "newUser"}
+  <NewUser />
 {:else if route.name === "myProfile"}
   <MyProfile />
 {:else}

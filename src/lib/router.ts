@@ -20,13 +20,17 @@ export type Route =
   | { name: "teamReport"; report: Report; from?: string; to?: string }
   | { name: "user"; user: string; tab: UserTab; report?: Report; month?: string; from?: string; to?: string }
   | { name: "editProfile"; user: string }
+  | { name: "newUser" }
   | { name: "myProfile" };
 
 export type RouteName = Route["name"];
 
 export const ADMIN_ROUTES: ReadonlySet<RouteName> = new Set([
-  "holidays", "leaveRules", "payrollRules", "teamLeave", "substituteReview",
-  "payroll", "payslip", "team", "teamReport", "user", "editProfile",
+  "holidays", "leaveRules", "payrollRules", "payroll", "payslip", "editProfile", "newUser",
+]);
+/** Open to admins and managers. */
+export const STAFF_ROUTES: ReadonlySet<RouteName> = new Set([
+  "teamLeave", "substituteReview", "team", "teamReport", "user",
 ]);
 
 const stack = writable<Route[]>([{ name: "login" }]);

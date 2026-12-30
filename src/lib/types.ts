@@ -87,11 +87,13 @@ export interface TeamMember {
   current_task_name: string | null;
 }
 
+export type Role = "admin" | "manager" | "user";
+
 export interface AppSettings {
   pb_url: string;
   pb_email: string;
   pb_password: string;
-  is_admin: boolean;
+  role: Role;
   clock_in_time: string;
   clock_out_time: string;
   auto_clock_out_enabled: boolean;

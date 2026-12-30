@@ -16,6 +16,8 @@
     authToken,
     userId,
     isAdmin,
+    isStaff,
+    role,
     userName,
     errorMessage,
     elapsedSeconds,
@@ -23,9 +25,10 @@
     taskElapsedSeconds,
     leaveBadge,
   } from "./lib/stores";
-  import { ADMIN_ROUTES, reset, route } from "./lib/router";
+  import { ADMIN_ROUTES, STAFF_ROUTES, reset, route } from "./lib/router";
   import { leaveGet, type LeaveNotifications } from "./lib/leave";
   import type {
+    Role,
     SessionState,
     ActivitySnapshot,
     NetworkConnection,
@@ -390,7 +393,7 @@
         ...s,
         pb_url: saved.pb_url || "",
         pb_email: saved.pb_email || "",
-        is_admin: !!saved.is_admin,
+        role: saved.role || "user",
         clock_in_time: saved.clock_in_time || s.clock_in_time,
         clock_out_time: saved.clock_out_time || s.clock_out_time,
         auto_clock_out_enabled: saved.auto_clock_out_enabled !== false,
@@ -404,7 +407,7 @@
         authToken.set(saved.pb_token);
         userId.set(saved.user_id);
         userName.set(saved.user_name || saved.user_email);
-        isAdmin.set(!!saved.is_admin);
+        role.set(saved.role || "user");
 
         const authenticated = await refreshAuth();
         if (authenticated) {
@@ -426,7 +429,7 @@
     authToken.set("");
     userId.set("");
     userName.set("");
-    isAdmin.set(false);
+    role.set("user");
     session.set({
       status: "idle",
       session_id: null,
@@ -448,17 +451,17 @@
         token: string;
         user_name: string;
         user_email: string;
-        is_admin: boolean;
+        role: Role;
         clock_in_time: string;
         clock_out_time: string;
         auto_clock_out_enabled: boolean;
       }>("refresh_auth_state");
       if (refreshed.token) authToken.set(refreshed.token);
       if (refreshed.user_name) userName.set(refreshed.user_name);
-      isAdmin.set(refreshed.is_admin);
+      role.set(refreshed.role);
       settings.update((s) => ({
         ...s,
-        is_admin: refreshed.is_admin,
+        role: refreshed.role,
         pb_email: refreshed.user_email || s.pb_email,
         clock_in_time: refreshed.clock_in_time || s.clock_in_time,
         clock_out_time: refreshed.clock_out_time || s.clock_out_time,
@@ -586,7 +589,7 @@
     {#if $route.name === "login"}
       <Login ondone={() => reset({ name: "dashboard" })} onskip={() => reset({ name: "dashboard" })} />
     {:else}
-      <Screens route={ADMIN_ROUTES.has($route.name) && !$isAdmin ? { name: "dashboard" } : $route} />
+      <Screens route={(ADMIN_ROUTES.has($route.name) && !$isAdmin) || (STAFF_ROUTES.has($route.name) && !$isStaff) ? { name: "dashboard" } : $route} />
     {/if}
   {/key}
 

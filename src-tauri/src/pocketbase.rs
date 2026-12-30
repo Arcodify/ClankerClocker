@@ -24,6 +24,8 @@ pub struct PbUser {
     #[serde(default)]
     pub is_admin: bool,
     #[serde(default)]
+    pub role: String,
+    #[serde(default)]
     pub is_external_staff: bool,
     #[serde(default)]
     pub clock_in_time: String,
@@ -55,6 +57,8 @@ pub struct PbUserRecord {
     pub name: String,
     #[serde(default)]
     pub is_admin: bool,
+    #[serde(default)]
+    pub role: String,
     #[serde(default)]
     pub is_external_staff: bool,
     #[serde(default)]
@@ -1741,4 +1745,15 @@ impl PocketBase {
 /// in the offline queue failing forever, so the server saw the user as offline.
 fn clip(s: &str, max: usize) -> String {
     s.chars().take(max).collect()
+}
+
+/// The role on a user record. A server without the `role` field only sends
+/// `is_admin`; `None` means the record says neither.
+pub fn resolve_role(role: &str, is_admin: bool) -> Option<&'static str> {
+    match role {
+        "admin" => Some("admin"),
+        "manager" => Some("manager"),
+        "user" => Some("user"),
+        _ => is_admin.then_some("admin"),
+    }
 }

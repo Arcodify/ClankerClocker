@@ -5,14 +5,25 @@
 // direct writes.
 
 const E = require(`${__hooks}/leave_engine.js`);
+const R = require(`${__hooks}/roles.js`);
 
 // ── request helpers ─────────────────────────────────────────────────────
 
-function isAdmin(e) {
-    return e.hasSuperuserAuth() || (e.auth != null && e.auth.getBool("is_admin"));
-}
+const isAdmin = R.isAdmin;
+const isStaff = R.isStaff;
 function requireAdmin(e) {
     if (!isAdmin(e)) throw new ForbiddenError("Admins only.");
+}
+function requireStaff(e) {
+    if (!isStaff(e)) throw new ForbiddenError("Admins and managers only.");
+}
+// Managers review other people's leave, never their own.
+function requireOtherThanSelf(e, uid) {
+    if (!isAdmin(e) && e.auth.id === uid) throw new ForbiddenError("Someone else has to review your own leave.");
+}
+// Pay treatment is for admins. Others get the dates only, or nothing.
+function datesOnly(allocation) {
+    return allocation.map((a) => ({ date: a.date, amount: a.amount }));
 }
 function body(e) {
     const b = e.requestInfo().body || {};
@@ -322,7 +333,8 @@ function rangeText(req, ctx) {
 // Without `since` it returns no events, so a fresh client starts quiet.
 function notifications(e) {
     const uid = e.auth.id;
-    const admin = isAdmin(e);
+    const staff = isStaff(e);
+    const reviewable = (r) => isAdmin(e) || r.user !== uid;
     const now = new Date().toISOString();
     const since = stamp(query(e, "since"));
     const items = [];
@@ -371,7 +383,7 @@ function notifications(e) {
     ).length;
     let review = 0;
 
-    if (admin) {
+    if (staff) {
         const users = loadUsers();
         const pending = $app.findRecordsByFilter("leave_requests", "status = 'pending'", "created", 2000, 0).map(E.requestFromRecord);
         const worked = E.entitlements(
@@ -380,7 +392,9 @@ function notifications(e) {
             config.rules,
             today
         ).filter((w) => w.status === "pending");
-        review = pending.filter((r) => users[r.user]).length + worked.filter((w) => users[w.user]).length;
+        review =
+            pending.filter((r) => users[r.user] && reviewable(r)).length +
+            worked.filter((w) => users[w.user] && reviewable(w)).length;
         if (since) {
             for (const r of pending) {
                 if (r.user === uid || !users[r.user] || stamp(r.created) <= since) continue;
@@ -551,7 +565,7 @@ function allocationFor(ctx, req) {
 }
 
 function adminOverview(e) {
-    requireAdmin(e);
+    requireStaff(e);
     const month = monthParam(e);
     const config = E.loadConfig();
     const holidays = E.loadHolidays();
@@ -562,8 +576,9 @@ function adminOverview(e) {
     const first = days[0];
     const last = days[days.length - 1];
 
+    const admin = isAdmin(e);
     const named = (req, ctx, alloc) =>
-        Object.assign(viewRequest(req, ctx, alloc), { user_name: (users[req.user] || {}).name || "Former employee" });
+        Object.assign(viewRequest(req, ctx, admin ? alloc : undefined), { user_name: (users[req.user] || {}).name || "Former employee" });
 
     const pending = all
         .filter((r) => r.status === "pending" && users[r.user])
@@ -588,7 +603,7 @@ function adminOverview(e) {
                 label: E.TYPE_LABELS[r.type],
                 status: r.status,
                 half: r.half,
-                paid: a.paid,
+                paid: admin ? a.paid : undefined,
             });
         }
     }
@@ -613,7 +628,7 @@ function adminOverview(e) {
 }
 
 function adminRequest(e) {
-    requireAdmin(e);
+    requireStaff(e);
     let record;
     try {
         record = $app.findRecordById("leave_requests", e.request.pathValue("id"));
@@ -628,7 +643,8 @@ function adminRequest(e) {
     try {
         stored = JSON.parse(record.getString("allocation") || "null");
     } catch (_) {}
-    const view = viewRequest(req, ctx, req.status === "approved" && stored ? stored : allocationFor(ctx, req));
+    const allocation = req.status === "approved" && stored ? stored : allocationFor(ctx, req);
+    const view = viewRequest(req, ctx, isAdmin(e) ? allocation : datesOnly(allocation));
     view.user_name = (users[req.user] || {}).name || "Former employee";
     view.balance = ctx.summary.balance;
     if (req.type === "substitute") {
@@ -639,7 +655,7 @@ function adminRequest(e) {
 }
 
 function decideRequest(e) {
-    requireAdmin(e);
+    requireStaff(e);
     const b = body(e);
     const action = String(b.action || "");
     const text = note(b);
@@ -650,6 +666,7 @@ function decideRequest(e) {
         throw new NotFoundError("Leave not found.");
     }
     const req = E.requestFromRecord(record);
+    requireOtherThanSelf(e, req.user);
     if (req.status !== "pending") E.fail("This leave was already decided.");
     const right = E.isRight(req);
     const ctx = E.buildContext(req.user);
@@ -722,7 +739,7 @@ function decideRequest(e) {
 }
 
 function decideWorked(e) {
-    requireAdmin(e);
+    requireStaff(e);
     const b = body(e);
     const action = String(b.action || "");
     const text = note(b);
@@ -733,6 +750,7 @@ function decideWorked(e) {
         throw new NotFoundError("Worked date not found.");
     }
     const uid = record.getString("user");
+    requireOtherThanSelf(e, uid);
     const config = E.loadConfig();
     const ent = E.entitlements([E.workedFromRecord(record)], E.loadRequests(uid), config.rules, E.todayKey())[0];
     if (action === "revoke") {
@@ -777,7 +795,7 @@ function employeeSummary(uid, users, config, holidays, all) {
 // Verified accounts only, for user pickers. Runs with server rights, so it
 // sees every user record, unlike a client token.
 function adminUsers(e) {
-    requireAdmin(e);
+    requireStaff(e);
     const users = $app.findRecordsByFilter("users", "verified = true", "name", 2000, 0).map((u) => ({
         id: u.id,
         name: u.getString("name") || u.getString("email").split("@")[0],
@@ -788,8 +806,71 @@ function adminUsers(e) {
     return e.json(200, users);
 }
 
-function adminEmployees(e) {
+// Admins add accounts here. They start verified (unverified accounts are
+// hidden everywhere) and with a profile, so leave and payroll work at once.
+function createUser(e) {
     requireAdmin(e);
+    const b = body(e);
+    const name = String(b.name || "").trim().slice(0, 200);
+    const email = String(b.email || "").trim().toLowerCase();
+    const password = String(b.password || "");
+    const role = String(b.role || "user");
+    const join = String(b.join_date || "");
+    if (!name) E.fail("Add a name.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) E.fail("Enter a valid email address.");
+    if (password.length < 8) E.fail("The password needs at least 8 characters.");
+    if (R.ROLES.indexOf(role) < 0) E.fail("Choose a valid role.");
+    if (!E.isKey(join)) E.fail("Add the joining date.");
+    let taken = false;
+    try {
+        $app.findAuthRecordByEmail("users", email);
+        taken = true;
+    } catch (_) {}
+    if (taken) E.fail("An account with this email already exists.");
+
+    let id = "";
+    $app.runInTransaction((app) => {
+        const user = new Record(app.findCollectionByNameOrId("users"));
+        user.setEmail(email);
+        user.setPassword(password);
+        user.setVerified(true);
+        user.set("name", name);
+        user.set("role", role);
+        app.save(user);
+        id = user.id;
+        const profile = new Record(app.findCollectionByNameOrId("employees"));
+        profile.set("user", id);
+        profile.set("join_date", join);
+        profile.set("employment_type", "Full Time");
+        profile.set("status", "Active");
+        app.save(profile);
+    });
+    return e.json(200, { id });
+}
+
+// Sets the last day, or removes it when `date` is empty.
+function setTermination(e) {
+    requireAdmin(e);
+    const uid = e.request.pathValue("id");
+    const date = String(body(e).date || "");
+    if (e.auth && e.auth.id === uid) E.fail("You can't terminate yourself.");
+    const record = E.findProfileRecord(uid);
+    if (!record) E.fail("Save this person's profile first.");
+    if (date && !E.isKey(date)) E.fail("Choose a valid last day.");
+    if (date && date < record.getString("join_date")) E.fail("The last day can't be before the joining date.");
+    if ($app.findRecordsByFilter("leave_payouts", "user = {:u} && kind = 'final'", "", 1, 0, { u: uid }).length) {
+        E.fail("The final leave payout is already recorded, so the termination can't be changed.");
+    }
+    const status = !date ? "Active" : date <= E.todayKey() ? "Terminated" : "On notice";
+    record.set("terminated_date", date);
+    record.set("status", status);
+    if (!date) record.set("notice_date", "");
+    $app.save(record);
+    return e.json(200, { terminated_date: date, status });
+}
+
+function adminEmployees(e) {
+    requireStaff(e);
     const users = loadUsers();
     const config = E.loadConfig();
     const holidays = E.loadHolidays();
@@ -800,13 +881,34 @@ function adminEmployees(e) {
 }
 
 function adminEmployee(e) {
-    requireAdmin(e);
-    return e.json(200, employeeDetail(e.request.pathValue("id")));
+    requireStaff(e);
+    const uid = e.request.pathValue("id");
+    const detail = employeeDetail(uid);
+    if (isAdmin(e)) return e.json(200, detail);
+    return e.json(200, uid === e.auth.id ? withoutPayTreatment(detail) : withoutPrivate(detail));
 }
 
 // The signed-in user's own profile; never takes an id from the request.
 function meProfile(e) {
-    return e.json(200, employeeDetail(e.auth.id));
+    const detail = employeeDetail(e.auth.id);
+    return e.json(200, isAdmin(e) ? detail : withoutPayTreatment(detail));
+}
+
+function withoutPayTreatment(detail) {
+    detail.requests.forEach((r) => delete r.allocation);
+    return detail;
+}
+
+// What a manager may see of someone else: job and leave details, phone and
+// email. No pay, bank, tax, payslips, emergency contacts or personal status.
+const PRIVATE_KEYS = [
+    "gender", "married", "basic_salary", "rate", "rate_basis", "pan",
+    "bank_name", "bank_account", "bank_branch", "emergency_contacts", "other_accounts",
+];
+function withoutPrivate(detail) {
+    PRIVATE_KEYS.forEach((k) => delete detail.profile[k]);
+    delete detail.slips;
+    return withoutPayTreatment(detail);
 }
 
 function employeeDetail(uid) {
@@ -826,7 +928,12 @@ function employeeDetail(uid) {
     try {
         external = $app.findRecordById("users", uid).getBool("is_external_staff");
     } catch (_) {}
+    let role = "user";
+    try {
+        role = $app.findRecordById("users", uid).getString("role") || "user";
+    } catch (_) {}
     return Object.assign(s.base, {
+        role,
         is_external_staff: external,
         profile: Object.assign(
             {
@@ -883,6 +990,12 @@ function saveEmployee(e) {
     const sick = Number(b.sick_opening) || 0;
     if (general < 0 || sick < 0) E.fail("Opening balances can't be negative.");
 
+    const role = String(b.role || "");
+    if (role) {
+        if (R.ROLES.indexOf(role) < 0) E.fail("Choose a valid role.");
+        if (e.auth && e.auth.id === uid && role !== "admin") E.fail("You can't remove your own admin role.");
+    }
+
     let r = E.findProfileRecord(uid);
     if (!r) {
         r = new Record($app.findCollectionByNameOrId("employees"));
@@ -920,6 +1033,11 @@ function saveEmployee(e) {
     if (b.emergency_contacts !== undefined) r.set("emergency_contacts", JSON.stringify(cleanContacts(b.emergency_contacts)));
     if (b.other_accounts !== undefined) r.set("other_accounts", JSON.stringify(cleanAccounts(b.other_accounts)));
     $app.save(r);
+    if (role) {
+        const user = $app.findRecordById("users", uid);
+        user.set("role", role);
+        $app.save(user);
+    }
     return e.json(200, { ok: true });
 }
 
@@ -940,6 +1058,8 @@ module.exports = {
     decideRequest,
     decideWorked,
     adminUsers,
+    createUser,
+    setTermination,
     adminEmployees,
     adminEmployee,
     saveEmployee,

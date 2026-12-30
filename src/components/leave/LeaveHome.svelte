@@ -4,7 +4,7 @@
   import MonthCalendar from "./MonthCalendar.svelte";
   import LeaveList from "./LeaveList.svelte";
   import LoadState from "./LoadState.svelte";
-  import { isAdmin, leaveBadge } from "../../lib/stores";
+  import { isStaff, leaveBadge } from "../../lib/stores";
   import {
     errorText,
     formatHours,
@@ -79,7 +79,7 @@
 <Page title="Leave" onback={back} footer={me ? footerButtons : undefined}>
   {#snippet actions()}
     <IconButton icon="refresh" label="Refresh" onclick={load} disabled={loading} />
-    {#if $isAdmin}<IconButton
+    {#if $isStaff}<IconButton
         icon="users"
         label="Team leave"
         indicator={$leaveBadge.review > 0}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isAdmin } from "../../../lib/stores";
   import { onMount } from "svelte";
   import { Badge, Button, Card, EmptyState, IconButton, ListRow, Menu, Page, type MenuItem } from "../../globals/index.ts";
   import MonthCalendar from "../MonthCalendar.svelte";
@@ -57,7 +58,7 @@
       hint: data?.worked.length ? String(data.worked.length) : undefined,
       onselect: () => go({ name: "substituteReview" }),
     },
-    { label: "Manage Payrolls", icon: "layers", onselect: () => go({ name: "payroll" }) },
+    ...($isAdmin ? [{ label: "Manage Payrolls", icon: "layers" as const, onselect: () => go({ name: "payroll" }) }] : []),
   ]);
 
   const dayMap = $derived(new Map((data?.calendar ?? []).map((d) => [d.date, d])));
@@ -110,7 +111,7 @@
           >
             {item.user_name}
             {#snippet trailing()}
-              <Badge size="sm" tone={item.paid ? "success" : "danger"}>{item.paid ? "Paid" : "Unpaid"}</Badge>
+              {#if $isAdmin}<Badge size="sm" tone={item.paid ? "success" : "danger"}>{item.paid ? "Paid" : "Unpaid"}</Badge>{/if}
               <Badge size="sm" tone={statusTone(item.status)}>{statusLabel(item.status)}</Badge>
             {/snippet}
           </ListRow>

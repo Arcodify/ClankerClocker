@@ -5,7 +5,7 @@
   import MonthCalendar from "../leave/MonthCalendar.svelte";
   import LeaveList from "../leave/LeaveList.svelte";
   import ActivityGraph from "../ActivityGraph.svelte";
-  import { formatDuration as duration } from "../../lib/stores";
+  import { formatDuration as duration, isAdmin } from "../../lib/stores";
   import {
     formatBalance,
     formatMonth,
@@ -60,7 +60,7 @@
       invoke<SessionRecord[]>("get_sessions_report", range(from, to)).catch(() => []),
       summaryFor(from, to),
       activityFor(from, to),
-      leaveGet<PayrollEntry>(`/api/leave/payroll/entry?user=${detail.user_id}&month=${month}`).catch(() => null),
+      $isAdmin ? leaveGet<PayrollEntry>(`/api/leave/payroll/entry?user=${detail.user_id}&month=${month}`).catch(() => null) : null,
       leaveGet<HolidayYear>(`/api/leave/holidays?year=${month.slice(0, 4)}`).catch(() => null),
     ]);
     if (id !== monthRequest) return;
@@ -109,6 +109,7 @@
 
   let workedHours = $state<number | null>(null);
   onMount(async () => {
+    if (!$isAdmin) return;
     workedHours = await leaveGet<{ rules: { workedHours: number } }>("/api/leave/payroll/config")
       .then((c) => c.rules.workedHours)
       .catch(() => null);
@@ -168,11 +169,13 @@
   <Stat size="sm" label="Time Loss" value={span(loss)} tone={loss ? "danger" : "default"} />
   <Stat size="sm" label="Idle %" value={activity?.total_snapshot_count ? `${activity.idle_pct.toFixed(1)}%` : "—"} />
 </StatGroup>
-<StatGroup layout="tiles" columns={4}>
+<StatGroup layout="tiles" columns={$isAdmin ? 4 : 2}>
   <Stat size="sm" label="Days present" value={day ? day.present : (summary?.days_present ?? "—")} />
   <Stat size="sm" label="Leave days" value={day ? day.leave : leaveDays} />
-  <Stat size="sm" label="Tardiness" value={day ? span(day.tardiness) : hoursText(entry?.calc.used.tardinessHours)} />
-  <Stat size="sm" label="Overtime" value={day ? span(day.overtime) : hoursText(entry?.calc.used.overtimeHours)} />
+  {#if $isAdmin}
+    <Stat size="sm" label="Tardiness" value={day ? span(day.tardiness) : hoursText(entry?.calc.used.tardinessHours)} />
+    <Stat size="sm" label="Overtime" value={day ? span(day.overtime) : hoursText(entry?.calc.used.overtimeHours)} />
+  {/if}
 </StatGroup>
 
 <Card padding="sm" title="Leave balance" subtitle="current">
