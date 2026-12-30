@@ -742,7 +742,10 @@
     justify-content: center;
   }
   .today {
-    padding-left: var(--space-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding-left: var(--space-4);
     border-left: 1px solid var(--color-border);
     font-size: var(--text-xs);
   }

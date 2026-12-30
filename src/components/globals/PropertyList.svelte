@@ -41,6 +41,6 @@
   dd { gap: var(--space-2); color: var(--color-text); min-width: 0; }
   .none { color: var(--color-text-subtle); }
   .secret { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  .compact { row-gap: var(--space-2); }
-  .compact dt, .compact dd { min-height: var(--control-h-sm); }
+  .compact { row-gap: var(--space-1); align-items: baseline; }
+  .compact dt, .compact dd { min-height: 0; }
 </style>
