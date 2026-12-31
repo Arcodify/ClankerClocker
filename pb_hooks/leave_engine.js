@@ -186,6 +186,16 @@ function findProfileRecord(userId) {
     }
 }
 
+// User records that staff and payroll lists cover: verified accounts, plus
+// terminated people (unverified, but still owed final pay and restorable).
+function staffUsers() {
+    const left = {};
+    for (const p of $app.findRecordsByFilter("employees", "terminated_date != ''", "", 2000, 0)) left[p.getString("user")] = true;
+    return $app
+        .findRecordsByFilter("users", "id != ''", "name", 2000, 0)
+        .filter((u) => u.getBool("verified") || left[u.id]);
+}
+
 function loadProfile(userId) {
     const user = $app.findRecordById("users", userId);
     const r = findProfileRecord(userId);
@@ -757,6 +767,7 @@ module.exports = {
     holidayDatesInYear,
     dayOff,
     findProfileRecord,
+    staffUsers,
     loadProfile,
     loadRequests,
     requestFromRecord,

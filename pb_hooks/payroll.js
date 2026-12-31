@@ -137,11 +137,7 @@ function employeeOf(uid) {
 const isFreelancer = (emp) => emp.employment_type === "Freelancer";
 const employedOn = (emp, date) => date >= emp.join_date && (!emp.terminated_date || date <= emp.terminated_date);
 
-function verifiedUsers() {
-    const out = [];
-    for (const u of $app.findRecordsByFilter("users", "verified = true", "name", 2000, 0)) out.push(u.id);
-    return out;
-}
+const staffIds = () => E.staffUsers().map((u) => u.id);
 
 // ── records ─────────────────────────────────────────────────────────────
 
@@ -508,7 +504,7 @@ function payoutItems(year, config) {
     const paid = $app.findRecordsByFilter("leave_payouts", "year = {:y}", "due_date", 2000, 0, { y: year }).map(payoutRecordView);
     const paidKeys = new Set(paid.map((p) => `${p.user}|${p.kind}`));
     const live = [];
-    for (const uid of verifiedUsers()) {
+    for (const uid of staffIds()) {
         const emp = employeeOf(uid);
         const item = livePayout(emp, year, config);
         if (item && !paidKeys.has(`${uid}|${item.kind}`)) live.push(item);
@@ -607,7 +603,7 @@ function monthOverview(e) {
     const config = loadRules();
     const cache = {};
     const rows = [];
-    for (const uid of verifiedUsers()) {
+    for (const uid of staffIds()) {
         const emp = employeeOf(uid);
         if (!inPayrollMonth(emp, month)) continue;
         const s = entryState(emp, month, config, cache);
@@ -626,7 +622,7 @@ function monthOverview(e) {
     rows.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
     const payouts = payoutItems(+month.slice(0, 4), config).filter((p) => p.due_date.startsWith(month));
     const sum = (list, key) => round2(list.reduce((n, x) => n + (Number(x[key]) || 0), 0));
-    const missingProfiles = verifiedUsers().filter((uid) => !E.findProfileRecord(uid)).length;
+    const missingProfiles = staffIds().filter((uid) => !E.findProfileRecord(uid)).length;
     return e.json(200, {
         month,
         today: E.todayKey(),

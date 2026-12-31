@@ -92,7 +92,7 @@ function cleanAccounts(raw) {
 
 function loadUsers() {
     const map = {};
-    for (const u of $app.findRecordsByFilter("users", "verified = true", "name", 2000, 0)) {
+    for (const u of E.staffUsers()) {
         map[u.id] = { id: u.id, name: u.getString("name") || u.getString("email").split("@")[0], email: u.getString("email") };
     }
     return map;
@@ -848,24 +848,31 @@ function createUser(e) {
     return e.json(200, { id });
 }
 
-// Sets the last day, or removes it when `date` is empty.
+// Sets the last day, or removes it when `date` is empty. Terminating
+// unverifies the account (removing it verifies again) and, if the person has
+// an employee profile, records the date and status there.
 function setTermination(e) {
     requireAdmin(e);
     const uid = e.request.pathValue("id");
     const date = String(body(e).date || "");
     if (e.auth && e.auth.id === uid) E.fail("You can't terminate yourself.");
-    const record = E.findProfileRecord(uid);
-    if (!record) E.fail("Save this person's profile first.");
     if (date && !E.isKey(date)) E.fail("Choose a valid last day.");
-    if (date && date < record.getString("join_date")) E.fail("The last day can't be before the joining date.");
+    const record = E.findProfileRecord(uid);
+    if (record && date && date < record.getString("join_date")) E.fail("The last day can't be before the joining date.");
     if ($app.findRecordsByFilter("leave_payouts", "user = {:u} && kind = 'final'", "", 1, 0, { u: uid }).length) {
         E.fail("The final leave payout is already recorded, so the termination can't be changed.");
     }
     const status = !date ? "Active" : date <= E.todayKey() ? "Terminated" : "On notice";
-    record.set("terminated_date", date);
-    record.set("status", status);
-    if (!date) record.set("notice_date", "");
-    $app.save(record);
+    $app.runInTransaction((app) => {
+        const user = app.findRecordById("users", uid);
+        user.setVerified(!date);
+        app.save(user);
+        if (!record) return;
+        record.set("terminated_date", date);
+        record.set("status", status);
+        if (!date) record.set("notice_date", "");
+        app.save(record);
+    });
     return e.json(200, { terminated_date: date, status });
 }
 

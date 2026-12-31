@@ -8,7 +8,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Added
 
 - **User management.** Admins add accounts from the Team screen, and
-  terminate or remove a termination from a person's Edit profile.
+  terminate or remove a termination from a person's Edit profile. Terminating
+  also unverifies the account; removing the termination verifies it again.
 - **Roles.** Users are now Admin, Manager or User, set by an admin under a
   person's Edit profile. Managers see the team and reports and review other
   people's leave, but no pay, bank, tax or emergency contact details. Deploy
